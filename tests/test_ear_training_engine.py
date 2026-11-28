@@ -200,7 +200,10 @@ class TestQuestionGeneration:
             )
 
     def test_level_three_generates_note_identification(self, generator):
-        question = generator.generate(EarTrainingLevel.ADVANCED)
+        question = generator.generate(
+            EarTrainingLevel.ADVANCED,
+            ExerciseType.NOTE_IDENTIFICATION,
+        )
 
         assert question.exercise_type == ExerciseType.NOTE_IDENTIFICATION
         assert len(question.midi_notes) == 1

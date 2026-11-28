@@ -134,6 +134,73 @@ def test_replay_uses_single_note_playback(session_context):
     ]
     assert session.replay_count == 1
 
+def test_replay_uses_single_note_playback_for_note_identification(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    db.update_ear_training_progress(
+        current_level=3,
+        unlocked_level=3,
+        player_id=app_state.active_player_id,
+    )
+
+    session.current_level = EarTrainingLevel.ADVANCED
+    session.unlocked_level = 3
+
+    session.select_level(EarTrainingLevel.ADVANCED)
+
+    question = session.select_exercise(
+        ExerciseType.NOTE_IDENTIFICATION
+    )
+
+    session.replay()
+
+    assert sample_player.calls == [
+        ("single", question.midi_notes[0], {"duration_sec": 1.2})
+    ]
+    assert session.replay_count == 1
+
+def test_replay_uses_melodic_playback_for_interval_identification(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    db.update_ear_training_progress(
+        current_level=3,
+        unlocked_level=3,
+        player_id=app_state.active_player_id,
+    )
+
+    session.current_level = EarTrainingLevel.ADVANCED
+    session.unlocked_level = 3
+
+    session.select_level(EarTrainingLevel.ADVANCED)
+
+    question = session.select_exercise(
+        ExerciseType.INTERVAL_IDENTIFICATION
+    )
+
+    session.replay()
+
+    assert sample_player.calls == [
+        (
+            "melodic",
+            question.midi_notes[0],
+            question.midi_notes[1],
+            {
+                "duration_sec": 0.65,
+                "gap_sec": 0.25,
+            },
+        )
+    ]
+    assert session.replay_count == 1
 
 def test_correct_answer_is_recorded(session_context):
     session = session_context["session"]

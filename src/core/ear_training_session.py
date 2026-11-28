@@ -189,13 +189,20 @@ class EarTrainingSession:
         question = self.current_question
         notes = list(question.midi_notes)
 
-        if question.exercise_type == ExerciseType.SINGLE_NOTE:
+        if question.exercise_type in (
+            ExerciseType.SINGLE_NOTE,
+            ExerciseType.NOTE_IDENTIFICATION,
+        ):
             self.sample_player.play_midi_note(
                 notes[0],
                 duration_sec=1.2,
             )
 
-        elif question.exercise_type == ExerciseType.MELODIC_INTERVAL:
+        elif question.exercise_type in (
+            ExerciseType.MELODIC_INTERVAL,
+            ExerciseType.INTERVAL_IDENTIFICATION,
+            ExerciseType.COMPOUND_INTERVAL,
+        ):
             self.sample_player.play_melodic_interval(
                 notes[0],
                 notes[1],

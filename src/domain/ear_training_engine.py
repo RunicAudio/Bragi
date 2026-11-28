@@ -422,6 +422,7 @@ LEVEL_EXERCISES = {
     EarTrainingLevel.ADVANCED: (
         ExerciseType.NOTE_IDENTIFICATION,
         ExerciseType.INTERVAL_IDENTIFICATION,
+        ExerciseType.CHORD_IDENTIFICATION,
     ),
 }
 
@@ -481,6 +482,7 @@ class EarTrainingQuestionGenerator:
             ExerciseType.INTERVAL_IDENTIFICATION: self._generate_interval_identification,
             ExerciseType.CHORD_QUALITY: self._generate_chord_quality,
             ExerciseType.NOTE_IDENTIFICATION: self._generate_note_identification,
+            ExerciseType.CHORD_IDENTIFICATION: self._generate_chord_identification,
         }
 
         return generators[exercise_type](level)
@@ -716,6 +718,56 @@ class EarTrainingQuestionGenerator:
             target_answer=quality,
             midi_notes=midi_notes,
             answer_options=qualities,
+            starting_note=root_midi,
+            chord_quality=quality,
+            chord_root=root_name,
+        )
+
+    def _generate_chord_identification(
+        self,
+        level: EarTrainingLevel,
+    ) -> EarTrainingQuestion:
+        """Generate a chord root and quality identification question."""
+
+        qualities = CHORD_QUALITIES_BY_LEVEL[
+            EarTrainingLevel.INTERMEDIATE
+        ]
+
+        root_midi = self.rng.randint(48, 59)
+        root_name = self._pitch_class_name(root_midi)
+        quality = self.rng.choice(qualities)
+
+        target_answer = f"{root_name} - {quality}"
+
+        midi_notes = tuple(
+            root_midi + offset
+            for offset in CHORD_INTERVALS[quality]
+        )
+
+        answer_options = [target_answer]
+
+        while len(answer_options) < 8:
+            distractor_root = self._pitch_class_name(
+                self.rng.randint(48, 59)
+            )
+            distractor_quality = self.rng.choice(qualities)
+
+            distractor = (
+                f"{distractor_root} - {distractor_quality}"
+            )
+
+            if distractor not in answer_options:
+                answer_options.append(distractor)
+
+        self.rng.shuffle(answer_options)
+
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=ExerciseType.CHORD_IDENTIFICATION,
+            prompt="Identify the chord root and quality.",
+            target_answer=target_answer,
+            midi_notes=midi_notes,
+            answer_options=tuple(answer_options),
             starting_note=root_midi,
             chord_quality=quality,
             chord_root=root_name,
