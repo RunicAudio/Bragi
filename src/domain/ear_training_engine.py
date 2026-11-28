@@ -158,6 +158,93 @@ INTERVAL_CATALOGUE = {
     ),
 }
 
+# Compound intervals spanning more than one octave.
+COMPOUND_INTERVAL_CATALOGUE = {
+    "minor_ninth": IntervalDefinition(
+        interval_id="minor_ninth",
+        name="Minor Ninth",
+        semitones=13,
+        diatonic_number=9,
+        aliases=("minor ninth", "m9"),
+    ),
+    "major_ninth": IntervalDefinition(
+        interval_id="major_ninth",
+        name="Major Ninth",
+        semitones=14,
+        diatonic_number=9,
+        aliases=("major ninth", "M9"),
+    ),
+    "minor_tenth": IntervalDefinition(
+        interval_id="minor_tenth",
+        name="Minor Tenth",
+        semitones=15,
+        diatonic_number=10,
+        aliases=("minor tenth", "m10"),
+    ),
+    "major_tenth": IntervalDefinition(
+        interval_id="major_tenth",
+        name="Major Tenth",
+        semitones=16,
+        diatonic_number=10,
+        aliases=("major tenth", "M10"),
+    ),
+    "perfect_eleventh": IntervalDefinition(
+        interval_id="perfect_eleventh",
+        name="Perfect Eleventh",
+        semitones=17,
+        diatonic_number=11,
+        aliases=("perfect eleventh", "P11"),
+    ),
+    "augmented_eleventh": IntervalDefinition(
+        interval_id="augmented_eleventh",
+        name="Augmented Eleventh",
+        semitones=18,
+        diatonic_number=11,
+        aliases=("augmented eleventh", "A11"),
+    ),
+    "perfect_twelfth": IntervalDefinition(
+        interval_id="perfect_twelfth",
+        name="Perfect Twelfth",
+        semitones=19,
+        diatonic_number=12,
+        aliases=("perfect twelfth", "P12"),
+    ),
+    "minor_thirteenth": IntervalDefinition(
+        interval_id="minor_thirteenth",
+        name="Minor Thirteenth",
+        semitones=20,
+        diatonic_number=13,
+        aliases=("minor thirteenth", "m13"),
+    ),
+    "major_thirteenth": IntervalDefinition(
+        interval_id="major_thirteenth",
+        name="Major Thirteenth",
+        semitones=21,
+        diatonic_number=13,
+        aliases=("major thirteenth", "M13"),
+    ),
+    "minor_fourteenth": IntervalDefinition(
+        interval_id="minor_fourteenth",
+        name="Minor Fourteenth",
+        semitones=22,
+        diatonic_number=14,
+        aliases=("minor fourteenth", "m14"),
+    ),
+    "major_fourteenth": IntervalDefinition(
+        interval_id="major_fourteenth",
+        name="Major Fourteenth",
+        semitones=23,
+        diatonic_number=14,
+        aliases=("major fourteenth", "M14"),
+    ),
+    "perfect_fifteenth": IntervalDefinition(
+        interval_id="perfect_fifteenth",
+        name="Perfect Fifteenth",
+        semitones=24,
+        diatonic_number=15,
+        aliases=("perfect fifteenth", "P15", "double octave"),
+    ),
+}
 
 # Level 1 deliberately limits the interval vocabulary.
 LEVEL_1_INTERVALS = (
@@ -201,6 +288,11 @@ def get_intervals_for_level(
         INTERVAL_CATALOGUE[interval_id]
         for interval_id in interval_ids
     )
+
+def get_compound_intervals() -> Tuple[IntervalDefinition, ...]:
+    """Return all supported compound interval definitions."""
+
+    return tuple(COMPOUND_INTERVAL_CATALOGUE.values())
 
 
 # ---------------------------------------------------------------------------
@@ -327,8 +419,11 @@ LEVEL_EXERCISES = {
         ExerciseType.HARMONIC_INTERVAL,
         ExerciseType.CHORD_QUALITY,
     ),
+    EarTrainingLevel.ADVANCED: (
+        ExerciseType.NOTE_IDENTIFICATION,
+        ExerciseType.INTERVAL_IDENTIFICATION,
+    ),
 }
-
 
 class EarTrainingQuestionGenerator:
     """
@@ -383,7 +478,9 @@ class EarTrainingQuestionGenerator:
             ExerciseType.SINGLE_NOTE: self._generate_single_note,
             ExerciseType.MELODIC_INTERVAL: self._generate_melodic_interval,
             ExerciseType.HARMONIC_INTERVAL: self._generate_harmonic_interval,
+            ExerciseType.INTERVAL_IDENTIFICATION: self._generate_interval_identification,
             ExerciseType.CHORD_QUALITY: self._generate_chord_quality,
+            ExerciseType.NOTE_IDENTIFICATION: self._generate_note_identification,
         }
 
         return generators[exercise_type](level)
@@ -424,6 +521,109 @@ class EarTrainingQuestionGenerator:
             midi_notes=(midi_number,),
             answer_options=options,
             starting_note=midi_number,
+        )
+
+    def _generate_note_identification(
+        self,
+        level: EarTrainingLevel,
+    ) -> EarTrainingQuestion:
+        """Generate an advanced exact-note identification question."""
+
+        midi_number = self.rng.randint(21, 108)
+        target = self._note_name(midi_number)
+
+        available_notes = [
+            note
+            for note in range(21, 109)
+            if note != midi_number
+        ]
+
+        distractors = self.rng.sample(available_notes, 7)
+
+        options = [
+            self._note_name(note)
+            for note in distractors
+        ]
+
+        options.append(target)
+        self.rng.shuffle(options)
+
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=ExerciseType.NOTE_IDENTIFICATION,
+            prompt="Identify the exact note, including its octave.",
+            target_answer=target,
+            midi_notes=(midi_number,),
+            answer_options=tuple(options),
+            starting_note=midi_number,
+        )
+
+    def _generate_interval_identification(
+        self,
+        level: EarTrainingLevel,
+    ) -> EarTrainingQuestion:
+        """Generate an advanced interval and starting-note identification question."""
+
+        intervals = get_intervals_for_level(EarTrainingLevel.INTERMEDIATE)
+        interval = self.rng.choice(intervals)
+        ascending = self.rng.choice((True, False))
+
+        if ascending:
+            starting_note = self.rng.randint(
+                21,
+                108 - interval.semitones,
+            )
+            second_note = starting_note + interval.semitones
+        else:
+            starting_note = self.rng.randint(
+                21 + interval.semitones,
+                108,
+            )
+            second_note = starting_note - interval.semitones
+
+        starting_note_name = self._note_name(starting_note)
+        target = f"{starting_note_name} - {interval.name}"
+
+        # Build distinct distractors using valid piano-range pitches.
+        distractors = {
+            f"{self._note_name(note)} - {candidate_interval.name}"
+            for note in range(21, 109)
+            for candidate_interval in intervals
+            if note + candidate_interval.semitones <= 108
+            and (
+                note != starting_note
+                or candidate_interval.interval_id != interval.interval_id
+            )
+        }
+
+        distractors.update(
+            f"{self._note_name(note)} - {candidate_interval.name}"
+            for note in range(21, 109)
+            for candidate_interval in intervals
+            if note + candidate_interval.semitones <= 108
+            and (
+                note != starting_note
+                or candidate_interval.interval_id != interval.interval_id
+            )
+        )
+
+        options = self.rng.sample(sorted(distractors), 7)
+        options.append(target)
+        self.rng.shuffle(options)
+
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=ExerciseType.INTERVAL_IDENTIFICATION,
+            prompt=(
+                "Identify the starting note and ascending interval."
+                if ascending
+                else "Identify the starting note and descending interval."
+            ),
+            target_answer=target,
+            midi_notes=(starting_note, second_note),
+            answer_options=tuple(options),
+            starting_note=starting_note,
+            interval_id=interval.interval_id,
         )
 
     def _generate_melodic_interval(
@@ -707,10 +907,26 @@ class EarTrainingAnswerValidator:
 
             return submitted_midi == question.midi_notes[0]
 
+        if question.exercise_type == ExerciseType.INTERVAL_IDENTIFICATION:
+            parts = answer.split(" - ", 1)
+
+            if len(parts) != 2:
+                return False
+
+            submitted_note = cls._parse_note_midi(parts[0])
+            submitted_interval = cls._normalize_interval(parts[1])
+
+            return (
+                submitted_note == question.starting_note
+                and submitted_interval
+                == cls._normalize_interval(
+                    INTERVAL_CATALOGUE[question.interval_id].name
+                )
+            )
+
         if question.exercise_type in (
             ExerciseType.MELODIC_INTERVAL,
             ExerciseType.HARMONIC_INTERVAL,
-            ExerciseType.INTERVAL_IDENTIFICATION,
             ExerciseType.COMPOUND_INTERVAL,
         ):
             submitted_interval = cls._normalize_interval(answer)

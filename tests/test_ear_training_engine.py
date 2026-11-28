@@ -78,6 +78,23 @@ class TestIntervalCatalogue:
 
         assert actual == expected
 
+    def test_compound_interval_catalogue_contains_expected_intervals(self):
+        from domain.ear_training_engine import COMPOUND_INTERVAL_CATALOGUE
+
+        assert len(COMPOUND_INTERVAL_CATALOGUE) == 12
+
+        assert COMPOUND_INTERVAL_CATALOGUE["minor_ninth"].semitones == 13
+        assert COMPOUND_INTERVAL_CATALOGUE["major_ninth"].semitones == 14
+        assert COMPOUND_INTERVAL_CATALOGUE["perfect_eleventh"].semitones == 17
+        assert COMPOUND_INTERVAL_CATALOGUE["perfect_fifteenth"].semitones == 24
+
+    def test_get_compound_intervals_returns_all_compound_intervals(self):
+        from domain.ear_training_engine import get_compound_intervals
+
+        intervals = get_compound_intervals()
+
+        assert len(intervals) == 12
+        assert all(interval.semitones > 12 for interval in intervals)
 
 class TestChordDefinitions:
 
@@ -182,9 +199,14 @@ class TestQuestionGeneration:
                 ExerciseType.HARMONIC_INTERVAL,
             )
 
-    def test_level_three_is_not_yet_implemented(self, generator):
-        with pytest.raises(ValueError):
-            generator.generate(EarTrainingLevel.ADVANCED)
+    def test_level_three_generates_note_identification(self, generator):
+        question = generator.generate(EarTrainingLevel.ADVANCED)
+
+        assert question.exercise_type == ExerciseType.NOTE_IDENTIFICATION
+        assert len(question.midi_notes) == 1
+        assert 21 <= question.midi_notes[0] <= 108
+        assert len(question.answer_options) == 8
+        assert question.target_answer in question.answer_options
 
     def test_level_four_is_not_yet_implemented(self, generator):
         with pytest.raises(ValueError):
@@ -310,6 +332,43 @@ class TestIntervalGeneration:
 
         first, second = question.midi_notes
         assert first <= second
+
+    def test_advanced_interval_identification_generation(self, generator):
+        for _ in range(100):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.INTERVAL_IDENTIFICATION,
+            )
+
+            assert len(question.midi_notes) == 2
+            assert len(question.answer_options) == 8
+            assert question.target_answer in question.answer_options
+            assert question.starting_note == question.midi_notes[0]
+            assert question.interval_id is not None
+
+            interval = INTERVAL_CATALOGUE[question.interval_id]
+
+            assert abs(
+                question.midi_notes[1] - question.midi_notes[0]
+            ) == interval.semitones
+
+            assert all(21 <= note <= 108 for note in question.midi_notes)
+
+    def test_advanced_interval_identification_has_directional_prompt(
+        self,
+        generator,
+    ):
+        directions = set()
+
+        for _ in range(100):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.INTERVAL_IDENTIFICATION,
+            )
+
+            directions.add(question.prompt)
+
+        assert len(directions) == 2
 
 
 class TestChordGeneration:
@@ -665,3 +724,63 @@ class TestEarTrainingAnswerValidator:
         )
 
         assert not EarTrainingAnswerValidator.validate(question, None)
+
+    def test_advanced_interval_identification_accepts_correct_answer(self):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.INTERVAL_IDENTIFICATION,
+            prompt="Identify the starting note and interval.",
+            target_answer="C4 - Major Third",
+            midi_notes=(60, 64),
+            answer_options=(
+                "C4 - Major Third",
+                "C4 - Minor Third",
+            ),
+            starting_note=60,
+            interval_id="major_third",
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "C4 - Major Third",
+        )
+
+    def test_advanced_interval_identification_accepts_enharmonic_note(self):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.INTERVAL_IDENTIFICATION,
+            prompt="Identify the starting note and interval.",
+            target_answer="C4 - Major Third",
+            midi_notes=(60, 64),
+            answer_options=(
+                "C4 - Major Third",
+                "C4 - Minor Third",
+            ),
+            starting_note=60,
+            interval_id="major_third",
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "B#3 - Major Third",
+        )
+
+    def test_advanced_interval_identification_rejects_wrong_starting_note(self):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.INTERVAL_IDENTIFICATION,
+            prompt="Identify the starting note and interval.",
+            target_answer="C4 - Major Third",
+            midi_notes=(60, 64),
+            answer_options=(
+                "C4 - Major Third",
+                "C4 - Minor Third",
+            ),
+            starting_note=60,
+            interval_id="major_third",
+        )
+
+        assert not EarTrainingAnswerValidator.validate(
+            question,
+            "D4 - Major Third",
+        )
