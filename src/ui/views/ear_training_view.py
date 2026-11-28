@@ -1,166 +1,436 @@
 """
 src/ui/views/ear_training_view.py
 =================================
-Ear training subview supporting Single Note, Interval, and Triad Identification
-with non-clipping clean audio playback and attempt logging to SQLite.
+Session-driven Ear Training interface.
+
+Question generation, playback, validation, attempt logging, and progression
+are delegated to EarTrainingSession.
 """
 
-from enum import Enum
-import random
 import flet as ft
 
 from core.app_state import AppState
-from domain.music_theory import CHROMATIC_SHARPS
-from dsp.sample_player import SamplePlayer
-
-
-class EarMode(str, Enum):
-    SINGLE_NOTE = "Single Pitch"
-    TRIAD_QUALITY = "Chord Quality"
+from core.ear_training_session import EarTrainingSession
+from domain.ear_training_engine import (
+    EarTrainingLevel,
+    ExerciseType,
+    LEVEL_EXERCISES,
+)
 
 
 class EarTrainingView(ft.Container):
-    """Ear training practice view bound to user XP and badge progression."""
+    """UI for the progressive Ear Training curriculum."""
+
+    LEVEL_NAMES = {
+        EarTrainingLevel.FOUNDATIONS: "Foundations",
+        EarTrainingLevel.INTERMEDIATE: "Intermediate",
+        EarTrainingLevel.ADVANCED: "Advanced",
+        EarTrainingLevel.ACTIVE_RECALL: "Active Recall",
+    }
+
+    EXERCISE_NAMES = {
+        ExerciseType.SINGLE_NOTE: "Single Pitch",
+        ExerciseType.MELODIC_INTERVAL: "Melodic Intervals",
+        ExerciseType.HARMONIC_INTERVAL: "Harmonic Intervals",
+        ExerciseType.CHORD_QUALITY: "Chord Quality",
+        ExerciseType.NOTE_IDENTIFICATION: "Note Identification",
+        ExerciseType.INTERVAL_IDENTIFICATION: "Interval Identification",
+        ExerciseType.CHORD_IDENTIFICATION: "Chord Identification",
+        ExerciseType.CHORD_INVERSION: "Chord Inversions",
+        ExerciseType.COMPOUND_INTERVAL: "Compound Intervals",
+    }
 
     def __init__(self) -> None:
         super().__init__()
+
         self.expand = True
         self.padding = 24
+
         self.app_state = AppState.get_instance()
-        self.sample_player = SamplePlayer()
+        self.session = EarTrainingSession(app_state=self.app_state)
 
-        self.current_mode = EarMode.SINGLE_NOTE
-        self.target_pcs: set[int] = {0}
-        self.current_target_name = "C"
-        self.options = ["C", "E", "G", "A"]
-        self.feedback_message = "Listen closely and select the correct answer."
-        self.is_answered = False
+        self.feedback_message = (
+            "Listen carefully, then identify what you hear."
+        )
+        self.feedback_color = ft.Colors.WHITE
 
-        self._generate_new_question()
         self.content = self._build_content()
 
-    def _generate_new_question(self) -> None:
-        self.is_answered = False
-        if self.current_mode == EarMode.SINGLE_NOTE:
-            self.current_target_name = random.choice(CHROMATIC_SHARPS)
-            from domain.music_theory import MusicTheory
-            self.target_pcs = {MusicTheory.note_to_pitch_class(self.current_target_name)}
-            self.options = [self.current_target_name]
-            while len(self.options) < 4:
-                opt = random.choice(CHROMATIC_SHARPS)
-                if opt not in self.options:
-                    self.options.append(opt)
-            random.shuffle(self.options)
-        else:
-            qualities = ["Major", "Minor", "Diminished", "Sus4"]
-            self.current_target_name = random.choice(qualities)
-            root_pc = random.randint(0, 11)
-            if self.current_target_name == "Major":
-                self.target_pcs = {root_pc, (root_pc + 4) % 12, (root_pc + 7) % 12}
-            elif self.current_target_name == "Minor":
-                self.target_pcs = {root_pc, (root_pc + 3) % 12, (root_pc + 7) % 12}
-            elif self.current_target_name == "Diminished":
-                self.target_pcs = {root_pc, (root_pc + 3) % 12, (root_pc + 6) % 12}
+    # ------------------------------------------------------------------
+    # Display helpers
+    # ------------------------------------------------------------------
+
+    def _level_name(self, level: EarTrainingLevel) -> str:
+        return self.LEVEL_NAMES[level]
+
+    def _exercise_name(self, exercise: ExerciseType) -> str:
+        return self.EXERCISE_NAMES.get(
+            exercise,
+            exercise.value.replace("_", " ").title(),
+        )
+
+    def _build_level_buttons(self) -> list[ft.Control]:
+        buttons = []
+
+        for level in LEVEL_EXERCISES:
+            is_selected = level == self.session.current_level
+            is_unlocked = level.value <= self.session.unlocked_level
+
+            buttons.append(
+                ft.Button(
+                    content=ft.Text(self._level_name(level)),
+                    disabled=not is_unlocked,
+                    style=ft.ButtonStyle(
+                        bgcolor=(
+                            ft.Colors.CYAN_700
+                            if is_selected
+                            else None
+                        ),
+                        color=(
+                            ft.Colors.WHITE
+                            if is_unlocked
+                            else ft.Colors.GREY_600
+                        ),
+                        shape=ft.RoundedRectangleBorder(radius=10),
+                    ),
+                    on_click=lambda _, selected=level: (
+                        self._select_level(selected)
+                    ),
+                )
+            )
+
+        return buttons
+
+    def _build_exercise_buttons(self) -> list[ft.Control]:
+        buttons = []
+
+        for exercise in self.session.available_exercises:
+            is_selected = exercise == self.session.selected_exercise
+
+            buttons.append(
+                ft.Button(
+                    content=ft.Text(self._exercise_name(exercise)),
+                    style=ft.ButtonStyle(
+                        bgcolor=(
+                            ft.Colors.CYAN_900
+                            if is_selected
+                            else None
+                        ),
+                        shape=ft.RoundedRectangleBorder(radius=10),
+                    ),
+                    on_click=lambda _, selected=exercise: (
+                        self._select_exercise(selected)
+                    ),
+                )
+            )
+
+        return buttons
+
+    def _build_answer_buttons(self) -> list[ft.Control]:
+        question = self.session.current_question
+
+        if question is None:
+            return []
+
+        buttons = []
+
+        for option in question.answer_options:
+            is_correct_option = (
+                self.session.is_answered
+                and option == question.target_answer
+            )
+
+            style_color = None
+
+            if is_correct_option:
+                style_color = ft.Colors.GREEN_700
+
+            buttons.append(
+                ft.Button(
+                    content=ft.Text(option),
+                    width=130,
+                    height=48,
+                    disabled=self.session.is_answered,
+                    style=ft.ButtonStyle(
+                        bgcolor=style_color,
+                        shape=ft.RoundedRectangleBorder(radius=10),
+                    ),
+                    on_click=lambda _, answer=option: (
+                        self._submit_answer(answer)
+                    ),
+                )
+            )
+
+        return buttons
+
+    # ------------------------------------------------------------------
+    # Session operations
+    # ------------------------------------------------------------------
+
+    def _select_level(self, level: EarTrainingLevel) -> None:
+        try:
+            self.session.select_level(level)
+            self.feedback_message = (
+                f"{self._level_name(level)} selected. "
+                "Listen to the new question."
+            )
+            self.feedback_color = ft.Colors.WHITE
+
+        except (ValueError, RuntimeError) as exc:
+            self.feedback_message = str(exc)
+            self.feedback_color = ft.Colors.RED_400
+
+        self._refresh_view()
+
+    def _select_exercise(self, exercise: ExerciseType) -> None:
+        try:
+            self.session.select_exercise(exercise)
+            self.feedback_message = (
+                f"{self._exercise_name(exercise)} selected."
+            )
+            self.feedback_color = ft.Colors.WHITE
+
+        except (ValueError, TypeError, RuntimeError) as exc:
+            self.feedback_message = str(exc)
+            self.feedback_color = ft.Colors.RED_400
+
+        self._refresh_view()
+
+    def _replay_audio(self) -> None:
+        try:
+            self.session.replay()
+
+            self.feedback_message = (
+                f"Audio replayed. Replays: {self.session.replay_count}"
+            )
+            self.feedback_color = ft.Colors.WHITE
+
+        except (RuntimeError, ValueError) as exc:
+            self.feedback_message = str(exc)
+            self.feedback_color = ft.Colors.AMBER_400
+
+        self._refresh_view()
+
+    def _submit_answer(self, answer: str) -> None:
+        try:
+            result = self.session.submit_answer(answer)
+
+            if result.is_correct:
+                self.feedback_message = (
+                    f"Correct! The answer was {result.correct_answer}."
+                )
+                self.feedback_color = ft.Colors.GREEN_400
             else:
-                self.target_pcs = {root_pc, (root_pc + 5) % 12, (root_pc + 7) % 12}
-            self.options = qualities
+                self.feedback_message = (
+                    f"Incorrect. The correct answer was "
+                    f"{result.correct_answer}."
+                )
+                self.feedback_color = ft.Colors.RED_400
 
-        self.feedback_message = "Press 'Replay Audio' to listen."
+            self.feedback_message += (
+                f"\n+{result.xp_earned} XP"
+                f" | Response: {result.response_time_sec:.2f}s"
+            )
 
-    def _play_target_audio(self) -> None:
-        self.sample_player.play_pitch_classes(self.target_pcs, base_octave=4, duration_sec=1.2)
+            if result.unlocked_level > self.session.current_level.value:
+                unlocked_name = self.LEVEL_NAMES[
+                    EarTrainingLevel(result.unlocked_level)
+                ]
 
-    def _submit_answer(self, selected_option: str) -> None:
-        if self.is_answered:
-            return
-        self.is_answered = True
-        is_correct = (selected_option == self.current_target_name)
+                self.feedback_message += (
+                    f"\nNew level unlocked: {unlocked_name}!"
+                )
 
-        if is_correct:
-            self.feedback_message = f"✓ Correct! It was {self.current_target_name}."
-        else:
-            self.feedback_message = f"✕ Incorrect. Correct answer was {self.current_target_name}."
+        except (RuntimeError, ValueError, TypeError) as exc:
+            self.feedback_message = str(exc)
+            self.feedback_color = ft.Colors.AMBER_400
 
-        self.app_state.record_attempt(is_correct=is_correct, target_name=f"Ear: {self.current_target_name}")
+        self._refresh_view()
+
+    def _next_question(self) -> None:
+        self.session.new_question()
+
+        self.feedback_message = (
+            "New question generated. Listen carefully."
+        )
+        self.feedback_color = ft.Colors.WHITE
+
+        self._refresh_view()
+
+    def _refresh_view(self) -> None:
         self.content = self._build_content()
-        self.update()
 
-    def _toggle_mode(self, mode: EarMode) -> None:
-        self.current_mode = mode
-        self._generate_new_question()
-        self.content = self._build_content()
-        self.update()
-        self._play_target_audio()
+        if self.page is not None:
+            self.update()
+
+    # ------------------------------------------------------------------
+    # Layout
+    # ------------------------------------------------------------------
 
     def _build_content(self) -> ft.Control:
-        option_buttons = [
-            ft.Button(
-                content=ft.Text(opt),
-                width=120,
-                height=48,
-                style=ft.ButtonStyle(
-                    bgcolor=ft.Colors.CYAN_700 if self.is_answered and opt == self.current_target_name else None,
-                    shape=ft.RoundedRectangleBorder(radius=10),
-                ),
-                on_click=lambda _, o=opt: self._submit_answer(o),
+        question = self.session.current_question
+
+        if question is None:
+            return ft.Text(
+                "Unable to generate an Ear Training question.",
+                color=ft.Colors.RED_400,
             )
-            for opt in self.options
-        ]
+
+        current_level = self.session.current_level
+        level_name = self._level_name(current_level)
+
+        exercise_name = self._exercise_name(
+            question.exercise_type
+        )
 
         return ft.Column(
             controls=[
+                # Header
                 ft.Row(
                     controls=[
-                        ft.Text("EAR TRAINING SUITE", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
-                        ft.Row(
-                            controls=[
-                                ft.Button(
-                                    content=ft.Text("Single Pitch"),
-                                    on_click=lambda _: self._toggle_mode(EarMode.SINGLE_NOTE),
-                                ),
-                                ft.Button(
-                                    content=ft.Text("Chord Quality"),
-                                    on_click=lambda _: self._toggle_mode(EarMode.TRIAD_QUALITY),
-                                ),
-                            ],
-                            spacing=8,
+                        ft.Text(
+                            "EAR TRAINING SUITE",
+                            size=18,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.CYAN_300,
+                        ),
+                        ft.Text(
+                            f"Level {current_level.value}: {level_name}",
+                            size=14,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.AMBER_300,
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
+
+                # Level selection
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            "CURRICULUM",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.GREY_400,
+                        ),
+                        ft.Row(
+                            controls=self._build_level_buttons(),
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            spacing=10,
+                            wrap=True,
+                        ),
+                    ],
+                    spacing=8,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+
+                # Exercise selection
+                ft.Column(
+                    controls=[
+                        ft.Text(
+                            "EXERCISES",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.GREY_400,
+                        ),
+                        ft.Row(
+                            controls=self._build_exercise_buttons(),
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            spacing=8,
+                            wrap=True,
+                        ),
+                    ],
+                    spacing=8,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+
+                # Main question panel
                 ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Text(f"Mode: {self.current_mode.value}", size=14, color=ft.Colors.AMBER_300),
-                            ft.Text(self.feedback_message, size=16, color=ft.Colors.WHITE),
+                            ft.Text(
+                                exercise_name.upper(),
+                                size=13,
+                                weight=ft.FontWeight.BOLD,
+                                color=ft.Colors.AMBER_300,
+                            ),
+                            ft.Text(
+                                question.prompt,
+                                size=22,
+                                weight=ft.FontWeight.BOLD,
+                                color=ft.Colors.WHITE,
+                                text_align=ft.TextAlign.CENTER,
+                            ),
                             ft.IconButton(
                                 icon=ft.Icons.VOLUME_UP,
                                 icon_size=48,
                                 icon_color=ft.Colors.CYAN_400,
                                 tooltip="Replay Audio",
-                                on_click=lambda _: self._play_target_audio(),
+                                disabled=self.session.is_answered,
+                                on_click=lambda _: self._replay_audio(),
                             ),
-                            ft.Row(controls=option_buttons, alignment=ft.MainAxisAlignment.CENTER, spacing=12),
+                            ft.Text(
+                                f"Replays: {self.session.replay_count}",
+                                size=12,
+                                color=ft.Colors.GREY_400,
+                            ),
+                            ft.Divider(
+                                color=ft.Colors.with_opacity(
+                                    0.2,
+                                    ft.Colors.WHITE,
+                                )
+                            ),
+                            ft.Row(
+                                controls=self._build_answer_buttons(),
+                                alignment=ft.MainAxisAlignment.CENTER,
+                                spacing=10,
+                                wrap=True,
+                            ),
+                            ft.Text(
+                                self.feedback_message,
+                                size=14,
+                                color=self.feedback_color,
+                                text_align=ft.TextAlign.CENTER,
+                            ),
                             ft.Button(
                                 content=ft.Text("Next Question"),
+                                disabled=not self.session.is_answered,
                                 on_click=lambda _: self._next_question(),
+                                style=ft.ButtonStyle(
+                                    bgcolor=ft.Colors.CYAN_800,
+                                    shape=ft.RoundedRectangleBorder(
+                                        radius=10
+                                    ),
+                                ),
                             ),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=20,
+                        spacing=18,
+                        tight=True,
                     ),
-                    bgcolor=ft.Colors.with_opacity(0.8, "#282A36"),
+                    width=850,
+                    bgcolor=ft.Colors.with_opacity(
+                        0.8,
+                        "#282A36",
+                    ),
                     border_radius=16,
                     padding=32,
+                ),
+
+                # Progression information
+                ft.Text(
+                    (
+                        f"Unlocked level: {self.session.unlocked_level}/4"
+                        " | Progression requirement: "
+                        "20 attempts with at least 80% accuracy"
+                    ),
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                    text_align=ft.TextAlign.CENTER,
                 ),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=24,
+            spacing=20,
+            scroll=ft.ScrollMode.AUTO,
         )
-
-    def _next_question(self) -> None:
-        self._generate_new_question()
-        self.content = self._build_content()
-        self.update()
-        self._play_target_audio()

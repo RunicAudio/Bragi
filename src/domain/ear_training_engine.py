@@ -529,25 +529,30 @@ class EarTrainingAnswerValidator:
     """Validates submitted answers against generated Ear Training questions."""
 
     INTERVAL_ALIASES = {
-        "p1": "perfect unison",
+        "P1": "perfect unison",
         "m2": "minor second",
         "b2": "minor second",
-        "maj2": "major second",
+        "M2": "major second",
         "m3": "minor third",
         "b3": "minor third",
-        "maj3": "major third",
-        "p4": "perfect fourth",
+        "M3": "major third",
+        "P4": "perfect fourth",
+        "A4": "tritone",
         "a4": "tritone",
         "d5": "tritone",
-        "tt": "tritone",
-        "p5": "perfect fifth",
+        "TT": "tritone",
+        "P5": "perfect fifth",
         "m6": "minor sixth",
         "b6": "minor sixth",
-        "maj6": "major sixth",
+        "M6": "major sixth",
         "m7": "minor seventh",
         "b7": "minor seventh",
+        "M7": "major seventh",
+        "P8": "perfect octave",
+        "maj2": "major second",
+        "maj3": "major third",
+        "maj6": "major sixth",
         "maj7": "major seventh",
-        "p8": "perfect octave",
     }
 
     CHORD_ALIASES = {
@@ -570,7 +575,7 @@ class EarTrainingAnswerValidator:
     }
 
     NOTE_PATTERN = re.compile(
-        r"^([A-Ga-g](?:##|bb|[#bx♯♭𝄪𝄫]|)?)(-?\d+)?$"
+        r"^([A-Ga-g](?:##|bb|[#bx♯♭♮𝄪𝄫]|)?)(-?\d+)?$"
     )
 
     @staticmethod
@@ -638,12 +643,16 @@ class EarTrainingAnswerValidator:
 
     @classmethod
     def _normalize_interval(cls, value: str) -> str:
-        """Resolve interval names, abbreviations, and aliases."""
+        """Resolve standard notation and full interval names."""
 
+        # Standard interval notation is case-sensitive.
+        notation = value.strip()
+
+        if notation in cls.INTERVAL_ALIASES:
+            return cls.INTERVAL_ALIASES[notation]
+
+        # Full names are case-insensitive.
         normalized = cls._normalize_text(value)
-
-        if normalized in cls.INTERVAL_ALIASES:
-            return cls.INTERVAL_ALIASES[normalized]
 
         for interval in INTERVAL_CATALOGUE.values():
             accepted_names = (

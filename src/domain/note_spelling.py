@@ -31,6 +31,7 @@ NATURAL_PITCH_CLASSES = {
 
 ACCIDENTAL_OFFSETS = {
     "": 0,
+    "♮": 0,
     "#": 1,
     "##": 2,
     "b": -1,

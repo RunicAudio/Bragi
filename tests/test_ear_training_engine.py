@@ -8,6 +8,7 @@ from domain.ear_training_engine import (
     INTERVAL_CATALOGUE,
     LEVEL_EXERCISES,
     EarTrainingLevel,
+    EarTrainingAnswerValidator,
     EarTrainingQuestion,
     EarTrainingQuestionGenerator,
     ExerciseType,
@@ -455,3 +456,212 @@ class TestDeterministicGeneration:
         ]
 
         assert first_questions == second_questions
+
+class TestEarTrainingAnswerValidator:
+
+    @staticmethod
+    def make_question(level, exercise_type, target, midi_notes):
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=exercise_type,
+            prompt="Test question",
+            target_answer=target,
+            midi_notes=midi_notes,
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["C#", "Db", "C♯", "D♭", "C#4"],
+    )
+    def test_foundations_accepts_enharmonic_pitch_classes(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.SINGLE_NOTE,
+            "C#",
+            (61,),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["C4", "B#3", "C♮4"],
+    )
+    def test_intermediate_accepts_enharmonic_notes(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.INTERMEDIATE,
+            ExerciseType.SINGLE_NOTE,
+            "C4",
+            (60,),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["C3", "C5", "B3", "D4", "", "invalid"],
+    )
+    def test_intermediate_rejects_wrong_notes(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.INTERMEDIATE,
+            ExerciseType.SINGLE_NOTE,
+            "C4",
+            (60,),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["C", "C4", "C5"],
+    )
+    def test_foundations_accepts_octave_variations(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.SINGLE_NOTE,
+            "C",
+            (60,),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["M3", "maj3", "Major Third", "major third"],
+    )
+    def test_major_third_notation(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.MELODIC_INTERVAL,
+            "Major Third",
+            (60, 64),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["m3", "Minor Third", "minor third"],
+    )
+    def test_minor_third_notation(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.MELODIC_INTERVAL,
+            "Minor Third",
+            (60, 63),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_major_and_minor_thirds_are_not_confused(self):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.MELODIC_INTERVAL,
+            "Major Third",
+            (60, 64),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, "m3")
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["P8", "Octave", "Perfect Octave"],
+    )
+    def test_perfect_octave_notation(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.MELODIC_INTERVAL,
+            "Perfect Octave",
+            (60, 72),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["A4", "d5", "Tritone", "Augmented Fourth", "Diminished Fifth"],
+    )
+    def test_tritone_aliases(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.INTERMEDIATE,
+            ExerciseType.HARMONIC_INTERVAL,
+            "Tritone",
+            (60, 66),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_wrong_interval_is_rejected(self):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.MELODIC_INTERVAL,
+            "Major Third",
+            (60, 64),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(
+            question,
+            "Perfect Fifth",
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["Major", "major", "Major Triad", "maj"],
+    )
+    def test_major_chord_aliases(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.CHORD_QUALITY,
+            "Major",
+            (60, 64, 67),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["Dominant 7th", "Dominant Seventh", "dom7", "7"],
+    )
+    def test_dominant_seventh_aliases(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.INTERMEDIATE,
+            ExerciseType.CHORD_QUALITY,
+            "Dominant 7th",
+            (60, 64, 67, 70),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_wrong_chord_quality_is_rejected(self):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.CHORD_QUALITY,
+            "Major",
+            (60, 64, 67),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, "Minor")
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["", "   ", "not a note", "C##999", "H4"],
+    )
+    def test_invalid_note_answers_are_rejected(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.INTERMEDIATE,
+            ExerciseType.SINGLE_NOTE,
+            "C4",
+            (60,),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_non_string_answer_is_rejected(self):
+        question = self.make_question(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.SINGLE_NOTE,
+            "C",
+            (60,),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, None)

@@ -32,7 +32,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    version='C:/Users/ARTHUR~1.BEL/AppData/Local/Temp/58dbded3-5591-4a9b-8824-a88d0efc75de',
+    version='C:/Users/ARTHUR~1.BEL/AppData/Local/Temp/9986a412-fcfc-47d1-929f-9c8552c85fc5',
     icon=['assets/icon.ico'],
 )
 coll = COLLECT(

@@ -26,8 +26,10 @@ from ui.views.home_view import HomeView
 
 def main(page: ft.Page) -> None:
     page.title = "Bragi - Fretboard Mastery"
-    page.window.width = 1100
-    page.window.height = 750
+    page.window.width = 1440
+    page.window.height = 900
+    page.window.min_width = 1100
+    page.window.min_height = 750
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 0
 
@@ -85,3 +87,5 @@ if __name__ == "__main__":
         main,
         assets_dir=str(SRC_DIR / "assets"),
     )
+
+

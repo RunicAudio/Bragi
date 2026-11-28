@@ -1,0 +1,335 @@
+import random
+
+import pytest
+
+from core.app_state import AppState
+from core.ear_training_session import EarTrainingSession
+from domain.ear_training_engine import (
+    EarTrainingLevel,
+    EarTrainingQuestionGenerator,
+    ExerciseType,
+)
+from storage.db_manager import DatabaseManager
+
+
+@pytest.fixture
+def session_context(tmp_path, monkeypatch):
+    db_file = tmp_path / "test_bragi.db"
+
+    monkeypatch.setattr(
+        "storage.db_manager.get_db_path",
+        lambda: db_file,
+    )
+
+    db = DatabaseManager()
+
+    monkeypatch.setattr(
+        DatabaseManager,
+        "get_instance",
+        classmethod(lambda cls: db),
+    )
+
+    app_state = AppState()
+
+    sample_player = FakeSamplePlayer()
+
+    generator = EarTrainingQuestionGenerator(
+        rng=random.Random(42)
+    )
+
+    session = EarTrainingSession(
+        app_state=app_state,
+        sample_player=sample_player,
+        question_generator=generator,
+    )
+
+    return {
+        "db": db,
+        "app_state": app_state,
+        "sample_player": sample_player,
+        "session": session,
+    }
+
+
+class FakeSamplePlayer:
+    def __init__(self):
+        self.calls = []
+
+    def play_midi_note(self, midi_number, **kwargs):
+        self.calls.append(("single", midi_number, kwargs))
+
+    def play_midi_notes(self, midi_numbers, **kwargs):
+        self.calls.append(("multiple", list(midi_numbers), kwargs))
+
+    def play_melodic_interval(
+        self,
+        first_note,
+        second_note,
+        **kwargs,
+    ):
+        self.calls.append(
+            ("melodic", first_note, second_note, kwargs)
+        )
+
+
+def test_session_initializes_with_player_progress(session_context):
+    session = session_context["session"]
+
+    assert session.current_level == EarTrainingLevel.FOUNDATIONS
+    assert session.unlocked_level == 1
+    assert session.current_question is not None
+    assert session.replay_count == 0
+    assert session.is_answered is False
+
+    assert ExerciseType.SINGLE_NOTE in session.available_exercises
+    assert ExerciseType.MELODIC_INTERVAL in session.available_exercises
+    assert ExerciseType.CHORD_QUALITY in session.available_exercises
+
+
+def test_select_exercise_generates_matching_question(session_context):
+    session = session_context["session"]
+
+    question = session.select_exercise(
+        ExerciseType.MELODIC_INTERVAL
+    )
+
+    assert question.exercise_type == ExerciseType.MELODIC_INTERVAL
+    assert session.selected_exercise == ExerciseType.MELODIC_INTERVAL
+    assert session.replay_count == 0
+    assert session.is_answered is False
+
+
+def test_replay_uses_melodic_interval_playback(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+
+    question = session.select_exercise(
+        ExerciseType.MELODIC_INTERVAL
+    )
+
+    session.replay()
+
+    assert len(sample_player.calls) == 1
+
+    call = sample_player.calls[0]
+
+    assert call[0] == "melodic"
+    assert call[1] == question.midi_notes[0]
+    assert call[2] == question.midi_notes[1]
+    assert session.replay_count == 1
+
+
+def test_replay_uses_single_note_playback(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+
+    question = session.select_exercise(
+        ExerciseType.SINGLE_NOTE
+    )
+
+    session.replay()
+
+    assert sample_player.calls == [
+        ("single", question.midi_notes[0], {"duration_sec": 1.2})
+    ]
+    assert session.replay_count == 1
+
+
+def test_correct_answer_is_recorded(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    question = session.current_question
+
+    result = session.submit_answer(question.target_answer)
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=10,
+    )
+
+    assert result.is_correct is True
+    assert result.correct_answer == question.target_answer
+    assert result.submitted_answer == question.target_answer
+    assert result.xp_earned >= 0
+    assert result.response_time_sec >= 0.1
+
+    assert len(attempts) == 1
+    assert attempts[0]["is_correct"] is True
+    assert attempts[0]["target_answer"] == question.target_answer
+    assert session.is_answered is True
+
+
+def test_incorrect_answer_is_recorded(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    question = session.current_question
+
+    incorrect_answer = "__incorrect_answer__"
+
+    result = session.submit_answer(incorrect_answer)
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=10,
+    )
+
+    assert result.is_correct is False
+    assert len(attempts) == 1
+    assert attempts[0]["is_correct"] is False
+    assert attempts[0]["submitted_answer"] == incorrect_answer
+
+
+def test_replay_count_is_saved_with_attempt(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    session.replay()
+    session.replay()
+
+    question = session.current_question
+    result = session.submit_answer(question.target_answer)
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=1,
+    )
+
+    assert result.replay_count == 2
+    assert attempts[0]["replay_count"] == 2
+
+
+def test_duplicate_answer_submission_is_rejected(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    question = session.current_question
+
+    session.submit_answer(question.target_answer)
+
+    with pytest.raises(RuntimeError, match="already been answered"):
+        session.submit_answer(question.target_answer)
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=10,
+    )
+
+    assert len(attempts) == 1
+
+
+def test_locked_level_cannot_be_selected(session_context):
+    session = session_context["session"]
+
+    with pytest.raises(ValueError, match="not been unlocked"):
+        session.select_level(EarTrainingLevel.INTERMEDIATE)
+
+
+def test_unavailable_exercise_cannot_be_selected(session_context):
+    session = session_context["session"]
+
+    with pytest.raises(ValueError, match="not available"):
+        session.select_exercise(
+            ExerciseType.HARMONIC_INTERVAL
+        )
+
+
+@pytest.mark.parametrize(
+    ("previous_correct", "expected_unlocked"),
+    [
+        (14, 1),
+        (15, 2),
+    ],
+)
+def test_progression_uses_80_percent_threshold(
+    session_context,
+    previous_correct,
+    expected_unlocked,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    player_id = app_state.active_player_id
+
+    for index in range(19):
+        db.log_ear_training_attempt(
+            level=1,
+            exercise_type="single_note",
+            target_answer="C",
+            submitted_answer="C" if index < previous_correct else "D",
+            is_correct=index < previous_correct,
+            response_time_sec=1.0,
+            replay_count=0,
+            player_id=player_id,
+        )
+
+    question = session.current_question
+
+    # The twentieth attempt completes the 20-attempt evaluation window.
+    session.submit_answer(question.target_answer)
+
+    progress = db.get_ear_training_progress(
+        player_id=player_id
+    )
+
+    assert session.unlocked_level == expected_unlocked
+    assert progress["unlocked_level"] == expected_unlocked
+
+
+def test_player_switch_invalidates_previous_question(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    old_player_id = app_state.active_player_id
+    old_question = session.current_question
+
+    new_player_id = db.create_player("Second Player")
+
+    assert app_state.switch_player(new_player_id) is True
+
+    with pytest.raises(
+        RuntimeError,
+        match="active player changed",
+    ):
+        session.submit_answer(old_question.target_answer)
+
+    assert session._loaded_player_id == new_player_id
+    assert session.current_question is not None
+    assert session.current_question != old_question
+    assert session.selected_exercise is None
+
+    old_player_attempts = db.get_ear_training_attempts(
+        player_id=old_player_id,
+    )
+    new_player_attempts = db.get_ear_training_attempts(
+        player_id=new_player_id,
+    )
+
+    assert old_player_attempts == []
+    assert new_player_attempts == []
+
+
+def test_player_switch_blocks_replay_of_previous_question(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    new_player_id = db.create_player("Second Player")
+    app_state.switch_player(new_player_id)
+
+    with pytest.raises(
+        RuntimeError,
+        match="active player changed",
+    ):
+        session.replay()
+
+    assert sample_player.calls == []
+    assert session._loaded_player_id == new_player_id
