@@ -223,7 +223,13 @@ Current theory and practice content includes:
 - Single-note targets.
 - Strummed chord pitch-class matching.
 - Arpeggiated chord-tone accumulation.
-- Single-pitch and basic triad-quality ear training.
+- Single-note identification.
+- Melodic interval recognition.
+- Harmonic interval recognition.
+- Eight chord-quality categories across the first two levels.
+- Thirteen interval categories, including the tritone.
+- MIDI-based note generation across the standard 88-key piano range.
+- Four-level Ear Training progression architecture, with Levels 1 and 2 implemented.
 
 Bragi does not yet validate a specific fretboard position, complete guitar voicing, inversion, string assignment, note order in an arpeggio, or rhythmic accuracy.
 
@@ -301,9 +307,11 @@ Bragi/
 │   ├── main.py
 │   ├── core/
 │   │   └── app_state.py
+│   │   └── ear_training_session.py
 │   ├── domain/
 │   │   ├── chord_definitions.py
 │   │   ├── chord_theory.py
+│   │   └── ear_training_engine.py
 │   │   ├── gamification_policy.py
 │   │   ├── instrument_definitions.py
 │   │   ├── music_theory.py
@@ -343,6 +351,8 @@ Bragi/
 │   ├── test_chord_definitions.py
 │   ├── test_chord_theory.py
 │   ├── test_db_manager.py
+│   ├── test_ear_training_engine.py
+│   └── test_ear_training_session.py
 │   ├── test_gamification_policy.py
 │   ├── test_instrument_definitions.py
 │   ├── test_music_theory.py
@@ -531,7 +541,9 @@ The following describes the implementation on `main`, rather than intended futur
 - **Continuous pitch analysis:** the pitch tracker analyzes rolling audio frames. A dedicated note-onset detector and robust idle-noise rejection are not yet implemented.
 - **Chord recognition:** strummed-chord validation checks target pitch classes. It does not identify a complete guitar voicing, inversion, string assignment, or fret position.
 - **Arpeggio recognition:** arpeggio mode checks accumulated pitch classes over a 2.5-second window. It does not yet validate note order, rhythmic accuracy, or a specific voicing.
-- **Ear-training scope:** the current UI offers single-pitch and four-way chord-quality exercises. Interval-training modes are not currently exposed.
+- **Ear-training scope:** Levels 1 and 2 are implemented, including single-note identification, melodic intervals, harmonic intervals, and eight chord qualities. Levels 3 and 4 are planned but not yet implemented.
+- **Ear-training analytics:** attempt logging, progress persistence, and aggregate analytics are implemented in the database layer. A dedicated analytics interface remains pending.
+- **Ear-training audio:** MIDI-based playback is implemented, but the current sound-generation system has not yet been upgraded to a high-quality sampled piano instrument.
 - **Tuning scope:** the tuner is chromatic. It does not currently provide automatic string-by-string tuning plans or alternate-tuning workflows.
 - **Progression streak:** the stored streak counts consecutive correct answers, not calendar days. The Analytics screen's current “days” label is inaccurate.
 - **Badge progression:** 40 badge definitions are present, but unlock evaluation currently checks only a subset of badge IDs and conditions.
