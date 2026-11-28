@@ -75,12 +75,96 @@ A separate FFT-based chromagram analyzer maps spectral energy into the 12 pitch 
 
 ### Ear Training
 
-The current Ear Training view includes two locally generated exercise types:
+Bragi includes a dedicated, session-driven Ear Training suite with four progressive difficulty levels. Exercises use MIDI-based note generation and playback, with questions generated independently of the live guitar-input and pitch-detection pipeline.
 
-- **Single Pitch:** identify a note from a set of note-name choices.
+#### Level 1 – Foundations
+
+Introduces fundamental pitch, interval, and chord-quality recognition.
+
+- **Single Note:** identify the pitch class of a played note.
+- **Melodic Interval:** identify basic intervals played sequentially, ascending or descending.
 - **Chord Quality:** distinguish major, minor, diminished, and suspended-fourth triads.
 
-Questions include replay controls so the player can listen again before answering.
+The interval curriculum includes:
+- Unison
+- Minor second
+- Major second
+- Minor third
+- Major third
+- Perfect fourth
+- Perfect fifth
+- Octave
+
+#### Level 2 – Intermediate
+
+Expands pitch recognition and introduces more advanced interval and chord exercises.
+
+- **Single Note:** identify the exact note, including its octave.
+- **Melodic Interval:** identify all 13 supported intervals within an octave, including the tritone.
+- **Harmonic Interval:** identify two notes played simultaneously.
+- **Chord Quality:** distinguish eight chord qualities.
+
+The supported chord qualities are:
+- Major
+- Minor
+- Diminished
+- Suspended second
+- Suspended fourth
+- Dominant seventh
+- Major seventh
+- Minor seventh
+
+#### Level 3 – Advanced (Planned)
+
+The planned advanced curriculum will introduce:
+- Interval identification with starting-note recognition.
+- Chord root and quality identification.
+- Chord inversions.
+- Compound intervals spanning multiple octaves.
+- More varied registers and voicings.
+
+#### Level 4 – Active Recall (Planned)
+
+The final level will remove multiple-choice assistance and require users to enter answers directly.
+
+Planned response formats include:
+- Exact note names, including octave.
+- Interval names and starting notes.
+- Chord roots and qualities.
+- More independent recognition without answer choices.
+
+#### Session Management and Progression
+
+The Ear Training session controller manages:
+- Level and exercise selection.
+- Question generation and playback.
+- Answer validation.
+- Question replay and replay-count tracking.
+- Response-time measurement.
+- Correct-answer feedback.
+- Player-specific progression and level unlocking.
+
+Progression is based on performance across 20 attempts at the current level. A minimum of 16 correct answers is required to unlock the next level. Previously unlocked levels remain available.
+
+Each player's Ear Training progress and attempt history are stored independently in SQLite.
+
+#### Audio and Musical Range
+
+The MIDI foundation supports the full standard 88-key piano range, from A0 (MIDI 21) through C8 (MIDI 108).
+
+The current playback implementation provides MIDI note, multi-note, and melodic-interval playback through the dedicated SamplePlayer component. Natural sampled-instrument playback and additional instrument timbres are future audio-development goals.
+
+#### Analytics
+
+The database supports Ear Training attempt history and aggregate analytics, including:
+- Overall accuracy.
+- Exercise-specific performance.
+- Interval and chord-quality performance.
+- Note and root identification.
+- Response times.
+- Replay frequency.
+
+Dedicated Ear Training analytics presentation within the UI remains under development.
 
 ### Instruments and Custom Tunings
 
