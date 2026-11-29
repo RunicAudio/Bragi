@@ -216,7 +216,11 @@ class EarTrainingSession:
                 duration_sec=1.2,
             )
 
-        elif question.exercise_type == ExerciseType.CHORD_QUALITY:
+        elif question.exercise_type in (
+            ExerciseType.CHORD_QUALITY,
+            ExerciseType.CHORD_IDENTIFICATION,
+            ExerciseType.CHORD_INVERSION,
+        ):
             self.sample_player.play_midi_notes(
                 notes,
                 duration_sec=1.5,

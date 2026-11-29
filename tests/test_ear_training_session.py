@@ -184,7 +184,7 @@ def test_replay_uses_melodic_playback_for_interval_identification(
     session.select_level(EarTrainingLevel.ADVANCED)
 
     question = session.select_exercise(
-        ExerciseType.INTERVAL_IDENTIFICATION
+        ExerciseType.COMPOUND_INTERVAL
     )
 
     session.replay()
@@ -198,6 +198,112 @@ def test_replay_uses_melodic_playback_for_interval_identification(
                 "duration_sec": 0.65,
                 "gap_sec": 0.25,
             },
+        )
+    ]
+    assert session.replay_count == 1
+
+def test_replay_uses_melodic_playback_for_compound_interval(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    db.update_ear_training_progress(
+        current_level=3,
+        unlocked_level=3,
+        player_id=app_state.active_player_id,
+    )
+
+    session.current_level = EarTrainingLevel.ADVANCED
+    session.unlocked_level = 3
+
+    session.select_level(EarTrainingLevel.ADVANCED)
+
+    question = session.select_exercise(
+        ExerciseType.COMPOUND_INTERVAL
+    )
+
+    session.replay()
+
+    assert sample_player.calls == [
+        (
+            "melodic",
+            question.midi_notes[0],
+            question.midi_notes[1],
+            {
+                "duration_sec": 0.65,
+                "gap_sec": 0.25,
+            },
+        )
+    ]
+    assert session.replay_count == 1
+
+def test_replay_uses_chord_playback_for_chord_identification(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    db.update_ear_training_progress(
+        current_level=3,
+        unlocked_level=3,
+        player_id=app_state.active_player_id,
+    )
+
+    session.current_level = EarTrainingLevel.ADVANCED
+    session.unlocked_level = 3
+
+    session.select_level(EarTrainingLevel.ADVANCED)
+
+    question = session.select_exercise(
+        ExerciseType.CHORD_IDENTIFICATION
+    )
+
+    session.replay()
+
+    assert sample_player.calls == [
+        (
+            "multiple",
+            list(question.midi_notes),
+            {"duration_sec": 1.5},
+        )
+    ]
+    assert session.replay_count == 1
+
+def test_replay_uses_chord_playback_for_chord_inversion(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    db.update_ear_training_progress(
+        current_level=3,
+        unlocked_level=3,
+        player_id=app_state.active_player_id,
+    )
+
+    session.current_level = EarTrainingLevel.ADVANCED
+    session.unlocked_level = 3
+
+    session.select_level(EarTrainingLevel.ADVANCED)
+
+    question = session.select_exercise(
+        ExerciseType.CHORD_INVERSION
+    )
+
+    session.replay()
+
+    assert sample_player.calls == [
+        (
+            "multiple",
+            list(question.midi_notes),
+            {"duration_sec": 1.5},
         )
     ]
     assert session.replay_count == 1

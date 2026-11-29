@@ -328,6 +328,7 @@ class EarTrainingQuestion:
     chord_quality: Optional[str] = None
     chord_root: Optional[str] = None
     inversion: Optional[int] = None
+    voicing: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.level, EarTrainingLevel):
@@ -423,6 +424,8 @@ LEVEL_EXERCISES = {
         ExerciseType.NOTE_IDENTIFICATION,
         ExerciseType.INTERVAL_IDENTIFICATION,
         ExerciseType.CHORD_IDENTIFICATION,
+        ExerciseType.CHORD_INVERSION,
+        ExerciseType.COMPOUND_INTERVAL,
     ),
 }
 
@@ -483,6 +486,8 @@ class EarTrainingQuestionGenerator:
             ExerciseType.CHORD_QUALITY: self._generate_chord_quality,
             ExerciseType.NOTE_IDENTIFICATION: self._generate_note_identification,
             ExerciseType.CHORD_IDENTIFICATION: self._generate_chord_identification,
+            ExerciseType.CHORD_INVERSION: self._generate_chord_inversion,
+            ExerciseType.COMPOUND_INTERVAL: self._generate_compound_interval,
         }
 
         return generators[exercise_type](level)
@@ -572,14 +577,14 @@ class EarTrainingQuestionGenerator:
 
         if ascending:
             starting_note = self.rng.randint(
-                21,
-                108 - interval.semitones,
+                36,
+                96 - interval.semitones,
             )
             second_note = starting_note + interval.semitones
         else:
             starting_note = self.rng.randint(
-                21 + interval.semitones,
-                108,
+                36 + interval.semitones,
+                96,
             )
             second_note = starting_note - interval.semitones
 
@@ -587,27 +592,20 @@ class EarTrainingQuestionGenerator:
         target = f"{starting_note_name} - {interval.name}"
 
         # Build distinct distractors using valid piano-range pitches.
+        # Build distinct distractors using valid register pitches.
         distractors = {
             f"{self._note_name(note)} - {candidate_interval.name}"
-            for note in range(21, 109)
+            for note in range(36, 97)
             for candidate_interval in intervals
-            if note + candidate_interval.semitones <= 108
+            if (
+                note + candidate_interval.semitones <= 96
+                or note - candidate_interval.semitones >= 36
+            )
             and (
                 note != starting_note
                 or candidate_interval.interval_id != interval.interval_id
             )
         }
-
-        distractors.update(
-            f"{self._note_name(note)} - {candidate_interval.name}"
-            for note in range(21, 109)
-            for candidate_interval in intervals
-            if note + candidate_interval.semitones <= 108
-            and (
-                note != starting_note
-                or candidate_interval.interval_id != interval.interval_id
-            )
-        )
 
         options = self.rng.sample(sorted(distractors), 7)
         options.append(target)
@@ -639,13 +637,13 @@ class EarTrainingQuestionGenerator:
 
         if ascending:
             starting_note = self.rng.randint(
-                48,
+                36,
                 96 - interval.semitones,
             )
             second_note = starting_note + interval.semitones
         else:
             starting_note = self.rng.randint(
-                48 + interval.semitones,
+                36 + interval.semitones,
                 96,
             )
             second_note = starting_note - interval.semitones
@@ -676,7 +674,7 @@ class EarTrainingQuestionGenerator:
         interval = self.rng.choice(get_intervals_for_level(level))
 
         starting_note = self.rng.randint(
-            48,
+            36,
             96 - interval.semitones,
         )
         second_note = starting_note + interval.semitones
@@ -689,6 +687,45 @@ class EarTrainingQuestionGenerator:
             midi_notes=(starting_note, second_note),
             answer_options=tuple(
                 item.name for item in get_intervals_for_level(level)
+            ),
+            starting_note=starting_note,
+            interval_id=interval.interval_id,
+        )
+
+    def _generate_compound_interval(
+        self,
+        level: EarTrainingLevel,
+    ) -> EarTrainingQuestion:
+        """Generate an ascending or descending compound interval."""
+
+        interval = self.rng.choice(get_compound_intervals())
+        ascending = self.rng.choice((True, False))
+
+        if ascending:
+            starting_note = self.rng.randint(
+                36,
+                96 - interval.semitones,
+            )
+            second_note = starting_note + interval.semitones
+        else:
+            starting_note = self.rng.randint(
+                36 + interval.semitones,
+                96,
+            )
+            second_note = starting_note - interval.semitones
+
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=ExerciseType.COMPOUND_INTERVAL,
+            prompt=(
+                "Identify the ascending compound interval."
+                if ascending
+                else "Identify the descending compound interval."
+            ),
+            target_answer=interval.name,
+            midi_notes=(starting_note, second_note),
+            answer_options=tuple(
+                item.name for item in get_compound_intervals()
             ),
             starting_note=starting_note,
             interval_id=interval.interval_id,
@@ -733,22 +770,44 @@ class EarTrainingQuestionGenerator:
             EarTrainingLevel.INTERMEDIATE
         ]
 
-        root_midi = self.rng.randint(48, 59)
+        root_midi = self.rng.randint(36, 72)
         root_name = self._pitch_class_name(root_midi)
         quality = self.rng.choice(qualities)
 
-        target_answer = f"{root_name} - {quality}"
+        voicing = self.rng.choice(
+            ("Close", "Open", "Spread")
+        )
+
+        chord_offsets = CHORD_INTERVALS[quality]
+
+        if voicing == "Close":
+            voicing_offsets = chord_offsets
+
+        elif voicing == "Open":
+            voicing_offsets = (
+                chord_offsets[0],
+                *chord_offsets[2:],
+                chord_offsets[1] + 12,
+            )
+
+        else:  # Spread
+            voicing_offsets = (
+                chord_offsets[0],
+                *(offset + 12 for offset in chord_offsets[1:]),
+            )
 
         midi_notes = tuple(
             root_midi + offset
-            for offset in CHORD_INTERVALS[quality]
+            for offset in voicing_offsets
         )
+
+        target_answer = f"{root_name} - {quality}"
 
         answer_options = [target_answer]
 
         while len(answer_options) < 8:
             distractor_root = self._pitch_class_name(
-                self.rng.randint(48, 59)
+                self.rng.randint(36, 72)
             )
             distractor_quality = self.rng.choice(qualities)
 
@@ -771,6 +830,55 @@ class EarTrainingQuestionGenerator:
             starting_note=root_midi,
             chord_quality=quality,
             chord_root=root_name,
+            voicing=voicing,
+        )
+
+    def _generate_chord_inversion(
+        self,
+        level: EarTrainingLevel,
+    ) -> EarTrainingQuestion:
+        """Generate a chord inversion identification question."""
+
+        qualities = (
+            "Major",
+            "Minor",
+            "Diminished",
+        )
+
+        inversion_names = (
+            "Root Position",
+            "First Inversion",
+            "Second Inversion",
+        )
+
+        root_midi = self.rng.randint(36, 72)
+        root_name = self._pitch_class_name(root_midi)
+        quality = self.rng.choice(qualities)
+        inversion = self.rng.randint(0, 2)
+
+        chord_tones = [
+            root_midi + offset
+            for offset in CHORD_INTERVALS[quality]
+        ]
+
+        # Move each successive chord tone into the bass.
+        for _ in range(inversion):
+            lowest_note = chord_tones.pop(0)
+            chord_tones.append(lowest_note + 12)
+
+        target_answer = inversion_names[inversion]
+
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=ExerciseType.CHORD_INVERSION,
+            prompt="Identify the chord inversion.",
+            target_answer=target_answer,
+            midi_notes=tuple(chord_tones),
+            answer_options=inversion_names,
+            starting_note=root_midi,
+            chord_quality=quality,
+            chord_root=root_name,
+            inversion=inversion,
         )
 
 # ---------------------------------------------------------------------------
@@ -903,10 +1011,18 @@ class EarTrainingAnswerValidator:
         if notation in cls.INTERVAL_ALIASES:
             return cls.INTERVAL_ALIASES[notation]
 
+        # Compound interval notation is case-sensitive.
+        for interval in COMPOUND_INTERVAL_CATALOGUE.values():
+            if notation in interval.aliases:
+                return cls._normalize_text(interval.name)
+
         # Full names are case-insensitive.
         normalized = cls._normalize_text(value)
 
-        for interval in INTERVAL_CATALOGUE.values():
+        for interval in (
+            *INTERVAL_CATALOGUE.values(),
+            *COMPOUND_INTERVAL_CATALOGUE.values(),
+        ):
             accepted_names = (
                 interval.name,
                 interval.interval_id.replace("_", " "),
@@ -988,6 +1104,25 @@ class EarTrainingAnswerValidator:
 
             return submitted_interval == target_interval
 
+        if question.exercise_type == ExerciseType.CHORD_INVERSION:
+            submitted = " ".join(
+                answer.strip().casefold().replace("-", " ").split()
+            )
+
+            aliases = {
+                "root": "root position",
+                "root position": "root position",
+                "first": "first inversion",
+                "first inversion": "first inversion",
+                "second": "second inversion",
+                "second inversion": "second inversion",
+            }
+
+            return (
+                aliases.get(submitted, submitted)
+                == question.target_answer.casefold()
+            )
+
         if question.exercise_type == ExerciseType.CHORD_IDENTIFICATION:
             parts = answer.split(" - ", 1)
 
@@ -1018,5 +1153,5 @@ class EarTrainingAnswerValidator:
             )
 
             return submitted_quality == target_quality
-        
+
         return False

@@ -175,6 +175,14 @@ class TestQuestionGeneration:
                 EarTrainingLevel.INTERMEDIATE,
                 ExerciseType.CHORD_QUALITY,
             ),
+                        (
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_IDENTIFICATION,
+            ),
+            (
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_INVERSION,
+            ),
         ],
     )
     def test_supported_exercises_generate_questions(
@@ -345,6 +353,7 @@ class TestIntervalGeneration:
 
             assert len(question.midi_notes) == 2
             assert len(question.answer_options) == 8
+            assert len(set(question.answer_options)) == 8
             assert question.target_answer in question.answer_options
             assert question.starting_note == question.midi_notes[0]
             assert question.interval_id is not None
@@ -355,7 +364,7 @@ class TestIntervalGeneration:
                 question.midi_notes[1] - question.midi_notes[0]
             ) == interval.semitones
 
-            assert all(21 <= note <= 108 for note in question.midi_notes)
+            assert all(36 <= note <= 96 for note in question.midi_notes)
 
     def test_advanced_interval_identification_has_directional_prompt(
         self,
@@ -368,6 +377,102 @@ class TestIntervalGeneration:
                 EarTrainingLevel.ADVANCED,
                 ExerciseType.INTERVAL_IDENTIFICATION,
             )
+
+            directions.add(question.prompt)
+
+        assert len(directions) == 2
+
+    @pytest.mark.parametrize(
+        "level, exercise_type",
+        [
+            (
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.INTERVAL_IDENTIFICATION,
+            ),
+            (
+                EarTrainingLevel.FOUNDATIONS,
+                ExerciseType.MELODIC_INTERVAL,
+            ),
+            (
+                EarTrainingLevel.INTERMEDIATE,
+                ExerciseType.HARMONIC_INTERVAL,
+            ),
+            (
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.COMPOUND_INTERVAL,
+            ),
+        ],
+    )
+    def test_interval_generators_stay_within_level_three_register(
+        self,
+        generator,
+        level,
+        exercise_type,
+    ):
+        for _ in range(200):
+            question = generator.generate(level, exercise_type)
+
+            assert len(question.midi_notes) == 2
+            assert all(
+                36 <= note <= 96
+                for note in question.midi_notes
+            )
+
+            first, second = question.midi_notes
+
+            if exercise_type == ExerciseType.HARMONIC_INTERVAL:
+                assert first <= second
+
+            elif exercise_type in (
+                ExerciseType.INTERVAL_IDENTIFICATION,
+                ExerciseType.MELODIC_INTERVAL,
+                ExerciseType.COMPOUND_INTERVAL,
+            ):
+                if "ascending" in question.prompt:
+                    assert second >= first
+                else:
+                    assert second <= first
+
+    def test_compound_intervals_generate_correct_distances(self, generator):
+        from domain.ear_training_engine import COMPOUND_INTERVAL_CATALOGUE
+
+        generated_interval_ids = set()
+
+        for _ in range(200):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.COMPOUND_INTERVAL,
+            )
+
+            first, second = question.midi_notes
+            interval = COMPOUND_INTERVAL_CATALOGUE[question.interval_id]
+
+            assert abs(second - first) == interval.semitones
+            assert interval.semitones > 12
+            assert question.target_answer == interval.name
+            assert question.target_answer in question.answer_options
+            assert len(question.answer_options) == 12
+            assert all(36 <= note <= 96 for note in question.midi_notes)
+
+            generated_interval_ids.add(question.interval_id)
+
+        assert generated_interval_ids == set(COMPOUND_INTERVAL_CATALOGUE)
+
+    def test_compound_intervals_have_both_directions(self, generator):
+        directions = set()
+
+        for _ in range(100):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.COMPOUND_INTERVAL,
+            )
+
+            first, second = question.midi_notes
+
+            if "ascending" in question.prompt:
+                assert second > first
+            else:
+                assert second < first
 
             directions.add(question.prompt)
 
@@ -438,6 +543,208 @@ class TestChordGeneration:
 
         assert generated == set(CHORD_INTERVALS.keys())
 
+    def test_chord_identification_generates_valid_chords(self, generator):
+        valid_voicings = ("Close", "Open", "Spread")
+
+        for _ in range(100):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_IDENTIFICATION,
+            )
+
+            expected_offsets = CHORD_INTERVALS[
+                question.chord_quality
+            ]
+
+            root = question.starting_note
+
+            assert question.voicing in valid_voicings
+            assert question.midi_notes[0] == root
+            assert len(question.midi_notes) == len(expected_offsets)
+            assert tuple(sorted(question.midi_notes)) == question.midi_notes
+
+            if question.voicing == "Close":
+                expected_notes = tuple(
+                    root + offset
+                    for offset in expected_offsets
+                )
+
+            elif question.voicing == "Open":
+                expected_notes = (
+                    root,
+                    *(root + offset for offset in expected_offsets[2:]),
+                    root + expected_offsets[1] + 12,
+                )
+
+            else:
+                expected_notes = (
+                    root,
+                    *(root + offset + 12 for offset in expected_offsets[1:]),
+                )
+
+            assert question.midi_notes == expected_notes
+            assert all(36 <= note <= 96 for note in question.midi_notes)
+
+            assert question.chord_root is not None
+            assert question.chord_quality is not None
+            assert question.target_answer == (
+                f"{question.chord_root} - {question.chord_quality}"
+            )
+
+            assert len(question.answer_options) == 8
+            assert len(set(question.answer_options)) == 8
+            assert question.target_answer in question.answer_options
+
+    def test_chord_identification_generates_all_three_voicings(
+        self,
+        generator,
+    ):
+        generated_voicings = set()
+
+        for _ in range(300):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_IDENTIFICATION,
+            )
+            generated_voicings.add(question.voicing)
+
+        assert generated_voicings == {
+            "Close",
+            "Open",
+            "Spread",
+        }
+
+    def test_chord_identification_can_generate_all_eight_qualities(self):
+        generator = EarTrainingQuestionGenerator(
+            rng=random.Random(12345)
+        )
+
+        generated = {
+            generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_IDENTIFICATION,
+            ).chord_quality
+            for _ in range(1000)
+        }
+
+        assert generated == set(CHORD_INTERVALS.keys())
+
+    def test_chord_identification_options_are_unique(self, generator):
+        question = generator.generate(
+            EarTrainingLevel.ADVANCED,
+            ExerciseType.CHORD_IDENTIFICATION,
+        )
+
+        assert len(question.answer_options) == 8
+        assert len(set(question.answer_options)) == 8
+
+    def test_chord_inversion_generates_valid_questions(self, generator):
+        inversion_names = (
+            "Root Position",
+            "First Inversion",
+            "Second Inversion",
+        )
+
+        for _ in range(100):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_INVERSION,
+            )
+
+            assert question.exercise_type == ExerciseType.CHORD_INVERSION
+            assert question.level == EarTrainingLevel.ADVANCED
+
+            assert question.chord_quality in (
+                "Major",
+                "Minor",
+                "Diminished",
+            )
+
+            assert question.inversion in (0, 1, 2)
+            assert question.target_answer == inversion_names[
+                question.inversion
+            ]
+
+            assert len(question.midi_notes) == 3
+
+            assert 36 <= question.starting_note <= 72
+            assert all(
+                36 <= note <= 96
+                for note in question.midi_notes
+            )
+
+            assert tuple(sorted(question.midi_notes)) == (
+                question.midi_notes
+            )
+
+            assert question.starting_note is not None
+            assert question.chord_root is not None
+
+            assert question.answer_options == inversion_names
+
+    def test_chord_inversion_generates_all_three_inversions(self):
+        generator = EarTrainingQuestionGenerator(
+            rng=random.Random(12345)
+        )
+
+        generated = {
+            generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_INVERSION,
+            ).inversion
+            for _ in range(1000)
+        }
+
+        assert generated == {0, 1, 2}
+
+    def test_chord_inversion_generates_all_three_supported_qualities(self):
+        generator = EarTrainingQuestionGenerator(
+            rng=random.Random(12345)
+        )
+
+        generated = {
+            generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_INVERSION,
+            ).chord_quality
+            for _ in range(1000)
+        }
+
+        assert generated == {
+            "Major",
+            "Minor",
+            "Diminished",
+        }
+
+    def test_chord_inversion_bass_note_matches_inversion(self, generator):
+        for _ in range(100):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_INVERSION,
+            )
+
+            root = question.starting_note
+            offsets = CHORD_INTERVALS[question.chord_quality]
+
+            expected_bass = (
+                root + offsets[0],
+                root + offsets[1],
+                root + offsets[2],
+            )[question.inversion]
+
+            assert question.midi_notes[0] % 12 == expected_bass % 12
+
+            expected_pitch_classes = {
+                (root + offset) % 12
+                for offset in offsets
+            }
+
+            actual_pitch_classes = {
+                note % 12
+                for note in question.midi_notes
+            }
+
+            assert actual_pitch_classes == expected_pitch_classes
 
 class TestQuestionValidation:
 
@@ -495,6 +802,80 @@ class TestQuestionValidation:
                 midi_notes=(60,),
                 answer_options=("D", "E", "F"),
             )
+
+    @pytest.mark.parametrize(
+        "target_answer, submitted_answer",
+        [
+            ("Root Position", "Root Position"),
+            ("First Inversion", "First Inversion"),
+            ("Second Inversion", "Second Inversion"),
+            ("Root Position", "root"),
+            ("First Inversion", "first"),
+            ("Second Inversion", "second"),
+            ("First Inversion", "first-inversion"),
+        ],
+    )
+    def test_chord_inversion_accepts_correct_answers(
+        self,
+        target_answer,
+        submitted_answer,
+    ):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.CHORD_INVERSION,
+            prompt="Identify the chord inversion.",
+            target_answer=target_answer,
+            midi_notes=(52, 55, 60),
+            answer_options=(
+                "Root Position",
+                "First Inversion",
+                "Second Inversion",
+            ),
+            starting_note=48,
+            chord_root="C",
+            chord_quality="Major",
+            inversion=1,
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            submitted_answer,
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "Root Position",
+            "Second Inversion",
+            "Major",
+            "Minor",
+            "C",
+            "",
+            "not an inversion",
+        ],
+    )
+    def test_chord_inversion_rejects_incorrect_answers(self, answer):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.CHORD_INVERSION,
+            prompt="Identify the chord inversion.",
+            target_answer="First Inversion",
+            midi_notes=(52, 55, 60),
+            answer_options=(
+                "Root Position",
+                "First Inversion",
+                "Second Inversion",
+            ),
+            starting_note=48,
+            chord_root="C",
+            chord_quality="Major",
+            inversion=1,
+        )
+
+        assert not EarTrainingAnswerValidator.validate(
+            question,
+            answer,
+        )
 
 
 class TestDeterministicGeneration:
@@ -653,6 +1034,58 @@ class TestEarTrainingAnswerValidator:
 
         assert EarTrainingAnswerValidator.validate(question, answer)
 
+    @pytest.mark.parametrize(
+        "answer",
+        ["m9", "Minor Ninth", "minor ninth"],
+    )
+    def test_minor_ninth_compound_interval_aliases(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ADVANCED,
+            ExerciseType.COMPOUND_INTERVAL,
+            "Minor Ninth",
+            (60, 73),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["M9", "Major Ninth", "major ninth"],
+    )
+    def test_major_ninth_compound_interval_aliases(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ADVANCED,
+            ExerciseType.COMPOUND_INTERVAL,
+            "Major Ninth",
+            (60, 74),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["P11", "Perfect Eleventh", "perfect eleventh"],
+    )
+    def test_perfect_eleventh_compound_interval_aliases(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ADVANCED,
+            ExerciseType.COMPOUND_INTERVAL,
+            "Perfect Eleventh",
+            (60, 77),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_wrong_compound_interval_is_rejected(self):
+        question = self.make_question(
+            EarTrainingLevel.ADVANCED,
+            ExerciseType.COMPOUND_INTERVAL,
+            "Minor Ninth",
+            (60, 73),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, "Major Ninth")
+
     def test_wrong_interval_is_rejected(self):
         question = self.make_question(
             EarTrainingLevel.FOUNDATIONS,
@@ -703,6 +1136,86 @@ class TestEarTrainingAnswerValidator:
         )
 
         assert not EarTrainingAnswerValidator.validate(question, "Minor")
+
+    def test_chord_identification_accepts_correct_root_and_quality(self):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.CHORD_IDENTIFICATION,
+            prompt="Identify the chord root and quality.",
+            target_answer="C - Major",
+            midi_notes=(60, 64, 67),
+            answer_options=(
+                "C - Major",
+                "C - Minor",
+                "G - Major",
+                "A - Minor",
+            ),
+            starting_note=60,
+            chord_root="C",
+            chord_quality="Major",
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "C - Major",
+        )
+
+    def test_chord_identification_accepts_enharmonic_root(self):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.CHORD_IDENTIFICATION,
+            prompt="Identify the chord root and quality.",
+            target_answer="C# - Major",
+            midi_notes=(61, 65, 68),
+            answer_options=(
+                "C# - Major",
+                "C# - Minor",
+                "G# - Major",
+                "A# - Minor",
+            ),
+            starting_note=61,
+            chord_root="C#",
+            chord_quality="Major",
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "Db - Major",
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "D - Major",
+            "C - Minor",
+            "D - Minor",
+            "C",
+            "Major",
+            "",
+        ],
+    )
+    def test_chord_identification_rejects_incorrect_answers(self, answer):
+        question = EarTrainingQuestion(
+            level=EarTrainingLevel.ADVANCED,
+            exercise_type=ExerciseType.CHORD_IDENTIFICATION,
+            prompt="Identify the chord root and quality.",
+            target_answer="C - Major",
+            midi_notes=(60, 64, 67),
+            answer_options=(
+                "C - Major",
+                "C - Minor",
+                "G - Major",
+                "A - Minor",
+            ),
+            starting_note=60,
+            chord_root="C",
+            chord_quality="Major",
+        )
+
+        assert not EarTrainingAnswerValidator.validate(
+            question,
+            answer,
+        )
 
     @pytest.mark.parametrize(
         "answer",

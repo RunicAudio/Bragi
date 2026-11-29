@@ -114,12 +114,16 @@ The supported chord qualities are:
 - Major seventh
 - Minor seventh
 
-#### Level 3 – Advanced (Planned)
+#### Level 3 – Advanced (In Progress)
 
-The planned advanced curriculum will introduce:
-- Interval identification with starting-note recognition.
-- Chord root and quality identification.
-- Chord inversions.
+Level 3 expands ear-training recognition beyond basic pitch and interval exercises. The following exercises are implemented:
+
+- **Interval Identification:** identify intervals played melodically, with starting-note recognition.
+- **Chord Identification:** identify a chord's root and quality.
+- **Chord Inversions:** identify root position, first inversion, and second inversion for major, minor, and diminished triads.
+
+The remaining advanced curriculum will introduce:
+
 - Compound intervals spanning multiple octaves.
 - More varied registers and voicings.
 
@@ -229,9 +233,9 @@ Current theory and practice content includes:
 - Eight chord-quality categories across the first two levels.
 - Thirteen interval categories, including the tritone.
 - MIDI-based note generation across the standard 88-key piano range.
-- Four-level Ear Training progression architecture, with Levels 1 and 2 implemented.
+- Four-level Ear Training progression architecture, with Levels 1 and 2 implemented and Level 3 partially implemented.
 
-Bragi does not yet validate a specific fretboard position, complete guitar voicing, inversion, string assignment, note order in an arpeggio, or rhythmic accuracy.
+Bragi does not yet validate a specific fretboard position, complete guitar voicing, string assignment, note order in an arpeggio, or rhythmic accuracy. Chord inversion recognition is currently limited to ear-training exercises.
 
 ## Platform and Release Status
 
