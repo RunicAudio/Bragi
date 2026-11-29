@@ -6,7 +6,7 @@ Bragi is a desktop music-practice application for guitarists and other fretted-s
 
 Bragi is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio, NumPy, and SciPy-compatible numerical processing. Music theory, application state, and local persistence are separated into dedicated modules.
 
-> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. The first tagged CI run passed all **790 automated tests**, but the Windows packaging step failed because the runner did not have a usable Flutter SDK and Flet’s attempt to prompt for one failed in the non-interactive Windows console. No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
+> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The local regression suite has since grown to **1,087 passing tests** (November 29, 2026). No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
 
 ## What Bragi Does
 
@@ -239,26 +239,15 @@ There are 40 badge definitions across the application categories. Unlock evaluat
 Current theory and practice content includes:
 
 - Chromatic note names, including sharp, flat, enharmonic, and Unicode accidental spellings.
-- Major and minor triads.
-- Dominant seventh, major seventh, and minor seventh chords.
-- Suspended-second and suspended-fourth chords.
-- Diminished triads.
-- Single-note targets.
-- Strummed chord pitch-class matching.
+- Major, minor, diminished, suspended, and seventh-chord theory and recognition.
+- Single-note targets and pitch-class matching for strummed chords.
 - Arpeggiated chord-tone accumulation.
-- Single-note identification.
-- Melodic interval recognition.
-- Harmonic interval recognition.
-- Eight chord-quality categories across the first two levels.
-- Thirteen interval categories, including the tritone.
-- MIDI-based note generation across the standard 88-key piano range.
 - Four fully implemented Ear Training levels: Foundations, Intermediate, Advanced, and Active Recall.
-- Eight chord-quality categories across the Foundations and Intermediate curriculum.
-- Thirteen interval categories, including the tritone.
-- Compound interval recognition.
+- Melodic and harmonic interval recognition, including compound intervals.
 - Chord identification using close, open, and spread voicings.
 - Major, minor, and diminished triad inversion recognition.
 - Typed-answer validation across all five Active Recall exercises.
+- MIDI-based note generation across the standard 88-key piano range.
 - Expanded Level 3 musical register from MIDI 36 (C2) through MIDI 96 (C7).
 
 Bragi does not yet validate a specific fretboard position, complete guitar voicing, string assignment, note order in an arpeggio, or rhythmic accuracy. Chord inversion recognition is currently limited to ear-training exercises.
@@ -268,8 +257,6 @@ Bragi does not yet validate a specific fretboard position, complete guitar voici
 The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The current local regression suite has since grown to 1,087 passing tests. The CI environment must be corrected before downloadable packages are available.
 
 ### Current beta distribution target
-
-The automated release workflow is intended to build **Windows x64** packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet: the test stage passed (790 tests), while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The CI environment must be corrected before downloadable packages are available.
 
 - **Installer:** `Bragi-0.2.0-setup.exe`
 - **Portable archive:** `Bragi-0.2.0-Windows-x64.zip`
@@ -283,9 +270,12 @@ The current workflow is triggered by pushing a version tag beginning with `v`. I
 ```powershell
 git checkout main
 git pull --ff-only origin main
-git tag -a v0.2.0-beta.1 -m "Bragi 0.2.0 Beta 1"
-git push origin v0.2.0-beta.1
+# First update project.version in pyproject.toml to the new release version.
+git tag -a vX.Y.Z-beta.N -m "Bragi X.Y.Z Beta N"
+git push origin vX.Y.Z-beta.N
 ```
+
+Replace `X.Y.Z-beta.N` with a new version tag that matches the updated `project.version`. Do not reuse the existing `v0.2.0-beta.1` tag.
 
 The workflow uses Python 3.12 for its build environment and the project-pinned Flet 1.0.4 release.
 
@@ -338,12 +328,12 @@ Bragi/
 │   │   └── release-description.md
 │   ├── main.py
 │   ├── core/
-│   │   └── app_state.py
+│   │   ├── app_state.py
 │   │   └── ear_training_session.py
 │   ├── domain/
 │   │   ├── chord_definitions.py
 │   │   ├── chord_theory.py
-│   │   └── ear_training_engine.py
+│   │   ├── ear_training_engine.py
 │   │   ├── gamification_policy.py
 │   │   ├── instrument_definitions.py
 │   │   ├── music_theory.py
@@ -362,6 +352,7 @@ Bragi/
 │       ├── components/
 │       │   ├── header_nav.py
 │       │   └── modals/
+│       │       ├── active_recall_help_modal.py
 │       │       ├── device_modal.py
 │       │       ├── filter_modal.py
 │       │       ├── hint_modal.py
@@ -384,7 +375,7 @@ Bragi/
 │   ├── test_chord_theory.py
 │   ├── test_db_manager.py
 │   ├── test_ear_training_engine.py
-│   └── test_ear_training_session.py
+│   ├── test_ear_training_session.py
 │   ├── test_gamification_policy.py
 │   ├── test_instrument_definitions.py
 │   ├── test_music_theory.py
