@@ -988,15 +988,35 @@ class EarTrainingAnswerValidator:
 
             return submitted_interval == target_interval
 
-        if question.exercise_type in (
-            ExerciseType.CHORD_QUALITY,
-            ExerciseType.CHORD_IDENTIFICATION,
-        ):
+        if question.exercise_type == ExerciseType.CHORD_IDENTIFICATION:
+            parts = answer.split(" - ", 1)
+
+            if len(parts) != 2:
+                return False
+
+            submitted_root = cls._parse_pitch_class(parts[0])
+            submitted_quality = cls._normalize_chord_quality(parts[1])
+
+            if submitted_root is None or question.chord_root is None:
+                return False
+
+            target_root = cls._parse_pitch_class(question.chord_root)
+            target_quality = cls._normalize_chord_quality(
+                question.chord_quality or ""
+            )
+
+            return (
+                target_root is not None
+                and submitted_root == target_root
+                and submitted_quality == target_quality
+            )
+
+        if question.exercise_type == ExerciseType.CHORD_QUALITY:
             submitted_quality = cls._normalize_chord_quality(answer)
             target_quality = cls._normalize_chord_quality(
                 question.target_answer
             )
 
             return submitted_quality == target_quality
-
+        
         return False
