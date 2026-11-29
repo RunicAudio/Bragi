@@ -114,41 +114,60 @@ The supported chord qualities are:
 - Major seventh
 - Minor seventh
 
-#### Level 3 – Advanced (In Progress)
+#### Level 3 – Advanced
 
-Level 3 expands ear-training recognition beyond basic pitch and interval exercises. The following exercises are implemented:
+Level 3 expands ear-training recognition through more complex intervals, chord structures, voicings, and registers.
 
-- **Interval Identification:** identify intervals played melodically, with starting-note recognition.
-- **Chord Identification:** identify a chord's root and quality.
+Implemented exercises:
+
+- **Interval Identification:** identify intervals with starting-note recognition.
+- **Compound Interval Identification:** recognize intervals extending beyond one octave.
+- **Chord Identification:** identify a chord's root and quality across three voicings.
 - **Chord Inversions:** identify root position, first inversion, and second inversion for major, minor, and diminished triads.
 
-The remaining advanced curriculum will introduce:
+Chord identification supports three voicing structures:
 
-- Compound intervals spanning multiple octaves.
-- More varied registers and voicings.
+- Close
+- Open
+- Spread
 
-#### Level 4 – Active Recall (Planned)
+The Level 3 interval and chord exercises use an expanded MIDI register of 36–96 (C2–C7).
 
-The final level will remove multiple-choice assistance and require users to enter answers directly.
+#### Level 4 – Active Recall
 
-Planned response formats include:
-- Exact note names, including octave.
-- Interval names and starting notes.
-- Chord roots and qualities.
-- More independent recognition without answer choices.
+Level 4 removes multiple-choice assistance and requires users to recall and enter answers directly.
+
+Implemented exercises:
+
+- **Note Recall:** enter the exact note name, including octave.
+- **Interval Recall:** enter the starting note and interval name.
+- **Chord Recall:** enter the chord root and quality.
+- **Inversion Recall:** enter the chord quality and inversion.
+- **Compound Interval Recall:** enter the complete compound interval name.
+
+Active Recall uses typed responses rather than selectable answer options. Answers are validated against the generated question, with support for accepted musical terminology and aliases.
+
+A built-in answer guide explains the required response format for each exercise.
+
+Level 4 is designed to test independent musical recognition without visible answer choices or hints.
 
 #### Session Management and Progression
 
 The Ear Training session controller manages:
+
 - Level and exercise selection.
-- Question generation and playback.
-- Answer validation.
+- Question generation and audio playback.
+- Multiple-choice and typed-answer validation.
 - Question replay and replay-count tracking.
 - Response-time measurement.
-- Correct-answer feedback.
-- Player-specific progression and level unlocking.
+- Correct and incorrect answer feedback.
+- Player-specific progression and level tracking.
 
-Progression is based on performance across 20 attempts at the current level. A minimum of 16 correct answers is required to unlock the next level. Previously unlocked levels remain available.
+Progression milestones are based on performance across 20 attempts at the current level. A minimum of 16 correct answers (80%) is required to unlock the next level.
+
+**Beta access:** All four levels are currently selectable, regardless of milestone progress. This allows testers to evaluate the complete Ear Training curriculum without having to unlock each level sequentially. Progression statistics and milestone tracking remain active.
+
+**Planned production behavior:** Level access will return to milestone-based unlocking, requiring users to demonstrate sufficient accuracy before progressing to the next level.
 
 Each player's Ear Training progress and attempt history are stored independently in SQLite.
 
@@ -233,11 +252,20 @@ Current theory and practice content includes:
 - Eight chord-quality categories across the first two levels.
 - Thirteen interval categories, including the tritone.
 - MIDI-based note generation across the standard 88-key piano range.
-- Four-level Ear Training progression architecture, with Levels 1 and 2 implemented and Level 3 partially implemented.
+- Four fully implemented Ear Training levels: Foundations, Intermediate, Advanced, and Active Recall.
+- Eight chord-quality categories across the Foundations and Intermediate curriculum.
+- Thirteen interval categories, including the tritone.
+- Compound interval recognition.
+- Chord identification using close, open, and spread voicings.
+- Major, minor, and diminished triad inversion recognition.
+- Typed-answer validation across all five Active Recall exercises.
+- Expanded Level 3 musical register from MIDI 36 (C2) through MIDI 96 (C7).
 
 Bragi does not yet validate a specific fretboard position, complete guitar voicing, string assignment, note order in an arpeggio, or rhythmic accuracy. Chord inversion recognition is currently limited to ear-training exercises.
 
 ## Platform and Release Status
+
+The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The current local regression suite has since grown to 1,087 passing tests. The CI environment must be corrected before downloadable packages are available.
 
 ### Current beta distribution target
 
@@ -506,22 +534,47 @@ Bragi requests mono input for its current live-analysis stream. The audio engine
 
 ## Tests
 
-Install the project in the active environment, then run the test suite from the repository root:
+Bragi uses pytest for automated regression testing.
+
+Run the complete test suite from the repository root:
 
 ```powershell
-python -m pytest -v
+pytest -q
 ```
 
 Run an individual test module when working on a specific component:
 
 ```powershell
-python -m pytest tests/test_pitch_tracker.py -v
-python -m pytest tests/test_chord_theory.py -v
-python -m pytest tests/test_db_manager.py -v
-python -m pytest tests/test_instrument_definitions.py -v
+pytest -q tests/test_ear_training_engine.py
+pytest -q tests/test_ear_training_session.py
+pytest -q tests/test_db_manager.py
+pytest -q tests/test_pitch_tracker.py
 ```
 
 The real-guitar fixture at `tests/fixtures/real_guitar/low_e2.wav` supports testing against a recorded instrument signal. The root-level `record_guitar_test.py` and `analyze_guitar_test.py` scripts are manual diagnostic tools and are not part of the automated pytest suite.
+
+### Current Beta Testing Phase
+
+Bragi is currently undergoing functional and usability testing before its first stable production release.
+
+The completed Ear Training curriculum is included in this testing phase. Testing focuses on:
+
+- Verifying question generation across all four difficulty levels.
+- Checking interval, chord, inversion, and note recognition.
+- Validating typed answers and accepted musical aliases in Active Recall.
+- Confirming that answer formats and help instructions are clear.
+- Checking audio playback, question replay, and response feedback.
+- Verifying XP, accuracy, response-time tracking, and progression.
+- Confirming that player-specific progress persists correctly in SQLite.
+- Checking that changes do not introduce regressions elsewhere in the application.
+
+Beta access currently allows testers to select every Ear Training level. This makes it possible to evaluate the complete curriculum without first satisfying progression milestones.
+
+Automated tests verify application logic and expected behavior, but they do not replace manual testing of the actual application. UI behavior, audio playback, usability, and real-world exercise difficulty must also be evaluated during the Beta phase.
+
+**Latest verified local regression result:** 1,087 tests passed on November 29, 2026.
+
+The test count may change as new features and fixes are introduced. The full test suite should be run after significant changes and before publishing a release.
 
 The GitHub release workflow runs the full pytest suite before attempting to package the Windows application.
 
@@ -545,7 +598,7 @@ The following describes the implementation on `main`, rather than intended futur
 - **Continuous pitch analysis:** the pitch tracker analyzes rolling audio frames. A dedicated note-onset detector and robust idle-noise rejection are not yet implemented.
 - **Chord recognition:** strummed-chord validation checks target pitch classes. It does not identify a complete guitar voicing, inversion, string assignment, or fret position.
 - **Arpeggio recognition:** arpeggio mode checks accumulated pitch classes over a 2.5-second window. It does not yet validate note order, rhythmic accuracy, or a specific voicing.
-- **Ear-training scope:** Levels 1 and 2 are implemented, including single-note identification, melodic intervals, harmonic intervals, and eight chord qualities. Levels 3 and 4 are planned but not yet implemented.
+- **Ear-training scope:** All four levels are implemented, including foundational pitch and interval recognition, harmonic intervals, chord qualities, compound intervals, chord voicings, inversions, and typed-answer Active Recall. The curriculum is undergoing Beta usability and functional testing.
 - **Ear-training analytics:** attempt logging, progress persistence, and aggregate analytics are implemented in the database layer. A dedicated analytics interface remains pending.
 - **Ear-training audio:** MIDI-based playback is implemented, but the current sound-generation system has not yet been upgraded to a high-quality sampled piano instrument.
 - **Tuning scope:** the tuner is chromatic. It does not currently provide automatic string-by-string tuning plans or alternate-tuning workflows.
