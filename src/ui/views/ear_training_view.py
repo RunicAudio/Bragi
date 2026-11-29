@@ -16,6 +16,9 @@ from domain.ear_training_engine import (
     ExerciseType,
     LEVEL_EXERCISES,
 )
+from ui.components.modals.active_recall_help_modal import (
+    ActiveRecallHelpModal,
+)
 
 
 class EarTrainingView(ft.Container):
@@ -54,6 +57,14 @@ class EarTrainingView(ft.Container):
         )
         self.feedback_color = ft.Colors.WHITE
 
+        self.answer_field = ft.TextField(
+            label="Your Answer",
+            hint_text="Type your answer",
+            width=320,
+            autofocus=False,
+            on_submit=lambda _: self._submit_typed_answer(),
+        )
+
         self.content = self._build_content()
 
     # ------------------------------------------------------------------
@@ -79,7 +90,8 @@ class EarTrainingView(ft.Container):
             buttons.append(
                 ft.Button(
                     content=ft.Text(self._level_name(level)),
-                    disabled=not is_unlocked,
+                    # disabled=not is_unlocked,
+                    disabled=False,
                     style=ft.ButtonStyle(
                         bgcolor=(
                             ft.Colors.CYAN_700
@@ -163,6 +175,46 @@ class EarTrainingView(ft.Container):
 
         return buttons
 
+    def _build_typed_answer_controls(self) -> ft.Control:
+        self.answer_field.disabled = self.session.is_answered
+
+        return ft.Column(
+            controls=[
+                self.answer_field,
+                ft.Row(
+                    controls=[
+                        ft.Button(
+                            content=ft.Text("Submit Answer"),
+                            disabled=self.session.is_answered,
+                            on_click=lambda _: self._submit_typed_answer(),
+                            style=ft.ButtonStyle(
+                                bgcolor=ft.Colors.CYAN_800,
+                                shape=ft.RoundedRectangleBorder(radius=10),
+                            ),
+                        ),
+                        ft.IconButton(
+                            icon=ft.Icons.HELP_OUTLINE,
+                            tooltip="Active Recall answer guide",
+                            icon_color=ft.Colors.CYAN_300,
+                            on_click=self._open_active_recall_help,
+                        ),
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=8,
+                ),
+            ],
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=10,
+        )
+
+    def _open_active_recall_help(self, e: ft.ControlEvent) -> None:
+        modal = ActiveRecallHelpModal()
+        target_page = e.page or self.page
+
+        if target_page is not None:
+            target_page.show_dialog(modal)
+
     # ------------------------------------------------------------------
     # Session operations
     # ------------------------------------------------------------------
@@ -170,6 +222,7 @@ class EarTrainingView(ft.Container):
     def _select_level(self, level: EarTrainingLevel) -> None:
         try:
             self.session.select_level(level)
+            self.answer_field.value = ""
             self.feedback_message = (
                 f"{self._level_name(level)} selected. "
                 "Listen to the new question."
@@ -185,6 +238,7 @@ class EarTrainingView(ft.Container):
     def _select_exercise(self, exercise: ExerciseType) -> None:
         try:
             self.session.select_exercise(exercise)
+            self.answer_field.value = ""
             self.feedback_message = (
                 f"{self._exercise_name(exercise)} selected."
             )
@@ -247,8 +301,20 @@ class EarTrainingView(ft.Container):
 
         self._refresh_view()
 
+    def _submit_typed_answer(self) -> None:
+        answer = (self.answer_field.value or "").strip()
+
+        if not answer:
+            self.feedback_message = "Enter an answer before submitting."
+            self.feedback_color = ft.Colors.AMBER_400
+            self._refresh_view()
+            return
+
+        self._submit_answer(answer)
+
     def _next_question(self) -> None:
         self.session.new_question()
+        self.answer_field.value = ""
 
         self.feedback_message = (
             "New question generated. Listen carefully."
@@ -281,6 +347,17 @@ class EarTrainingView(ft.Container):
 
         exercise_name = self._exercise_name(
             question.exercise_type
+        )
+
+        answer_controls = (
+            self._build_typed_answer_controls()
+            if current_level == EarTrainingLevel.ACTIVE_RECALL
+            else ft.Row(
+                controls=self._build_answer_buttons(),
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=10,
+                wrap=True,
+            )
         )
 
         return ft.Column(
@@ -380,12 +457,7 @@ class EarTrainingView(ft.Container):
                                     ft.Colors.WHITE,
                                 )
                             ),
-                            ft.Row(
-                                controls=self._build_answer_buttons(),
-                                alignment=ft.MainAxisAlignment.CENTER,
-                                spacing=10,
-                                wrap=True,
-                            ),
+                            answer_controls,
                             ft.Text(
                                 self.feedback_message,
                                 size=14,

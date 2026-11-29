@@ -395,13 +395,33 @@ def test_duplicate_answer_submission_is_rejected(session_context):
 
     assert len(attempts) == 1
 
+# Commented out for Beta testing
+# def test_locked_level_cannot_be_selected(session_context):
+#     session = session_context["session"]
 
-def test_locked_level_cannot_be_selected(session_context):
+#     with pytest.raises(ValueError, match="not been unlocked"):
+#         session.select_level(EarTrainingLevel.INTERMEDIATE)
+
+@pytest.mark.parametrize(
+    "level",
+    [
+        EarTrainingLevel.FOUNDATIONS,
+        EarTrainingLevel.INTERMEDIATE,
+        EarTrainingLevel.ADVANCED,
+        EarTrainingLevel.ACTIVE_RECALL,
+    ],
+)
+def test_all_curriculum_levels_are_selectable(
+    session_context,
+    level,
+):
     session = session_context["session"]
 
-    with pytest.raises(ValueError, match="not been unlocked"):
-        session.select_level(EarTrainingLevel.INTERMEDIATE)
+    question = session.select_level(level)
 
+    assert session.current_level == level
+    assert question.level == level
+    assert session.unlocked_level == 1
 
 def test_unavailable_exercise_cannot_be_selected(session_context):
     session = session_context["session"]
@@ -454,6 +474,148 @@ def test_progression_uses_80_percent_threshold(
     assert session.unlocked_level == expected_unlocked
     assert progress["unlocked_level"] == expected_unlocked
 
+def test_active_recall_level_can_be_selected(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    db.update_ear_training_progress(
+        current_level=4,
+        unlocked_level=4,
+        player_id=app_state.active_player_id,
+    )
+
+    session.unlocked_level = 4
+
+    question = session.select_level(
+        EarTrainingLevel.ACTIVE_RECALL
+    )
+
+    assert question.level == EarTrainingLevel.ACTIVE_RECALL
+    assert question.answer_options == ()
+    assert session.current_level == EarTrainingLevel.ACTIVE_RECALL
+
+
+def test_active_recall_correct_answer_is_recorded(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    db.update_ear_training_progress(
+        current_level=4,
+        unlocked_level=4,
+        player_id=app_state.active_player_id,
+    )
+
+    session.unlocked_level = 4
+    session.select_level(EarTrainingLevel.ACTIVE_RECALL)
+
+    question = session.select_exercise(
+        ExerciseType.NOTE_IDENTIFICATION
+    )
+
+    answer = question.target_answer
+    result = session.submit_answer(answer)
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=1,
+    )
+
+    assert result.is_correct is True
+    assert result.submitted_answer == answer
+    assert attempts[0]["is_correct"] is True
+    assert attempts[0]["level"] == 4
+    assert session.is_answered is True
+
+
+def test_active_recall_incorrect_answer_is_recorded(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    db.update_ear_training_progress(
+        current_level=4,
+        unlocked_level=4,
+        player_id=app_state.active_player_id,
+    )
+
+    session.unlocked_level = 4
+    session.select_level(EarTrainingLevel.ACTIVE_RECALL)
+
+    session.select_exercise(
+        ExerciseType.NOTE_IDENTIFICATION
+    )
+
+    result = session.submit_answer("Incorrect Answer")
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=1,
+    )
+
+    assert result.is_correct is False
+    assert attempts[0]["is_correct"] is False
+    assert attempts[0]["level"] == 4
+
+
+def test_active_recall_replay_count_is_recorded(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    db.update_ear_training_progress(
+        current_level=4,
+        unlocked_level=4,
+        player_id=app_state.active_player_id,
+    )
+
+    session.unlocked_level = 4
+    session.select_level(EarTrainingLevel.ACTIVE_RECALL)
+
+    question = session.select_exercise(
+        ExerciseType.NOTE_IDENTIFICATION
+    )
+
+    session.replay()
+    session.replay()
+
+    session.submit_answer(question.target_answer)
+
+    attempts = db.get_ear_training_attempts(
+        player_id=app_state.active_player_id,
+        limit=1,
+    )
+
+    assert attempts[0]["replay_count"] == 2
+
+
+def test_active_recall_does_not_unlock_another_level(session_context):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    db.update_ear_training_progress(
+        current_level=4,
+        unlocked_level=4,
+        player_id=app_state.active_player_id,
+    )
+
+    session.unlocked_level = 4
+    session.select_level(EarTrainingLevel.ACTIVE_RECALL)
+
+    for _ in range(20):
+        question = session.current_question
+        session.submit_answer(question.target_answer)
+        session.new_question()
+
+    assert session.unlocked_level == 4
+
+    progress = db.get_ear_training_progress(
+        player_id=app_state.active_player_id
+    )
+
+    assert progress["unlocked_level"] == 4
 
 def test_player_switch_invalidates_previous_question(session_context):
     session = session_context["session"]

@@ -7,5 +7,7 @@
     "terminal.integrated.cursorStyle": "underline",
     "terminal.integrated.cursorStyleInactive": "outline",
     "terminal.integrated.hideOnStartup": "whenEmpty",
-    "python.pythonPath": "C:\\Program Files\\Python314\\python.exe"
+    "python.pythonPath": "C:\\Program Files\\Python314\\python.exe",
+    "editor.hover.above": false,
+    "editor.hover.enabled": "off"
 }

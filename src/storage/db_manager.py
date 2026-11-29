@@ -1069,11 +1069,11 @@ class DatabaseManager:
                 row["unlocked_level"],
                 unlocked_level,
             )
-
-            if current_level > effective_unlocked:
-                raise ValueError(
-                    "Cannot select a locked Ear Training level."
-                )
+            # Commented out til finished with Beta testing
+            # if current_level > effective_unlocked:
+            #     raise ValueError(
+            #         "Cannot select a locked Ear Training level."
+            #     )
 
             conn.execute(
                 """

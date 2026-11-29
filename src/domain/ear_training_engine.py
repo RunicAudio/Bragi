@@ -427,6 +427,13 @@ LEVEL_EXERCISES = {
         ExerciseType.CHORD_INVERSION,
         ExerciseType.COMPOUND_INTERVAL,
     ),
+    EarTrainingLevel.ACTIVE_RECALL: (
+        ExerciseType.NOTE_IDENTIFICATION,
+        ExerciseType.INTERVAL_IDENTIFICATION,
+        ExerciseType.CHORD_IDENTIFICATION,
+        ExerciseType.CHORD_INVERSION,
+        ExerciseType.COMPOUND_INTERVAL,
+),
 }
 
 class EarTrainingQuestionGenerator:
@@ -545,15 +552,18 @@ class EarTrainingQuestionGenerator:
             if note != midi_number
         ]
 
-        distractors = self.rng.sample(available_notes, 7)
+        if level == EarTrainingLevel.ACTIVE_RECALL:
+            options = ()
+        else:
+            distractors = self.rng.sample(available_notes, 7)
 
-        options = [
-            self._note_name(note)
-            for note in distractors
-        ]
+            options = [
+                self._note_name(note)
+                for note in distractors
+            ]
 
-        options.append(target)
-        self.rng.shuffle(options)
+            options.append(target)
+            self.rng.shuffle(options)
 
         return EarTrainingQuestion(
             level=level,
@@ -592,24 +602,26 @@ class EarTrainingQuestionGenerator:
         target = f"{starting_note_name} - {interval.name}"
 
         # Build distinct distractors using valid piano-range pitches.
-        # Build distinct distractors using valid register pitches.
-        distractors = {
-            f"{self._note_name(note)} - {candidate_interval.name}"
-            for note in range(36, 97)
-            for candidate_interval in intervals
-            if (
-                note + candidate_interval.semitones <= 96
-                or note - candidate_interval.semitones >= 36
-            )
-            and (
-                note != starting_note
-                or candidate_interval.interval_id != interval.interval_id
-            )
-        }
+        if level == EarTrainingLevel.ACTIVE_RECALL:
+            options = ()
+        else:
+            distractors = {
+                f"{self._note_name(note)} - {candidate_interval.name}"
+                for note in range(36, 97)
+                for candidate_interval in intervals
+                if (
+                    note + candidate_interval.semitones <= 96
+                    or note - candidate_interval.semitones >= 36
+                )
+                and (
+                    note != starting_note
+                    or candidate_interval.interval_id != interval.interval_id
+                )
+            }
 
-        options = self.rng.sample(sorted(distractors), 7)
-        options.append(target)
-        self.rng.shuffle(options)
+            options = self.rng.sample(sorted(distractors), 7)
+            options.append(target)
+            self.rng.shuffle(options)
 
         return EarTrainingQuestion(
             level=level,
@@ -724,8 +736,12 @@ class EarTrainingQuestionGenerator:
             ),
             target_answer=interval.name,
             midi_notes=(starting_note, second_note),
-            answer_options=tuple(
-                item.name for item in get_compound_intervals()
+            answer_options=(
+                ()
+                if level == EarTrainingLevel.ACTIVE_RECALL
+                else tuple(
+                    item.name for item in get_compound_intervals()
+                )
             ),
             starting_note=starting_note,
             interval_id=interval.interval_id,
@@ -803,22 +819,25 @@ class EarTrainingQuestionGenerator:
 
         target_answer = f"{root_name} - {quality}"
 
-        answer_options = [target_answer]
+        if level == EarTrainingLevel.ACTIVE_RECALL:
+            answer_options = []
+        else:
+            answer_options = [target_answer]
 
-        while len(answer_options) < 8:
-            distractor_root = self._pitch_class_name(
-                self.rng.randint(36, 72)
-            )
-            distractor_quality = self.rng.choice(qualities)
+            while len(answer_options) < 8:
+                distractor_root = self._pitch_class_name(
+                    self.rng.randint(36, 72)
+                )
+                distractor_quality = self.rng.choice(qualities)
 
-            distractor = (
-                f"{distractor_root} - {distractor_quality}"
-            )
+                distractor = (
+                    f"{distractor_root} - {distractor_quality}"
+                )
 
-            if distractor not in answer_options:
-                answer_options.append(distractor)
+                if distractor not in answer_options:
+                    answer_options.append(distractor)
 
-        self.rng.shuffle(answer_options)
+            self.rng.shuffle(answer_options)
 
         return EarTrainingQuestion(
             level=level,
@@ -871,10 +890,18 @@ class EarTrainingQuestionGenerator:
         return EarTrainingQuestion(
             level=level,
             exercise_type=ExerciseType.CHORD_INVERSION,
-            prompt="Identify the chord inversion.",
+            prompt=(
+                "Identify the chord quality and inversion."
+                if level == EarTrainingLevel.ACTIVE_RECALL
+                else "Identify the chord inversion."
+            ),
             target_answer=target_answer,
             midi_notes=tuple(chord_tones),
-            answer_options=inversion_names,
+            answer_options=(
+                ()
+                if level == EarTrainingLevel.ACTIVE_RECALL
+                else inversion_names
+            ),
             starting_note=root_midi,
             chord_quality=quality,
             chord_root=root_name,
@@ -1062,6 +1089,108 @@ class EarTrainingAnswerValidator:
         answer = submitted_answer.strip()
 
         if not answer:
+            return False
+
+        if question.level == EarTrainingLevel.ACTIVE_RECALL:
+
+            if question.exercise_type == ExerciseType.NOTE_IDENTIFICATION:
+                submitted_midi = cls._parse_note_midi(answer)
+
+                return submitted_midi == question.midi_notes[0]
+
+            if question.exercise_type == ExerciseType.INTERVAL_IDENTIFICATION:
+                parts = answer.split(" - ", 1)
+
+                if len(parts) != 2:
+                    return False
+
+                submitted_note = cls._parse_note_midi(parts[0])
+                submitted_interval = cls._normalize_interval(parts[1])
+
+                return (
+                    submitted_note == question.starting_note
+                    and submitted_interval
+                    == cls._normalize_interval(
+                        INTERVAL_CATALOGUE[question.interval_id].name
+                    )
+                )
+
+            if question.exercise_type == ExerciseType.CHORD_IDENTIFICATION:
+                parts = answer.split(" - ", 1)
+
+                if len(parts) != 2:
+                    return False
+
+                submitted_root = cls._parse_pitch_class(parts[0])
+                submitted_quality = cls._normalize_chord_quality(parts[1])
+
+                target_root = cls._parse_pitch_class(
+                    question.chord_root or ""
+                )
+                target_quality = cls._normalize_chord_quality(
+                    question.chord_quality or ""
+                )
+
+                return (
+                    submitted_root is not None
+                    and target_root is not None
+                    and submitted_root == target_root
+                    and submitted_quality == target_quality
+                )
+
+            if question.exercise_type == ExerciseType.CHORD_INVERSION:
+                parts = answer.split(" - ", 1)
+
+                if len(parts) != 2:
+                    return False
+
+                submitted_quality = cls._normalize_chord_quality(parts[0])
+
+                submitted_inversion = " ".join(
+                    parts[1].casefold().replace("-", " ").split()
+                )
+
+                inversion_aliases = {
+                    "root": "root position",
+                    "root position": "root position",
+                    "first": "first inversion",
+                    "first inversion": "first inversion",
+                    "second": "second inversion",
+                    "second inversion": "second inversion",
+                }
+
+                submitted_inversion = inversion_aliases.get(
+                    submitted_inversion,
+                    submitted_inversion,
+                )
+
+                inversion_names = (
+                    "root position",
+                    "first inversion",
+                    "second inversion",
+                )
+
+                if question.inversion is None:
+                    return False
+
+                target_inversion = inversion_names[question.inversion]
+
+                return (
+                    submitted_quality
+                    == cls._normalize_chord_quality(
+                        question.chord_quality or ""
+                    )
+                    and submitted_inversion == target_inversion
+                )
+
+            if question.exercise_type == ExerciseType.COMPOUND_INTERVAL:
+                submitted_interval = cls._normalize_interval(answer)
+                target_interval = cls._normalize_interval(
+                    question.target_answer
+                )
+
+                return submitted_interval == target_interval
+
             return False
 
         if question.exercise_type == ExerciseType.SINGLE_NOTE:

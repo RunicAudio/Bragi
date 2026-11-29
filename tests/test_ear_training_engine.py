@@ -219,9 +219,30 @@ class TestQuestionGeneration:
         assert len(question.answer_options) == 8
         assert question.target_answer in question.answer_options
 
-    def test_level_four_is_not_yet_implemented(self, generator):
-        with pytest.raises(ValueError):
-            generator.generate(EarTrainingLevel.ACTIVE_RECALL)
+    @pytest.mark.parametrize(
+        "exercise_type",
+        [
+            ExerciseType.NOTE_IDENTIFICATION,
+            ExerciseType.INTERVAL_IDENTIFICATION,
+            ExerciseType.CHORD_IDENTIFICATION,
+            ExerciseType.CHORD_INVERSION,
+            ExerciseType.COMPOUND_INTERVAL,
+        ],
+    )
+    def test_level_four_generates_active_recall_questions(
+        self,
+        generator,
+        exercise_type,
+    ):
+        question = generator.generate(
+            EarTrainingLevel.ACTIVE_RECALL,
+            exercise_type,
+        )
+
+        assert isinstance(question, EarTrainingQuestion)
+        assert question.level == EarTrainingLevel.ACTIVE_RECALL
+        assert question.exercise_type == exercise_type
+        assert question.answer_options == ()
 
     def test_invalid_level_type_is_rejected(self, generator):
         with pytest.raises(TypeError):
@@ -903,14 +924,185 @@ class TestDeterministicGeneration:
 class TestEarTrainingAnswerValidator:
 
     @staticmethod
-    def make_question(level, exercise_type, target, midi_notes):
+    def make_question(
+        level,
+        exercise_type,
+        target,
+        midi_notes,
+        **metadata,
+    ):
         return EarTrainingQuestion(
             level=level,
             exercise_type=exercise_type,
             prompt="Test question",
             target_answer=target,
             midi_notes=midi_notes,
+            **metadata,
         )
+
+    def test_active_recall_accepts_exact_note_name_and_octave(self):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.NOTE_IDENTIFICATION,
+            "C4",
+            (60,),
+        )
+
+        assert EarTrainingAnswerValidator.validate(question, "C4")
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["C3", "C5", "C", "D4", "invalid"],
+    )
+    def test_active_recall_rejects_incorrect_note_answers(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.NOTE_IDENTIFICATION,
+            "C4",
+            (60,),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_active_recall_accepts_starting_note_and_interval(self):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.INTERVAL_IDENTIFICATION,
+            "C4 - Major Third",
+            (60, 64),
+            starting_note=60,
+            interval_id="major_third",
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "C4 - Major Third",
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "C#4 - Major Third",
+            "C4 - Perfect Fifth",
+            "C4",
+            "Major Third",
+        ],
+    )
+    def test_active_recall_rejects_incorrect_interval_answers(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.INTERVAL_IDENTIFICATION,
+            "C4 - Major Third",
+            (60, 64),
+            starting_note=60,
+            interval_id="major_third",
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_active_recall_accepts_chord_root_and_quality(self):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.CHORD_IDENTIFICATION,
+            "C - Major",
+            (60, 64, 67),
+            chord_root="C",
+            chord_quality="Major",
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "C - Major",
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "D - Major",
+            "C - Minor",
+            "C",
+            "Major",
+        ],
+    )
+    def test_active_recall_rejects_incorrect_chord_answers(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.CHORD_IDENTIFICATION,
+            "C - Major",
+            (60, 64, 67),
+            chord_root="C",
+            chord_quality="Major",
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_active_recall_accepts_chord_quality_and_inversion(self):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.CHORD_INVERSION,
+            "Major - First Inversion",
+            (64, 67, 72),
+            chord_quality="Major",
+            inversion=1,
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "Major - First Inversion",
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "Minor - First Inversion",
+            "Major - Root Position",
+            "Major",
+            "First Inversion",
+        ],
+    )
+    def test_active_recall_rejects_incorrect_inversion_answers(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.CHORD_INVERSION,
+            "Major - First Inversion",
+            (64, 67, 72),
+            chord_quality="Major",
+            inversion=1,
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_active_recall_accepts_compound_interval(self):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.COMPOUND_INTERVAL,
+            "Minor Ninth",
+            (60, 73),
+        )
+
+        assert EarTrainingAnswerValidator.validate(
+            question,
+            "Minor Ninth",
+        )
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "Major Ninth",
+            "Minor Second",
+            "Perfect Eleventh",
+            "invalid",
+        ],
+    )
+    def test_active_recall_rejects_incorrect_compound_intervals(self, answer):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.COMPOUND_INTERVAL,
+            "Minor Ninth",
+            (60, 73),
+        )
+
+        assert not EarTrainingAnswerValidator.validate(question, answer)
 
     @pytest.mark.parametrize(
         "answer",

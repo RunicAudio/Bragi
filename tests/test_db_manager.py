@@ -1083,9 +1083,20 @@ def test_ear_training_progress_rejects_invalid_levels(db):
     with pytest.raises(ValueError):
         db.update_ear_training_progress(5, 5)
 
-    with pytest.raises(ValueError):
-        db.update_ear_training_progress(3, 2)
+    # Commented out for Beta testing
+    # with pytest.raises(ValueError):
+    #     db.update_ear_training_progress(3, 2)
 
+def test_ear_training_progress_allows_beta_level_access(db):
+    db.update_ear_training_progress(
+        current_level=4,
+        unlocked_level=1,
+    )
+
+    progress = db.get_ear_training_progress()
+
+    assert progress["current_level"] == 4
+    assert progress["unlocked_level"] == 1
 
 def test_ear_training_progress_cannot_relock_levels(db):
     db.update_ear_training_progress(2, 3)
