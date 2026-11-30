@@ -103,7 +103,7 @@ class HeaderNav(ft.Container):
                     content=ft.Row(
                         controls=[
                             ft.Image(
-                                src="logo.png",
+                                src=".\\icons\\bragi-icon-64x64.png",
                                 width=28,
                                 height=28,
                                 error_content=ft.Icon(

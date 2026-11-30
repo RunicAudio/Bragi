@@ -183,3 +183,141 @@ def test_standard_guitar_open_strings(frequency):
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+@pytest.mark.parametrize("frequency", [
+    30.87,  # B0 - 5-string bass low B
+    41.20,  # E1 - 4/5-string bass low E
+    55.00,  # A1
+    73.42,  # D2
+    98.00,  # G2
+])
+def test_standard_bass_open_strings(frequency):
+    sample_rate = 48000
+    n = 4096
+
+    time = np.arange(n) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+
+    tracker = PitchTracker(
+        sample_rate=sample_rate,
+        min_freq=27.0,
+    )
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+def test_bass_detection_with_stronger_second_harmonic():
+    sample_rate = 48000
+    frequency = 41.20
+    n = 4096
+
+    time = np.arange(n) / sample_rate
+
+    signal = (
+        0.20 * np.sin(2 * np.pi * frequency * time)
+        + 0.50 * np.sin(2 * np.pi * frequency * 2 * time)
+        + 0.15 * np.sin(2 * np.pi * frequency * 3 * time)
+    )
+
+    tracker = PitchTracker(
+        sample_rate=sample_rate,
+        min_freq=27.0,
+    )
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+def test_bass_detection_with_dc_offset():
+    sample_rate = 48000
+    frequency = 41.20
+    n = 4096
+
+    time = np.arange(n) / sample_rate
+
+    signal = (
+        0.35 * np.sin(2 * np.pi * frequency * time)
+        + 0.20
+    )
+
+    tracker = PitchTracker(
+        sample_rate=sample_rate,
+        min_freq=27.0,
+    )
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+def test_low_bass_detection_with_noise():
+    sample_rate = 48000
+    frequency = 30.87
+    n = 4096
+
+    time = np.arange(n) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+
+    rng = np.random.default_rng(42)
+    noise = rng.normal(0, 0.03, n)
+
+    noisy_signal = signal + noise
+
+    tracker = PitchTracker(
+        sample_rate=sample_rate,
+        min_freq=27.0,
+    )
+
+    result = tracker.process_frame(noisy_signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+@pytest.mark.parametrize("frequency", [
+    30.87,  # B0
+    41.20,  # E1
+    55.00,  # A1
+])
+def test_bass_detection_with_stronger_third_harmonic(frequency):
+    sample_rate = 48000
+    n = 4096
+
+    time = np.arange(n) / sample_rate
+
+    signal = (
+        0.15 * np.sin(2 * np.pi * frequency * time)
+        + 0.25 * np.sin(2 * np.pi * frequency * 2 * time)
+        + 0.50 * np.sin(2 * np.pi * frequency * 3 * time)
+        + 0.10 * np.sin(2 * np.pi * frequency * 4 * time)
+    )
+
+    tracker = PitchTracker(
+        sample_rate=sample_rate,
+        min_freq=27.0,
+    )
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+@pytest.mark.parametrize("frequency", [
+    30.87,  # B0
+    41.20,  # E1
+    55.00,  # A1
+])
+def test_default_tracker_detects_low_bass_strings(frequency):
+    sample_rate = 48000
+    n = 4096
+
+    time = np.arange(n) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+
+    tracker = PitchTracker(sample_rate=sample_rate)
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
