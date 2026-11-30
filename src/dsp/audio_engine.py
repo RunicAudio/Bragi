@@ -21,6 +21,7 @@ from core.app_state import AppState, LivePitch
 from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
 from storage.db_manager import DatabaseManager
+from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 
 
 class AudioEngine:
@@ -520,7 +521,10 @@ class AudioEngine:
 
                     self._active_strum_pcs = active_strum_pcs
 
-                    if not live_pitch.is_silent and live_pitch.is_in_tune:
+                    if (
+                        not live_pitch.is_silent
+                        and abs(live_pitch.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
+                    ):
                         pc = live_pitch.pitch_class
                         if pc >= 0:
                             self._arpeggio_history.append((pc, now))
@@ -537,7 +541,7 @@ class AudioEngine:
 
                     if not self._dsp_stop_event.is_set():
                         self._dispatch_live_pitch(live_pitch)
-                        
+
             except Exception as e:
                 print(f"[AudioEngine] DSP worker error: {e}")
 

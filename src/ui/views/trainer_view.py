@@ -17,6 +17,10 @@ from domain.chord_definitions import (
 from domain.music_theory import MusicTheory
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.hint_modal import HintModal
+from domain.pitch_tolerance import (
+    TRAINER_PITCH_TOLERANCE_CENTS,
+    is_trainer_note_acceptable,
+)
 
 
 class TrainerView(ft.Container):
@@ -187,7 +191,13 @@ class TrainerView(ft.Container):
         if self.page is not None and self.app_state.current_view == ActiveViewMode.TRAINER:
             live = self.app_state.live_pitch
             self.txt_live_note.value = live.note_name
-            self.txt_live_note.color = ft.Colors.GREEN_400 if live.is_in_tune else ft.Colors.RED_400
+            is_acceptable = (
+                not live.is_silent
+                and abs(live.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
+            )
+            self.txt_live_note.color = (
+                ft.Colors.GREEN_400 if is_acceptable else ft.Colors.RED_400
+            )
 
             self._evaluate_auto_advance()
 
@@ -206,10 +216,9 @@ class TrainerView(ft.Container):
 
         if mode == TrainerSubMode.SINGLE_NOTE:
             live = self.app_state.live_pitch
-            if (
-                not live.is_silent
-                and live.midi_number == self.app_state.target_midi_number
-                and live.is_in_tune
+            if is_trainer_note_acceptable(
+                live,
+                self.app_state.target_midi_number,
             ):
                 if self.in_tune_start_time == 0.0:
                     self.in_tune_start_time = now

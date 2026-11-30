@@ -4,7 +4,11 @@ src/ui/views/tuner_view.py
 Chromatic tuner subview featuring a dynamic needle dial and background color transitions.
 """
 
+import time
+
 import flet as ft
+from core.app_state import ActiveViewMode, AppState
+from domain.tuner_smoothing import TunerPitchSmoother
 from core.app_state import ActiveViewMode, AppState
 
 
@@ -17,6 +21,13 @@ class TunerView(ft.Container):
         self.padding = 24
         self.alignment = ft.Alignment.CENTER
         self.app_state = AppState.get_instance()
+        # Tuner-only display smoothing and refresh control
+        self._pitch_smoother = TunerPitchSmoother(
+            time_constant=0.18
+        )
+        self._display_interval = 0.10
+        self._last_display_update = 0.0
+        self._displayed_midi_number = None
 
         # Persistent dynamic controls
         self.txt_note = ft.Text("--", size=72, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
@@ -36,7 +47,7 @@ class TunerView(ft.Container):
                 border_radius=3,
             ),
         )
-        
+
         self.gauge_container = ft.Container(
             content=ft.Column(
                 controls=[
@@ -93,34 +104,83 @@ class TunerView(ft.Container):
         self.app_state.subscribe_pitch(self._on_pitch_changed)
 
     def _on_pitch_changed(self) -> None:
-        if self.page is not None and self.app_state.current_view == ActiveViewMode.TUNER:
-            live = self.app_state.live_pitch
-            cents = live.cents_deviation
+        if self.page is None or self.app_state.current_view != ActiveViewMode.TUNER:
+            return
 
-            if live.is_silent or live.note_name == "--":
-                self.gauge_container.bgcolor = ft.Colors.with_opacity(0.6, "#2A2A3C")
-                self.txt_status.value = "PLAY A STRING"
-                self.txt_note.value = "--"
-                self.txt_cents.value = "--"
-                self.needle_container.alignment = ft.Alignment(0, 0)
+        live = self.app_state.live_pitch
+        now = time.monotonic()
+
+        # Handle silence immediately when transitioning from an active note.
+        if live.is_silent or live.note_name == "--":
+            was_active = self._displayed_midi_number is not None
+
+            self._pitch_smoother.reset()
+            self._displayed_midi_number = None
+
+            if (
+                not was_active
+                and now - self._last_display_update < self._display_interval
+            ):
+                return
+
+            self.gauge_container.bgcolor = ft.Colors.with_opacity(
+                0.6, "#2A2A3C"
+            )
+            self.txt_status.value = "PLAY A STRING"
+            self.txt_note.value = "--"
+            self.txt_cents.value = "--"
+            self.needle_container.alignment = ft.Alignment(0, 0)
+
+        else:
+            note_changed = (
+                self._displayed_midi_number != live.midi_number
+            )
+
+            # Process every incoming reading, even between visual refreshes.
+            cents = self._pitch_smoother.update(
+                midi_number=live.midi_number,
+                cents=live.cents_deviation,
+                timestamp=now,
+            )
+
+            # Render at approximately 10 Hz, but never delay note changes.
+            if (
+                not note_changed
+                and now - self._last_display_update
+                < self._display_interval
+            ):
+                return
+
+            self._displayed_midi_number = live.midi_number
+
+            self.txt_note.value = live.note_name
+            self.txt_cents.value = f"{cents:+.1f} Cents"
+
+            if abs(cents) <= 5.0:
+                self.gauge_container.bgcolor = ft.Colors.with_opacity(
+                    0.85, ft.Colors.GREEN_800
+                )
+                self.txt_status.value = "IN TUNE"
+            elif abs(cents) <= 15.0:
+                self.gauge_container.bgcolor = ft.Colors.with_opacity(
+                    0.85, ft.Colors.AMBER_800
+                )
+                self.txt_status.value = "CLOSE TO PITCH"
             else:
-                self.txt_note.value = live.note_name
-                self.txt_cents.value = f"{cents:+.1f} Cents"
-                if abs(cents) <= 5.0:
-                    self.gauge_container.bgcolor = ft.Colors.with_opacity(0.85, ft.Colors.GREEN_800)
-                    self.txt_status.value = "IN TUNE"
-                elif abs(cents) <= 15.0:
-                    self.gauge_container.bgcolor = ft.Colors.with_opacity(0.85, ft.Colors.AMBER_800)
-                    self.txt_status.value = "CLOSE TO PITCH"
-                else:
-                    self.gauge_container.bgcolor = ft.Colors.with_opacity(0.85, ft.Colors.RED_800)
-                    self.txt_status.value = "OUT OF TUNE"
+                self.gauge_container.bgcolor = ft.Colors.with_opacity(
+                    0.85, ft.Colors.RED_800
+                )
+                self.txt_status.value = "OUT OF TUNE"
 
-                cents_clamped = max(-50.0, min(50.0, cents))
-                needle_x = cents_clamped / 50.0
-                self.needle_container.alignment = ft.Alignment(needle_x, 0)
+            cents_clamped = max(-50.0, min(50.0, cents))
+            needle_x = cents_clamped / 50.0
+            self.needle_container.alignment = ft.Alignment(
+                needle_x, 0
+            )
 
-            try:
-                self.update()
-            except Exception:
-                pass
+        self._last_display_update = now
+
+        try:
+            self.update()
+        except Exception:
+            pass

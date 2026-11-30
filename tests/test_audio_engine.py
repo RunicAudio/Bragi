@@ -668,6 +668,53 @@ class TestDSPWorkerProcessing:
         assert audio_engine.get_accumulated_arpeggio_pcs() == {0}
 
     @pytest.mark.parametrize(
+        "cents, expected",
+        [
+            (10.0, True),
+            (11.0, True),
+            (12.0, True),
+            (13.0, False),
+            (-10.0, True),
+            (-11.0, True),
+            (-12.0, True),
+            (-13.0, False),
+        ],
+    )
+    def test_arpeggio_history_uses_trainer_pitch_tolerance(
+        self, audio_engine, monkeypatch, cents, expected
+    ):
+        mock_pitch = LivePitch(
+            note_name="C",
+            pitch_class=0,
+            frequency=261.63,
+            cents_deviation=cents,
+            is_silent=False,
+            is_in_tune=abs(cents) <= 10.0,
+        )
+
+        monkeypatch.setattr(
+            audio_engine.pitch_tracker,
+            "process_frame",
+            MagicMock(return_value=mock_pitch),
+        )
+
+        monkeypatch.setattr(
+            audio_engine.chroma_analyzer,
+            "process_frame",
+            MagicMock(return_value=(set(), np.zeros(12))),
+        )
+
+        audio_engine._audio_queue.put_nowait(
+            np.ones(2048, dtype=np.float32)
+        )
+        audio_engine._dsp_stop_event.set()
+
+        audio_engine._process_audio_queue()
+
+        detected = 0 in audio_engine.get_accumulated_arpeggio_pcs()
+        assert detected is expected
+
+    @pytest.mark.parametrize(
         "pitch",
         [
             LivePitch(
@@ -677,6 +724,7 @@ class TestDSPWorkerProcessing:
             ),
             LivePitch(
                 pitch_class=4,
+                cents_deviation=13.0,
                 is_silent=False,
                 is_in_tune=False,
             ),
@@ -687,6 +735,7 @@ class TestDSPWorkerProcessing:
             ),
         ],
     )
+
     def test_does_not_record_invalid_arpeggio_pitches(
         self, audio_engine, monkeypatch, pitch
     ):
