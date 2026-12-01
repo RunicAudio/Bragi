@@ -98,6 +98,156 @@ def test_select_exercise_generates_matching_question(session_context):
     assert session.replay_count == 0
     assert session.is_answered is False
 
+@pytest.mark.parametrize(
+    "exercise_type",
+    [
+        ExerciseType.SINGLE_NOTE,
+        ExerciseType.MELODIC_INTERVAL,
+    ],
+)
+def test_foundations_introductory_exercises_start_with_four_options(
+    session_context,
+    exercise_type,
+):
+    session = session_context["session"]
+
+    question = session.select_exercise(exercise_type)
+
+    assert len(question.answer_options) == 4
+    assert question.target_answer in question.answer_options
+
+
+@pytest.mark.parametrize(
+    "exercise_type, full_option_count",
+    [
+        (ExerciseType.SINGLE_NOTE, 12),
+        (ExerciseType.MELODIC_INTERVAL, 8),
+    ],
+)
+def test_foundations_exercise_transitions_after_25_attempts(
+    session_context,
+    exercise_type,
+    full_option_count,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    player_id = session_context["app_state"].active_player_id
+
+    for _ in range(24):
+        db.log_ear_training_attempt(
+            level=1,
+            exercise_type=exercise_type.value,
+            target_answer="C",
+            submitted_answer="C",
+            is_correct=True,
+            response_time_sec=1.0,
+            replay_count=0,
+            player_id=player_id,
+        )
+
+    question = session.select_exercise(exercise_type)
+    assert len(question.answer_options) == 4
+
+    db.log_ear_training_attempt(
+        level=1,
+        exercise_type=exercise_type.value,
+        target_answer="C",
+        submitted_answer="C",
+        is_correct=True,
+        response_time_sec=1.0,
+        replay_count=0,
+        player_id=player_id,
+    )
+
+    question = session.new_question()
+
+    assert len(question.answer_options) == full_option_count
+    assert question.target_answer in question.answer_options
+
+
+def test_foundations_attempts_are_tracked_independently_by_exercise(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    player_id = session_context["app_state"].active_player_id
+
+    for _ in range(25):
+        db.log_ear_training_attempt(
+            level=1,
+            exercise_type=ExerciseType.SINGLE_NOTE.value,
+            target_answer="C",
+            submitted_answer="C",
+            is_correct=True,
+            response_time_sec=1.0,
+            replay_count=0,
+            player_id=player_id,
+        )
+
+    question = session.select_exercise(
+        ExerciseType.MELODIC_INTERVAL
+    )
+
+    assert len(question.answer_options) == 4
+
+
+def test_foundations_introductory_attempts_are_player_specific(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+
+    first_player_id = app_state.active_player_id
+
+    for _ in range(25):
+        db.log_ear_training_attempt(
+            level=1,
+            exercise_type=ExerciseType.SINGLE_NOTE.value,
+            target_answer="C",
+            submitted_answer="C",
+            is_correct=True,
+            response_time_sec=1.0,
+            replay_count=0,
+            player_id=first_player_id,
+        )
+
+    second_player_id = db.create_player("Second Player")
+    assert app_state.switch_player(second_player_id) is True
+
+    question = session.select_exercise(
+        ExerciseType.SINGLE_NOTE
+    )
+
+    assert len(question.answer_options) == 4
+
+
+def test_foundations_chord_quality_remains_at_four_options(
+    session_context,
+):
+    session = session_context["session"]
+
+    question = session.select_exercise(
+        ExerciseType.CHORD_QUALITY
+    )
+
+    assert len(question.answer_options) == 4
+    assert question.target_answer in question.answer_options
+
+
+def test_higher_levels_keep_full_interval_options(
+    session_context,
+):
+    session = session_context["session"]
+
+    session.select_level(EarTrainingLevel.INTERMEDIATE)
+
+    question = session.select_exercise(
+        ExerciseType.MELODIC_INTERVAL
+    )
+
+    assert len(question.answer_options) > 4
+    assert question.target_answer in question.answer_options
 
 def test_replay_uses_melodic_interval_playback(session_context):
     session = session_context["session"]

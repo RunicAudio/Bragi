@@ -300,6 +300,71 @@ class TestSingleNoteGeneration:
             for option in question.answer_options
         )
 
+class TestAnswerOptionLimiting:
+
+    @pytest.mark.parametrize(
+        "exercise_type",
+        [
+            ExerciseType.SINGLE_NOTE,
+            ExerciseType.MELODIC_INTERVAL,
+        ],
+    )
+    def test_reduces_foundations_questions_to_four_options(
+        self,
+        generator,
+        exercise_type,
+    ):
+        question = generator.generate(
+            EarTrainingLevel.FOUNDATIONS,
+            exercise_type,
+        )
+
+        limited = generator.limit_answer_options(question)
+
+        assert len(limited.answer_options) == 4
+        assert len(set(limited.answer_options)) == 4
+        assert limited.target_answer in limited.answer_options
+
+    @pytest.mark.parametrize(
+        "exercise_type",
+        [
+            ExerciseType.SINGLE_NOTE,
+            ExerciseType.MELODIC_INTERVAL,
+        ],
+    )
+    def test_preserves_question_data_when_limiting_options(
+        self,
+        generator,
+        exercise_type,
+    ):
+        question = generator.generate(
+            EarTrainingLevel.FOUNDATIONS,
+            exercise_type,
+        )
+
+        limited = generator.limit_answer_options(question)
+
+        assert limited.level == question.level
+        assert limited.exercise_type == question.exercise_type
+        assert limited.target_answer == question.target_answer
+        assert limited.prompt == question.prompt
+        assert limited.midi_notes == question.midi_notes
+        assert limited.starting_note == question.starting_note
+        assert limited.interval_id == question.interval_id
+
+    def test_does_not_modify_questions_with_four_or_fewer_options(
+        self,
+        generator,
+    ):
+        question = generator.generate(
+            EarTrainingLevel.FOUNDATIONS,
+            ExerciseType.CHORD_QUALITY,
+        )
+
+        limited = generator.limit_answer_options(question)
+
+        assert limited is question
+        assert len(limited.answer_options) == 4
 
 class TestIntervalGeneration:
 

@@ -1171,6 +1171,7 @@ class DatabaseManager:
         player_id: Optional[int] = None,
         limit: Optional[int] = None,
         level: Optional[int] = None,
+        exercise_type: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         player_id = self._resolve_player_id(player_id)
 
@@ -1189,6 +1190,10 @@ class DatabaseManager:
                 or not 1 <= level <= 4
             ):
                 raise ValueError("Level must be an integer between 1 and 4.")
+
+        if exercise_type is not None:
+            if not isinstance(exercise_type, str) or not exercise_type.strip():
+                raise ValueError("Exercise type cannot be empty.")
 
         query = """
             SELECT
@@ -1210,6 +1215,10 @@ class DatabaseManager:
         if level is not None:
             query += " AND level = ?"
             parameters += (level,)
+
+        if exercise_type is not None:
+            query += " AND exercise_type = ?"
+            parameters += (exercise_type,)
 
         query += " ORDER BY timestamp DESC, id DESC"
 

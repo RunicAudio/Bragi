@@ -8,7 +8,7 @@ This module is independent of the UI and audio playback systems.
 import re
 import random
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, IntEnum
 from typing import Optional, Tuple
 
@@ -498,6 +498,42 @@ class EarTrainingQuestionGenerator:
         }
 
         return generators[exercise_type](level)
+
+    def limit_answer_options(
+        self,
+        question: EarTrainingQuestion,
+        max_options: int = 4,
+    ) -> EarTrainingQuestion:
+        """Return a question copy with a reduced set of answer options."""
+
+        if len(question.answer_options) <= max_options:
+            return question
+
+        if question.target_answer not in question.answer_options:
+            raise ValueError("Target answer must be included in answer options.")
+
+        distractors = tuple(
+            option
+            for option in question.answer_options
+            if option != question.target_answer
+        )
+
+        selected_distractors = self.rng.sample(
+            distractors,
+            max_options - 1,
+        )
+
+        options = [
+            question.target_answer,
+            *selected_distractors,
+        ]
+
+        self.rng.shuffle(options)
+
+        return replace(
+            question,
+            answer_options=tuple(options),
+        )
 
     def _generate_single_note(
         self,

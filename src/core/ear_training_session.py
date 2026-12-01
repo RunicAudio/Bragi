@@ -156,10 +156,34 @@ class EarTrainingSession:
 
         self.refresh_player()
 
-        self.current_question = self.question_generator.generate(
+        question = self.question_generator.generate(
             level=self.current_level,
             exercise_type=self.selected_exercise,
         )
+
+        introductory_exercises = (
+            ExerciseType.SINGLE_NOTE,
+            ExerciseType.MELODIC_INTERVAL,
+        )
+
+        if (
+            self.current_level == EarTrainingLevel.FOUNDATIONS
+            and question.exercise_type in introductory_exercises
+        ):
+            attempts = self.db.get_ear_training_attempts(
+                player_id=self._loaded_player_id,
+                level=self.current_level.value,
+                exercise_type=question.exercise_type.value,
+                limit=25,
+            )
+
+            if len(attempts) < 25:
+                question = self.question_generator.limit_answer_options(
+                    question,
+                    max_options=4,
+                )
+
+        self.current_question = question
 
         self.replay_count = 0
         self.is_answered = False

@@ -1184,6 +1184,69 @@ def test_ear_training_attempts_level_filter_respects_limit(db):
     assert attempts[0]["target_answer"] == "E4"
     assert attempts[1]["target_answer"] == "D4"
 
+def test_ear_training_attempts_can_be_filtered_by_exercise_type(db):
+    for exercise_type, note in (
+        ("single_note", "C4"),
+        ("melodic_interval", "Perfect Fifth"),
+        ("single_note", "D4"),
+        ("chord_quality", "Major"),
+    ):
+        db.log_ear_training_attempt(
+            level=1,
+            exercise_type=exercise_type,
+            target_answer=note,
+            submitted_answer=note,
+            is_correct=True,
+            response_time_sec=1.0,
+            replay_count=0,
+        )
+
+    single_notes = db.get_ear_training_attempts(
+        exercise_type="single_note"
+    )
+
+    assert len(single_notes) == 2
+    assert all(
+        attempt["exercise_type"] == "single_note"
+        for attempt in single_notes
+    )
+
+
+def test_ear_training_attempts_can_combine_exercise_type_level_and_limit(db):
+    for level, exercise_type, note in (
+        (1, "single_note", "C4"),
+        (2, "single_note", "D4"),
+        (1, "melodic_interval", "Perfect Fifth"),
+        (1, "single_note", "E4"),
+    ):
+        db.log_ear_training_attempt(
+            level=level,
+            exercise_type=exercise_type,
+            target_answer=note,
+            submitted_answer=note,
+            is_correct=True,
+            response_time_sec=1.0,
+            replay_count=0,
+        )
+
+    attempts = db.get_ear_training_attempts(
+        level=1,
+        exercise_type="single_note",
+        limit=1,
+    )
+
+    assert len(attempts) == 1
+    assert attempts[0]["target_answer"] == "E4"
+    assert attempts[0]["level"] == 1
+    assert attempts[0]["exercise_type"] == "single_note"
+
+
+@pytest.mark.parametrize("exercise_type", ["", "   ", 1, True])
+def test_ear_training_attempts_reject_invalid_exercise_type(
+    db, exercise_type
+):
+    with pytest.raises(ValueError):
+        db.get_ear_training_attempts(exercise_type=exercise_type)
 
 @pytest.mark.parametrize("level", [0, 5, -1, True, 1.5, "1"])
 def test_ear_training_attempts_reject_invalid_level(db, level):
