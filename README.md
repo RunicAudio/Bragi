@@ -79,11 +79,25 @@ Bragi includes a dedicated, session-driven Ear Training suite with four progress
 
 #### Level 1 – Foundations
 
-Introduces fundamental pitch, interval, and chord-quality recognition.
+Introduces fundamental pitch, interval, and chord-quality recognition. Foundations is designed to help new players develop basic listening familiarity before progressing to larger sets of answer choices.
 
-- **Single Note:** identify the pitch class of a played note.
-- **Melodic Interval:** identify basic intervals played sequentially, ascending or descending.
+The level includes three exercises:
+
+- **Single Pitch:** identify the pitch class of a played note.
+- **Melodic Intervals:** identify basic intervals played sequentially, ascending or descending.
 - **Chord Quality:** distinguish major, minor, diminished, and suspended-fourth triads.
+
+##### Introductory Answer Choices
+
+To make the initial learning experience more approachable, Single Pitch and Melodic Intervals begin with a simplified multiple-choice format containing four answer options.
+
+- The correct answer is always included.
+- Three additional options are selected as distractors.
+- After 25 completed questions in an individual exercise, the full answer set becomes available automatically.
+- Progress is tracked independently for each exercise and player.
+- The transition happens regardless of accuracy; it is intended as an introduction, not a mastery requirement.
+
+Chord Quality already uses four answer options and retains its existing format.
 
 The interval curriculum includes:
 - Unison
