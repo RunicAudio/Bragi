@@ -1,16 +1,20 @@
-# Bragi
+<p align="center">
+  <img src="src\assets\icons\bragi-icon-256x256.png" alt="BRAGI Logo" width="300"/>
+</p>
+
+# BRAGI
 
 **Train your ear. Understand every chord. Build a stronger fretboard.**
 
-Bragi is a desktop music-practice application for guitarists and other fretted-string players. It brings live instrument input, pitch detection, note and chord exercises, ear training, music-theory explanations, configurable instrument tunings, and player-specific progress tracking into one application.
+BRAGI is a desktop music-practice application for guitarists and other fretted-string players. It brings live instrument input, pitch detection, note and chord exercises, ear training, music-theory explanations, configurable instrument tunings, and player-specific progress tracking into one application.
 
-Bragi is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio, NumPy, and SciPy-compatible numerical processing. Music theory, application state, and local persistence are separated into dedicated modules.
+BRAGI is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio, NumPy, and SciPy-compatible numerical processing. Music theory, application state, and local persistence are separated into dedicated modules.
 
 > **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The local regression suite has since grown to **1,087 passing tests** (November 29, 2026). No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
 
-## What Bragi Does
+## What BRAGI Does
 
-Bragi is designed around a practice loop:
+BRAGI is designed around a practice loop:
 
 1. Receive a note or chord target.
 2. Play the target through an audio interface or supported input.
@@ -24,9 +28,9 @@ It is an audio-based practice and learning tool. It does not currently identify 
 
 ### Home and Navigation
 
-- Home screen with a central Bragi hub and four circular navigation buttons for Trainer, Tuner, Ear Training, and Analytics.
+- Home screen with a central BRAGI hub and four circular navigation buttons for Trainer, Tuner, Ear Training, and Analytics.
 - Header navigation remains available throughout the app.
-- Clicking the Bragi logo in the header returns to Home.
+- Clicking the BRAGI logo in the header returns to Home.
 - Each main view has its own background image.
 
 ### Live Instrument Trainer
@@ -34,8 +38,8 @@ It is an audio-based practice and learning tool. It does not currently identify 
 The Trainer provides three exercise modes:
 
 - **Single Note:** receive a note and string target, play it, and advance when the detected pitch satisfies the note and tuning checks for the configured hold duration.
-- **Strummed Chord:** strum a chord and let Bragi compare detected pitch classes with the target chord.
-- **Arpeggio Chord:** pick through a chord. Bragi accumulates detected pitch classes over a rolling 2.5-second window and checks for the required chord tones.
+- **Strummed Chord:** strum a chord and let BRAGI compare detected pitch classes with the target chord.
+- **Arpeggio Chord:** pick through a chord. BRAGI accumulates detected pitch classes over a rolling 2.5-second window and checks for the required chord tones.
 
 The Trainer also includes:
 
@@ -75,7 +79,7 @@ A separate FFT-based chromagram analyzer maps spectral energy into the 12 pitch 
 
 ### Ear Training
 
-Bragi includes a dedicated, session-driven Ear Training suite with four progressive difficulty levels. Exercises use MIDI-based note generation and playback, with questions generated independently of the live guitar-input and pitch-detection pipeline.
+BRAGI includes a dedicated, session-driven Ear Training suite with four progressive difficulty levels. Exercises use MIDI-based note generation and playback, with questions generated independently of the live guitar-input and pitch-detection pipeline.
 
 #### Level 1 – Foundations
 
@@ -264,7 +268,7 @@ Current theory and practice content includes:
 - MIDI-based note generation across the standard 88-key piano range.
 - Expanded Level 3 musical register from MIDI 36 (C2) through MIDI 96 (C7).
 
-Bragi does not yet validate a specific fretboard position, complete guitar voicing, string assignment, note order in an arpeggio, or rhythmic accuracy. Chord inversion recognition is currently limited to ear-training exercises.
+BRAGI does not yet validate a specific fretboard position, complete guitar voicing, string assignment, note order in an arpeggio, or rhythmic accuracy. Chord inversion recognition is currently limited to ear-training exercises.
 
 ## Platform and Release Status
 
@@ -275,7 +279,7 @@ The automated release workflow is intended to build Windows x64 packages. The wo
 - **Installer:** `Bragi-0.2.0-setup.exe`
 - **Portable archive:** `Bragi-0.2.0-Windows-x64.zip`
 
-The installer is created with Inno Setup and provides an application shortcut and uninstaller. The portable ZIP contains the complete Flet application bundle. Extract the ZIP before launching Bragi; do not run the executable from inside the compressed archive.
+The installer is created with Inno Setup and provides an application shortcut and uninstaller. The portable ZIP contains the complete Flet application bundle. Extract the ZIP before launching BRAGI; do not run the executable from inside the compressed archive.
 
 The Windows build bundles the application runtime and required files. Users do not need to install Python separately to run the packaged Windows application.
 
@@ -323,7 +327,7 @@ Runtime dependencies and Flet packaging metadata are declared in `pyproject.toml
 The following tree shows the main application and release files on the current `main` branch. Generated build output, local environments, and user data are excluded.
 
 ```text
-Bragi/
+BRAGI/
 ├── .github/
 │   └── workflows/
 │       └── build.yml
@@ -496,7 +500,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install Bragi and Its Dependencies
+### 3. Install BRAGI and Its Dependencies
 
 From the repository root:
 
@@ -507,7 +511,7 @@ python -m pip install -e .
 
 On Linux, SoundDevice may require PortAudio packages or development libraries supplied by the distribution.
 
-## Running Bragi
+## Running BRAGI
 
 Run the application from the repository root:
 
@@ -521,7 +525,7 @@ The application initializes its shared state and views, then starts the audio en
 
 1. Connect your instrument to an audio interface or supported audio input.
 2. Ensure the interface and its driver are available to the operating system.
-3. Launch Bragi.
+3. Launch BRAGI.
 4. Open the audio-input device control in the header.
 5. Select an input device when it appears in the list.
 6. Play a note and verify that the live input level and pitch display respond.
@@ -535,11 +539,11 @@ The application initializes its shared state and views, then starts the audio en
 | Input level | Strong enough for reliable analysis without clipping. |
 | Signal | Prefer a clean, relatively noise-free signal for pitch exercises. |
 
-Bragi requests mono input for its current live-analysis stream. The audio engine queries the selected device's default sample rate and tries that rate before attempting the alternate common rate.
+BRAGI requests mono input for its current live-analysis stream. The audio engine queries the selected device's default sample rate and tries that rate before attempting the alternate common rate.
 
 ## Tests
 
-Bragi uses pytest for automated regression testing.
+BRAGI uses pytest for automated regression testing.
 
 Run the complete test suite from the repository root:
 
@@ -560,7 +564,7 @@ The real-guitar fixture at `tests/fixtures/real_guitar/low_e2.wav` supports test
 
 ### Current Beta Testing Phase
 
-Bragi is currently undergoing functional and usability testing before its first stable production release.
+BRAGI is currently undergoing functional and usability testing before its first stable production release.
 
 The completed Ear Training curriculum is included in this testing phase. Testing focuses on:
 
@@ -585,7 +589,7 @@ The GitHub release workflow runs the full pytest suite before attempting to pack
 
 ## Local Data
 
-Bragi stores player profiles, XP, practice history, unlocked badges, Hero Boss progress, and instrument configurations in a local SQLite database. The database path is managed by `src/storage/path_utils.py`.
+BRAGI stores player profiles, XP, practice history, unlocked badges, Hero Boss progress, and instrument configurations in a local SQLite database. The database path is managed by `src/storage/path_utils.py`.
 
 | Platform | Application data directory |
 |---|---|
