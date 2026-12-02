@@ -88,9 +88,12 @@ class DatabaseManager:
             if version < 3:
                 self._migrate_to_ear_training(conn)
 
+            if version < 4:
+                self._migrate_to_ear_training_preferences(conn)
+
             self._create_missing_rows(conn)
 
-            conn.execute("PRAGMA user_version = 3")
+            conn.execute("PRAGMA user_version = 4")
             conn.commit()
 
     def _migrate_to_multi_player(self, conn: sqlite3.Connection) -> None:
@@ -320,6 +323,23 @@ class DatabaseManager:
             (now,),
         )
 
+    def _migrate_to_ear_training_preferences(
+        self,
+        conn: sqlite3.Connection,
+    ) -> None:
+        """Add player-specific Ear Training instrument preferences."""
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS player_ear_training_preferences (
+                player_id INTEGER PRIMARY KEY,
+                instrument TEXT NOT NULL DEFAULT 'piano',
+                FOREIGN KEY (player_id)
+                    REFERENCES players(id) ON DELETE CASCADE
+            )
+            """
+        )
+
     def _create_schema(self, conn: sqlite3.Connection) -> None:
         """Create the multi-player schema within the caller's transaction."""
 
@@ -456,6 +476,17 @@ class DatabaseManager:
                         ).to_dict()
                     ),
                 ),
+            )
+            
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO player_ear_training_preferences (
+                    player_id,
+                    instrument
+                )
+                VALUES (?, 'piano')
+                """,
+                (player_id,),
             )
 
         conn.execute(

@@ -789,7 +789,7 @@ def test_legacy_database_migrates_all_data_to_player_one(
             "PRAGMA user_version"
         ).fetchone()[0]
 
-        assert version == 3
+        assert version == 4
         instrument_row = conn.execute(
             """
             SELECT configuration_json
@@ -797,6 +797,16 @@ def test_legacy_database_migrates_all_data_to_player_one(
             WHERE player_id = 1
             """
         ).fetchone()
+
+        preference = conn.execute(
+            """
+            SELECT instrument
+            FROM player_ear_training_preferences
+            WHERE player_id = 1
+            """
+        ).fetchone()
+
+        assert preference["instrument"] == "piano"
 
         assert instrument_row is not None
 
