@@ -621,6 +621,64 @@ def test_instrument_configuration_uses_active_player_by_default(db):
     )
     assert db.get_instrument_configuration(player_2) == configuration
 
+# ============================================================
+# EAR TRAINING PREFERENCES
+# ============================================================
+
+def test_new_player_defaults_to_piano(db):
+    player_id = db.create_player("Alex")
+
+    assert db.get_ear_training_instrument(player_id) == "piano"
+
+
+def test_ear_training_instruments_are_player_scoped(db):
+    player_2 = db.create_player("Alex")
+
+    db.set_ear_training_instrument("nylon_guitar", player_id=1)
+    db.set_ear_training_instrument("steel_guitar", player_id=player_2)
+
+    assert db.get_ear_training_instrument(1) == "nylon_guitar"
+    assert db.get_ear_training_instrument(player_2) == "steel_guitar"
+
+
+def test_ear_training_instrument_uses_active_player_by_default(db):
+    player_2 = db.create_player("Alex")
+
+    db.set_ear_training_instrument("nylon_guitar")
+
+    assert db.get_active_player_id() == player_2
+    assert db.get_ear_training_instrument() == "nylon_guitar"
+    assert db.get_ear_training_instrument(1) == "piano"
+
+
+def test_ear_training_instrument_persists_after_reinitialization(db):
+    player_id = db.create_player("Alex")
+
+    db.set_ear_training_instrument(
+        "steel_guitar",
+        player_id=player_id,
+    )
+
+    db._init_db()
+
+    assert db.get_ear_training_instrument(player_id) == "steel_guitar"
+
+
+@pytest.mark.parametrize(
+    "instrument",
+    ["violin", "bass", "", None],
+)
+def test_invalid_ear_training_instrument_is_rejected(db, instrument):
+    with pytest.raises(ValueError):
+        db.set_ear_training_instrument(instrument)
+
+
+def test_nonexistent_player_ear_training_preference_is_rejected(db):
+    with pytest.raises(ValueError):
+        db.get_ear_training_instrument(9999)
+
+    with pytest.raises(ValueError):
+        db.set_ear_training_instrument("piano", player_id=9999)
 
 def test_instrument_configuration_survives_database_reinitialization(db):
     configuration = make_drop_d_configuration()
@@ -1006,6 +1064,7 @@ def test_delete_player_cascades_all_player_data(db):
             "unlocked_badges",
             "hero_boss_progress",
             "player_instrument_configurations",
+            "player_ear_training_preferences",
         ):
             result = conn.execute(
                 f"SELECT COUNT(*) FROM {table} WHERE player_id = ?",

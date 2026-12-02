@@ -477,7 +477,7 @@ class DatabaseManager:
                     ),
                 ),
             )
-            
+
             conn.execute(
                 """
                 INSERT OR IGNORE INTO player_ear_training_preferences (
@@ -598,6 +598,17 @@ class DatabaseManager:
                     player_id,
                     json.dumps(default_configuration.to_dict()),
                 ),
+            )
+
+            conn.execute(
+                """
+                INSERT INTO player_ear_training_preferences (
+                    player_id,
+                    instrument
+                )
+                VALUES (?, 'piano')
+                """,
+                (player_id,),
             )
 
             conn.execute(
@@ -937,6 +948,76 @@ class DatabaseManager:
             )
 
             conn.commit()
+
+    # ============================================================
+    # EAR TRAINING PREFERENCES
+    # ============================================================
+
+    def get_ear_training_instrument(
+        self,
+        player_id: Optional[int] = None,
+    ) -> str:
+        """Return the selected Ear Training instrument for a player."""
+
+        player_id = self._resolve_player_id(player_id)
+
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO player_ear_training_preferences (
+                    player_id,
+                    instrument
+                )
+                VALUES (?, 'piano')
+                """,
+                (player_id,),
+            )
+
+            row = conn.execute(
+                """
+                SELECT instrument
+                FROM player_ear_training_preferences
+                WHERE player_id = ?
+                """,
+                (player_id,),
+            ).fetchone()
+
+        return row["instrument"]
+
+    def set_ear_training_instrument(
+        self,
+        instrument: str,
+        player_id: Optional[int] = None,
+    ) -> None:
+        """Save a player's selected Ear Training instrument."""
+
+        valid_instruments = {
+            "piano",
+            "nylon_guitar",
+            "steel_guitar",
+        }
+
+        if instrument not in valid_instruments:
+            raise ValueError(
+                f"Invalid Ear Training instrument: {instrument!r}. "
+                f"Expected one of: {', '.join(sorted(valid_instruments))}."
+            )
+
+        player_id = self._resolve_player_id(player_id)
+
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO player_ear_training_preferences (
+                    player_id,
+                    instrument
+                )
+                VALUES (?, ?)
+                ON CONFLICT(player_id)
+                DO UPDATE SET instrument = excluded.instrument
+                """,
+                (player_id, instrument),
+            )
 
     # ============================================================
     # ATTEMPT LOGGING AND ANALYTICS
