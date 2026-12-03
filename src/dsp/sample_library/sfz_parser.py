@@ -11,6 +11,7 @@ Resolves inherited opcodes and validates sample references.
 
 from dataclasses import dataclass
 from pathlib import Path
+import math
 import re
 
 
@@ -235,6 +236,43 @@ class SfzParser:
         return mapping
 
     @staticmethod
+    def _validate_numeric_settings(settings, line_number):
+        for opcode, value in settings.items():
+            if opcode in INTEGER_OPCODES:
+                try:
+                    int(value)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Invalid integer for '{opcode}' "
+                        f"at line {line_number}: {value}"
+                    ) from exc
+
+            elif opcode in FLOAT_OPCODES:
+                try:
+                    number = float(value)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Invalid number for '{opcode}' "
+                        f"at line {line_number}: {value}"
+                    ) from exc
+
+                if not math.isfinite(number):
+                    raise ValueError(
+                        f"Non-finite number for '{opcode}' "
+                        f"at line {line_number}: {value}"
+                    )
+
+                if opcode in {
+                    "ampeg_release",
+                    "amp_random",
+                    "pitch_random",
+                } and number < 0:
+                    raise ValueError(
+                        f"Invalid negative value for '{opcode}' "
+                        f"at line {line_number}: {value}"
+                    )
+
+    @staticmethod
     def _apply_opcodes(
         text,
         section,
@@ -274,10 +312,12 @@ class SfzParser:
             settings[opcode] = value
 
         if section == "global":
+            SfzParser._validate_numeric_settings(settings, line_number)
             global_settings.update(settings)
             return
 
         if section == "group":
+            SfzParser._validate_numeric_settings(settings, line_number)
             group_settings.update(settings)
             return
 
@@ -315,30 +355,47 @@ class SfzParser:
 
             elif opcode in FLOAT_OPCODES:
                 try:
-                    converted[opcode] = float(value)
+                    number = float(value)
                 except ValueError as exc:
                     raise ValueError(
                         f"Invalid number for '{opcode}' "
                         f"at line {line_number}: {value}"
                     ) from exc
 
+                if not math.isfinite(number):
+                    raise ValueError(
+                        f"Non-finite number for '{opcode}' "
+                        f"at line {line_number}: {value}"
+                    )
+
+                if opcode in {
+                    "ampeg_release",
+                    "amp_random",
+                    "pitch_random",
+                } and number < 0:
+                    raise ValueError(
+                        f"Invalid negative value for '{opcode}' "
+                        f"at line {line_number}: {value}"
+                    )
+
+                converted[opcode] = number
+
             elif opcode == "sample":
                 converted[opcode] = value
 
         sample_path = (sample_directory / converted["sample"]).resolve()
 
-        if validate_samples:
-            if not sample_path.is_relative_to(sample_directory.resolve()):
-                raise ValueError(
-                    f"Sample path escapes the SFZ directory: "
-                    f"{converted['sample']}"
-                )
+        if not sample_path.is_relative_to(sample_directory.resolve()):
+            raise ValueError(
+                f"Sample path escapes the SFZ directory: "
+                f"{converted['sample']}"
+            )
 
-            if not sample_path.is_file():
-                raise FileNotFoundError(
-                    f"Sample referenced at line {line_number} "
-                    f"does not exist: {sample_path}"
-                )
+        if validate_samples and not sample_path.is_file():
+            raise FileNotFoundError(
+                f"Sample referenced at line {line_number} "
+                f"does not exist: {sample_path}"
+            )
 
         region = SfzRegion(
             key=converted["key"],
@@ -397,6 +454,7 @@ class SfzParser:
                 (region.xfin_lovel, region.xfin_hivel),
                 (region.xfout_lovel, region.xfout_hivel),
             ):
+
                 if (low is None) != (high is None):
                     raise ValueError(
                         f"Incomplete crossfade range for MIDI key "
@@ -411,4 +469,11 @@ class SfzParser:
                     raise ValueError(
                         f"Invalid crossfade range for MIDI key "
                         f"{region.key}."
+                    )
+                if low is not None and (
+                    low < region.lovel or high > region.hivel
+                ):
+                    raise ValueError(
+                        "Crossfade range outside region velocity range "
+                        f"for MIDI key {region.key}."
                     )

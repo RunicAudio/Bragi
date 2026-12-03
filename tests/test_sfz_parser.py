@@ -352,3 +352,97 @@ xfout_lovel=80 xfout_hivel=20
 
         with pytest.raises(ValueError, match="Invalid crossfade range"):
             SfzParser().parse(sfz_path, validate_samples=False)
+
+    def test_sample_path_cannot_escape_when_sample_validation_disabled(
+        self, tmp_path
+    ):
+        sfz_path = write_sfz(
+            tmp_path,
+            """
+<region>
+key=60 sample=../outside.wav lovel=1 hivel=127
+""",
+        )
+
+        with pytest.raises(ValueError, match="escapes the SFZ directory"):
+            SfzParser().parse(sfz_path, validate_samples=False)
+    @pytest.mark.parametrize(
+        ("opcode", "value"),
+        [
+            ("ampeg_release", "nan"),
+            ("amp_veltrack", "inf"),
+            ("amp_random", "-inf"),
+            ("pitch_random", "nan"),
+        ],
+    )
+    def test_rejects_non_finite_float_opcodes(
+        self, tmp_path, opcode, value
+    ):
+        sfz_path = write_sfz(
+            tmp_path,
+            f"""
+<region>
+key=60 sample=C4.wav lovel=1 hivel=127 {opcode}={value}
+""",
+        )
+
+        with pytest.raises(ValueError, match="Non-finite number"):
+            SfzParser().parse(sfz_path, validate_samples=False)
+
+    def test_rejects_crossfade_outside_region_velocity_range(
+        self, tmp_path
+    ):
+        sfz_path = write_sfz(
+            tmp_path,
+            """
+<region>
+key=60 sample=C4.wav lovel=24 hivel=71
+xfout_lovel=1 xfout_hivel=20
+""",
+        )
+
+        with pytest.raises(
+            ValueError, match="Crossfade range outside region velocity range"
+        ):
+            SfzParser().parse(sfz_path, validate_samples=False)
+
+    @pytest.mark.parametrize(
+        ("opcode", "value"),
+        [
+            ("ampeg_release", "-0.1"),
+            ("amp_random", "-1"),
+            ("pitch_random", "-1"),
+        ],
+    )
+    def test_rejects_negative_float_opcodes(
+        self, tmp_path, opcode, value
+    ):
+        sfz_path = write_sfz(
+            tmp_path,
+            f"""
+<region>
+key=60 sample=C4.wav lovel=1 hivel=127 {opcode}={value}
+""",
+        )
+
+        with pytest.raises(
+            ValueError, match=f"Invalid negative value for '{opcode}'"
+        ):
+            SfzParser().parse(sfz_path, validate_samples=False)
+
+    def test_rejects_non_finite_inherited_opcode_when_overridden(
+        self, tmp_path
+    ):
+        sfz_path = write_sfz(
+            tmp_path,
+            """
+<global>
+amp_random=nan
+
+<region>
+key=60 sample=C4.wav lovel=1 hivel=127 amp_random=1.5
+""",
+        )
+
+        with pytest.raises(ValueError, match="Non-finite number"):
+            SfzParser().parse(sfz_path, validate_samples=False)
