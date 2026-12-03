@@ -10,16 +10,14 @@ BRAGI is a desktop music-practice application for guitarists and other fretted-s
 
 BRAGI is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio, NumPy, and SciPy-compatible numerical processing. Music theory, application state, and local persistence are separated into dedicated modules.
 
-> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The local regression suite has since grown to **1,087 passing tests** (November 29, 2026). No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
-
 ## What BRAGI Does
 
 BRAGI is designed around a practice loop:
 
 1. Receive a note or chord target.
-2. Play the target through an audio interface or supported input.
+2. Play the target through an audio interface or supported microphone input.
 3. Get live pitch feedback and automatic exercise evaluation.
-4. Open a contextual theory hint to understand the chord's construction.
+4. Open a modal for a theory hint to understand the chord's construction.
 5. Track practice accuracy, XP, achievements, and challenge progress.
 
 It is an audio-based practice and learning tool. It does not currently identify a complete guitar fingering, fretboard position, inversion, or exact string-by-string voicing from a recording.
@@ -28,8 +26,8 @@ It is an audio-based practice and learning tool. It does not currently identify 
 
 ### Home and Navigation
 
-- Home screen with a central BRAGI hub and four circular navigation buttons for Trainer, Tuner, Ear Training, and Analytics.
-- Header navigation remains available throughout the app.
+- Home screen with a central BRAGI hub and four nav buttons for Trainer, Tuner, Ear Training, and Analytics.
+- Header nav remains available throughout the app.
 - Clicking the BRAGI logo in the header returns to Home.
 - Each main view has its own background image.
 
@@ -37,7 +35,7 @@ It is an audio-based practice and learning tool. It does not currently identify 
 
 The Trainer provides three exercise modes:
 
-- **Single Note:** receive a note and string target, play it, and advance when the detected pitch satisfies the note and tuning checks for the configured hold duration.
+- **Single Note:** receive a note and string target, play it, and advance when the detected pitch matches the note and octave, tuning checks for the configured hold duration.
 - **Strummed Chord:** strum a chord and let BRAGI compare detected pitch classes with the target chord.
 - **Arpeggio Chord:** pick through a chord. BRAGI accumulates detected pitch classes over a rolling 2.5-second window and checks for the required chord tones.
 
@@ -53,7 +51,7 @@ The Trainer also includes:
 
 The Hint & Theory dialog provides progressive guidance for the current chord target:
 
-- Reveal hints before displaying the full explanation.
+- Reveal hints in three steps before displaying the full explanation.
 - Inspect the chord root and quality.
 - Review the chord formula, such as 1–b3–5.
 - See correctly spelled chord-tone names and interval names.
