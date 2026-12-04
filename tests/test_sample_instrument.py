@@ -220,3 +220,16 @@ def test_rejects_unmapped_midi_key(instrument):
 
     with pytest.raises(ValueError, match="No sample mapping"):
         player.resolve(61, 96)
+
+def test_preserves_falsy_injected_cache(instrument):
+    player, _ = instrument
+
+    class FalsyCache(FakeSampleCache):
+        def __bool__(self):
+            return False
+
+    cache = FalsyCache()
+
+    result = SampleInstrument(player.mapping, cache)
+
+    assert result.cache is cache

@@ -152,3 +152,18 @@ class TestSampleLoading:
 
         with pytest.raises(ValueError, match="Unable to decode"):
             SampleLoader.load(path)
+
+    def test_rejects_non_wav_audio_format(self, tmp_path):
+        path = tmp_path / "test_sample.flac"
+
+        audio = np.zeros((4800, 2), dtype=np.float32)
+
+        sf.write(
+            path,
+            audio,
+            samplerate=48000,
+            format="FLAC",
+        )
+
+        with pytest.raises(ValueError, match="Unexpected audio format"):
+            SampleLoader.load(path)

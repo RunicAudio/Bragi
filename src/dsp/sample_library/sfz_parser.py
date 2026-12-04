@@ -240,12 +240,31 @@ class SfzParser:
         for opcode, value in settings.items():
             if opcode in INTEGER_OPCODES:
                 try:
-                    int(value)
+                    number = int(value)
                 except ValueError as exc:
                     raise ValueError(
                         f"Invalid integer for '{opcode}' "
                         f"at line {line_number}: {value}"
                     ) from exc
+
+                if opcode == "key" and not 21 <= number <= 108:
+                    raise ValueError(
+                        f"MIDI key outside piano range at line "
+                        f"{line_number}: {number}"
+                    )
+
+                if opcode in {
+                    "lovel",
+                    "hivel",
+                    "xfin_lovel",
+                    "xfin_hivel",
+                    "xfout_lovel",
+                    "xfout_hivel",
+                } and not 1 <= number <= 127:
+                    raise ValueError(
+                        f"Invalid velocity value for '{opcode}' "
+                        f"at line {line_number}: {number}"
+                    )
 
             elif opcode in FLOAT_OPCODES:
                 try:

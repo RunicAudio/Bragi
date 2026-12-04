@@ -446,3 +446,37 @@ key=60 sample=C4.wav lovel=1 hivel=127 amp_random=1.5
 
         with pytest.raises(ValueError, match="Non-finite number"):
             SfzParser().parse(sfz_path, validate_samples=False)
+
+    @pytest.mark.parametrize("section", ["global", "group"])
+    @pytest.mark.parametrize(
+        ("opcode", "invalid_value"),
+        [
+            ("key", 109),
+            ("lovel", 0),
+            ("hivel", 128),
+            ("xfin_lovel", 0),
+            ("xfin_hivel", 128),
+            ("xfout_lovel", 0),
+            ("xfout_hivel", 128),
+        ],
+    )
+    def test_rejects_invalid_inherited_integer_when_overridden(
+        self,
+        tmp_path,
+        section,
+        opcode,
+        invalid_value,
+    ):
+        sfz_path = write_sfz(
+            tmp_path,
+            f"""
+    <{section}>
+    {opcode}={invalid_value}
+
+    <region>
+    key=60 sample=C4.wav lovel=1 hivel=127
+    """,
+        )
+
+        with pytest.raises(ValueError):
+            SfzParser().parse(sfz_path, validate_samples=False)

@@ -66,6 +66,14 @@ class SampleLoader:
                 f"Unable to decode sample: {path}"
             ) from exc
 
+        info = sf.info(path)
+
+        if info.format != "WAV":
+            raise ValueError(
+                f"Unexpected audio format in {path.name}: "
+                f"expected WAV, got {info.format}."
+            )
+
         if sample_rate != expected_sample_rate:
             raise ValueError(
                 f"Unexpected sample rate in {path.name}: "
@@ -93,3 +101,5 @@ class SampleLoader:
             audio=audio,
             sample_rate=sample_rate,
         )
+
+

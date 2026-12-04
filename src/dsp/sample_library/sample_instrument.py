@@ -31,7 +31,7 @@ class SampleInstrument:
             raise TypeError("Mapping must be an SfzMapping.")
 
         self.mapping = mapping
-        self.cache = cache or SampleCache()
+        self.cache = cache if cache is not None else SampleCache()
 
         self._regions_by_key: dict[int, tuple[SfzRegion, ...]] = {}
 
