@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="src\assets\icons\bragi-icon-256x256.png" alt="BRAGI Logo" width="300"/>
+  <img src="src/assets/icons/bragi-icon-256x256.png" alt="BRAGI Logo" width="300"/>
 </p>
 
 # BRAGI
 
 **Train your ear. Understand every chord. Build a stronger fretboard.**
+
+**Project version:** 0.2.0 · **Release channel:** Beta
 
 BRAGI is a desktop music-practice application for guitarists and other fretted-string players. It brings live instrument input, pitch detection, note and chord exercises, ear training, music-theory explanations, configurable instrument tunings, and player-specific progress tracking into one application.
 
@@ -187,12 +189,20 @@ Progression milestones are based on performance across 20 attempts at the curren
 
 Each player's Ear Training progress and attempt history are stored independently in SQLite.
 
-#### Audio and Musical Range
+#### Sample-Based Audio and Musical Range
 
-The MIDI foundation supports the full standard 88-key piano range, from A0 (MIDI 21) through C8 (MIDI 108).
+The Ear Training player now uses a mapped sampled-piano instrument rather than generated sine-wave tones.
 
-The current playback implementation provides MIDI note, multi-note, and melodic-interval playback through the dedicated SamplePlayer component. Natural sampled-instrument playback and additional instrument timbres are future audio-development goals.
+- **Full piano range:** the Meta Piano SFZ mapping covers all 88 MIDI keys, A0 (MIDI 21) through C8 (MIDI 108).
+- **Velocity layers:** each key has four recorded velocity layers. MIDI velocity selects the appropriate layer, and equal-power crossfades blend adjacent layers.
+- **Recorded audio:** the instrument uses stereo WAV samples at 48 kHz. The player resamples samples when the configured output rate differs.
+- **SFZ mapping:** a dedicated parser resolves global, group, and region settings and validates sample paths and key/velocity mappings.
+- **Sample loading and caching:** WAV files are decoded and validated by SoundFile. A thread-safe, memory-limited LRU cache limits decoded sample storage to 256 MiB.
+- **Playback engine:** SamplePlayer renders individual notes, simultaneous chord tones, and melodic sequences; mixes stereo audio; applies output limiting and a short end fade; and serializes playback through a background worker.
 
+The current mapped instrument is a piano. Additional sampled instrument libraries and selectable instrument timbres are future development goals.
+
+Playback was manually checked across all four Ear Training levels. Automated tests cover SFZ parsing, sample loading, cache behavior, MIDI/velocity mapping, sample rendering, and playback queue behavior.
 #### Analytics
 
 The database supports Ear Training attempt history and aggregate analytics, including:
@@ -270,39 +280,31 @@ BRAGI does not yet validate a specific fretboard position, complete guitar voici
 
 ## Platform and Release Status
 
-The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The current local regression suite has since grown to 1,087 passing tests. The CI environment must be corrected before downloadable packages are available.
+The project version declared in `pyproject.toml` is **0.2.0**. Bragi is in the Beta testing phase; release tags use the `v0.2.0-beta.N` format.
 
-### Current beta distribution target
+### Windows packaging
 
-- **Installer:** `Bragi-0.2.0-setup.exe`
-- **Portable archive:** `Bragi-0.2.0-Windows-x64.zip`
+The current Windows packaging route is **`flet pack`**, which packages the Flet application through PyInstaller. This is distinct from `flet build`: it does not invoke the Flutter application-build process or require Flutter packages from `pub.dev`.
 
-The installer is created with Inno Setup and provides an application shortcut and uninstaller. The portable ZIP contains the complete Flet application bundle. Extract the ZIP before launching BRAGI; do not run the executable from inside the compressed archive.
+A local Windows one-folder bundle was generated successfully with:
 
-The Windows build bundles the application runtime and required files. Users do not need to install Python separately to run the packaged Windows application.
+- Python 3.14.8
+- Flet 1.0.4
+- PyInstaller 6.22.3
 
-The current workflow is triggered by pushing a version tag beginning with `v`. It checks that the tag's base version matches `project.version` in `pyproject.toml`, installs dependencies, runs pytest, builds the Windows application, creates the installer and ZIP, and publishes a GitHub prerelease. For example:
+The generated layout is `dist/Bragi/`, containing `Bragi.exe`, the `_internal/` runtime directory, and the bundled application assets. The successful packaging run confirms that the bundle was created; final launch and feature verification of the packaged executable is still required before distribution.
 
-```powershell
-git checkout main
-git pull --ff-only origin main
-# First update project.version in pyproject.toml to the new release version.
-git tag -a vX.Y.Z-beta.N -m "Bragi X.Y.Z Beta N"
-git push origin vX.Y.Z-beta.N
-```
+### Automated release workflow
 
-Replace `X.Y.Z-beta.N` with a new version tag that matches the updated `project.version`. Do not reuse the existing `v0.2.0-beta.1` tag.
+The checked-in `.github/workflows/build.yml` has **not yet been migrated** to the working PyInstaller packaging route. It still invokes `flet build windows`, so the workflow does not yet represent a verified release pipeline. The workflow and installer configuration must be updated and tested before relying on a tag push to publish release assets.
 
-The workflow uses Python 3.12 for its build environment and the project-pinned Flet 1.0.4 release.
+Only the local Windows bundle-generation step has been verified. Automated Windows installer creation, portable archive creation, and Linux/macOS packages are not yet verified for the current release process. Do not assume that an artifact is available until it appears in the GitHub Release assets.
 
-### Other platforms
+### Other platform limitations
 
-Linux and macOS source execution may be possible where Python, Flet, PortAudio, and a compatible audio backend are available, but automated Linux and macOS packages are not part of the current beta workflow.
-
-Audio-device discovery is currently Windows-oriented: the preferred device list searches for specific Windows WASAPI and WDM-KS endpoints, including HeadRush and common Windows audio devices. The audio engine can fall back to the system's default input, but generic device enumeration and selection have not yet been generalized across operating systems.
+Audio-device discovery is currently Windows-oriented: the preferred device list searches for Windows WASAPI and WDM-KS endpoints, including HeadRush and common Windows audio devices. The audio engine can fall back to the system default input, but generic device enumeration and selection have not yet been generalized across operating systems.
 
 Android and iOS packages are not currently supported. Mobile distribution requires additional platform-specific audio capture and packaging work.
-
 ## Technology
 
 | Technology | Role |
@@ -311,12 +313,15 @@ Android and iOS packages are not currently supported. Mobile distribution requir
 | Flet 1.0.4 | Desktop UI and event handling |
 | NumPy | Audio buffers and numerical analysis |
 | SciPy | Scientific-computing dependency |
-| SoundDevice / PortAudio | Audio input and generated audio playback |
+| SoundDevice / PortAudio | Audio input and audio output through PortAudio |
+| SoundFile | WAV decoding and sample metadata |
+| SFZ parser | Piano key mapping, velocity layers, and crossfade regions |
 | Pydantic | Typed data models and validation |
 | SQLite | Local player profiles, practice history, and progression |
 | pytest | Automated tests |
 | setuptools | Package and editable-install configuration |
-| Inno Setup | Windows installer generation |
+| PyInstaller via `flet pack` | Windows one-folder desktop packaging |
+| Inno Setup | Windows installer generation; installer configuration still needs migration to the current PyInstaller output |
 
 Runtime dependencies and Flet packaging metadata are declared in `pyproject.toml`.
 
@@ -337,10 +342,20 @@ BRAGI/
 │   │   ├── home_bg.png
 │   │   ├── trainer_bg.png
 │   │   ├── tuner_bg.png
-│   │   ├── icon.ico
+│   │   ├── audio/
+│   │   │   └── ear_training/
+│   │   │       └── piano/
+│   │   │           ├── meta-piano.sfz
+│   │   │           └── INSPiano_Vel*.wav
+│   │   ├── icons/
+│   │   │   ├── bragi-icon-32x32.png
+│   │   │   ├── bragi-icon-64x64.png
+│   │   │   ├── bragi-icon-128x128.png
+│   │   │   ├── bragi-icon-256x256.png
+│   │   │   └── bragi.ico
 │   │   ├── icon.png
-│   │   ├── logo.ico
-│   │   ├── logo.png
+│   │   ├── icon_windows.ico
+│   │   ├── generate_icons.py
 │   │   └── release-description.md
 │   ├── main.py
 │   ├── core/
@@ -359,7 +374,12 @@ BRAGI/
 │   │   ├── audio_engine.py
 │   │   ├── chromagram.py
 │   │   ├── pitch_tracker.py
-│   │   └── sample_player.py
+│   │   ├── sample_player.py
+│   │   └── sample_library/
+│   │       ├── sample_cache.py
+│   │       ├── sample_instrument.py
+│   │       ├── sample_loader.py
+│   │       └── sfz_parser.py
 │   ├── storage/
 │   │   ├── db_manager.py
 │   │   └── path_utils.py
@@ -397,7 +417,12 @@ BRAGI/
 │   ├── test_music_theory.py
 │   ├── test_note_spelling.py
 │   ├── test_pitch_tracker.py
-│   └── test_scale_definitions.py
+│   ├── test_scale_definitions.py
+│   ├── test_sample_player.py
+│   ├── test_sample_cache.py
+│   ├── test_sample_instrument.py
+│   ├── test_sample_loader.py
+│   └── test_sfz_parser.py
 ├── analyze_guitar_test.py
 ├── record_guitar_test.py
 ├── pyproject.toml
@@ -412,10 +437,10 @@ BRAGI/
 | `src/main.py` | Application entry point; initializes shared state, views, UI shell, and audio engine. |
 | `src/core/` | Shared application state, view selection, live pitch state, player switching, and progression events. |
 | `src/domain/` | Music theory, chord and scale definitions, note spelling, instrument configurations, and gamification rules. |
-| `src/dsp/` | Audio-device management, capture and processing pipeline, pitch tracking, chromagram analysis, and generated audio playback. |
+| `src/dsp/` | Audio-device management, capture and processing pipeline, pitch tracking, chromagram analysis, SFZ parsing, WAV sample loading and caching, velocity-layer selection, and sample-based playback. |
 | `src/storage/` | SQLite access, multi-player persistence, schema migration, and platform-specific application-data paths. |
 | `src/ui/` | Flet application shell, navigation, feature views, and reusable dialogs. |
-| `src/assets/` | Application icons, logo assets, and per-view backgrounds. |
+| `src/assets/` | Application icons, logo assets, per-view backgrounds, and the SFZ-mapped piano WAV library used by Ear Training. |
 | `tests/` | Automated tests for application state, audio processing, theory, storage, instruments, and progression rules. |
 | Root diagnostic scripts | Manual audio recording and guitar pitch-analysis utilities. |
 
@@ -459,6 +484,8 @@ Live Note / Cents             Active Pitch Classes
 ```
 
 The PortAudio callback copies incoming samples into a bounded queue. A background worker maintains the rolling analysis buffer and runs pitch and chromagram analysis. Pitch updates are dispatched to the Flet event loop; the main DSP calculations are kept out of the audio callback.
+
+Ear Training uses a separate output path: MIDI notes and velocity are resolved through the Meta Piano SFZ map, decoded WAV samples are retrieved from the bounded cache, and SamplePlayer renders and queues the resulting stereo audio for serialized PortAudio playback.
 
 ### Application State and Persistence
 
@@ -570,7 +597,8 @@ The completed Ear Training curriculum is included in this testing phase. Testing
 - Checking interval, chord, inversion, and note recognition.
 - Validating typed answers and accepted musical aliases in Active Recall.
 - Confirming that answer formats and help instructions are clear.
-- Checking audio playback, question replay, and response feedback.
+- Checking sample-based piano playback, question replay, and response feedback across all four levels.
+- Verifying SFZ mapping, velocity-layer selection, sample loading, and cache behavior.
 - Verifying XP, accuracy, response-time tracking, and progression.
 - Confirming that player-specific progress persists correctly in SQLite.
 - Checking that changes do not introduce regressions elsewhere in the application.
@@ -579,7 +607,7 @@ Beta access currently allows testers to select every Ear Training level. This ma
 
 Automated tests verify application logic and expected behavior, but they do not replace manual testing of the actual application. UI behavior, audio playback, usability, and real-world exercise difficulty must also be evaluated during the Beta phase.
 
-**Latest verified local regression result:** 1,087 tests passed on November 29, 2026.
+**Latest verified full regression result:** 1,274 tests passed on December 5, 2026.
 
 The test count may change as new features and fixes are introduced. The full test suite should be run after significant changes and before publishing a release.
 
@@ -607,7 +635,7 @@ The following describes the implementation on `main`, rather than intended futur
 - **Arpeggio recognition:** arpeggio mode checks accumulated pitch classes over a 2.5-second window. It does not yet validate note order, rhythmic accuracy, or a specific voicing.
 - **Ear-training scope:** All four levels are implemented, including foundational pitch and interval recognition, harmonic intervals, chord qualities, compound intervals, chord voicings, inversions, and typed-answer Active Recall. The curriculum is undergoing Beta usability and functional testing.
 - **Ear-training analytics:** attempt logging, progress persistence, and aggregate analytics are implemented in the database layer. A dedicated analytics interface remains pending.
-- **Ear-training audio:** MIDI-based playback is implemented, but the current sound-generation system has not yet been upgraded to a high-quality sampled piano instrument.
+- **Ear-training audio:** a sample-based piano player is implemented with SFZ key/velocity mapping, four velocity layers, stereo WAV decoding, and bounded sample caching. Other sampled instruments and user-selectable timbres are not yet implemented.
 - **Tuning scope:** the tuner is chromatic. It does not currently provide automatic string-by-string tuning plans or alternate-tuning workflows.
 - **Progression streak:** the stored streak counts consecutive correct answers, not calendar days. The Analytics screen's current “days” label is inaccurate.
 - **Badge progression:** 40 badge definitions are present, but unlock evaluation currently checks only a subset of badge IDs and conditions.
