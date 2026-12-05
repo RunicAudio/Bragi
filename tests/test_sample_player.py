@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from dsp.sample_player import SamplePlayer
@@ -9,9 +10,40 @@ from domain.music_theory import (
 )
 
 
+class FakeSampleInstrument:
+    """Provides deterministic stereo samples for SamplePlayer tests."""
+
+    SAMPLE_RATE = 48000
+
+    def resolve(self, midi_key, velocity=96):
+        frequency = 440.0 * (2.0 ** ((midi_key - 69) / 12.0))
+
+        frames = self.SAMPLE_RATE * 2
+        time = np.arange(frames, dtype=np.float64) / self.SAMPLE_RATE
+
+        signal = 0.2 * np.sin(2 * np.pi * frequency * time)
+
+        audio = np.column_stack((signal, signal)).astype(np.float32)
+
+        sample = SimpleNamespace(
+            audio=audio,
+            sample_rate=self.SAMPLE_RATE,
+        )
+
+        selection = SimpleNamespace(
+            sample=sample,
+            gain=1.0,
+        )
+
+        return (selection,)
+
+
 @pytest.fixture
 def player():
-    return SamplePlayer(sample_rate=8000)
+    return SamplePlayer(
+        sample_rate=8000,
+        instrument=FakeSampleInstrument(),
+    )
 
 
 class TestMidiValidation:
@@ -61,7 +93,7 @@ class TestAudioRendering:
 
         assert isinstance(audio, np.ndarray)
         assert audio.dtype == np.float32
-        assert len(audio) == 8000
+        assert audio.shape == (8000, 2)
         assert np.max(np.abs(audio)) <= 0.701
         assert np.max(np.abs(audio)) > 0
 
@@ -78,7 +110,7 @@ class TestAudioRendering:
             level=0.7,
         )
 
-        assert len(audio) == 8000
+        assert audio.shape == (8000, 2)
         assert np.max(np.abs(audio)) <= 0.701
         assert np.any(audio != 0)
 
@@ -88,6 +120,16 @@ class TestAudioRendering:
 
         assert np.any(low_note != 0)
         assert np.any(high_note != 0)
+
+    def test_applies_endpoint_fade(self, player):
+        audio = player._render_midi_notes([60], 1.0, 0.7)
+
+        assert np.allclose(audio[-1], 0.0)
+
+        fade_rms = np.sqrt(np.mean(audio[-40:] ** 2))
+        before_fade_rms = np.sqrt(np.mean(audio[-400:-40] ** 2))
+
+        assert fade_rms < before_fade_rms
 
     def test_rejects_invalid_midi_note_during_public_playback(self, player):
         with pytest.raises(ValueError):
@@ -106,7 +148,7 @@ class TestMelodicSequences:
 
         expected_samples = int(8000 * (0.5 + 0.2 + 0.5))
 
-        assert len(audio) == expected_samples
+        assert audio.shape == (expected_samples, 2)
 
     def test_renders_three_note_sequence(self, player):
         audio = player._render_midi_sequence(
@@ -118,7 +160,7 @@ class TestMelodicSequences:
 
         expected_samples = int(8000 * (0.5 * 3 + 0.2 * 2))
 
-        assert len(audio) == expected_samples
+        assert audio.shape == (expected_samples, 2)
 
     def test_preserves_spacing_between_repeated_notes(self, player):
         audio = player._render_midi_sequence(
@@ -130,7 +172,7 @@ class TestMelodicSequences:
 
         expected_samples = int(8000 * (0.5 * 3 + 0.2 * 2))
 
-        assert len(audio) == expected_samples
+        assert audio.shape == (expected_samples, 2)
 
     def test_zero_gap_creates_contiguous_notes(self, player):
         audio = player._render_midi_sequence(
@@ -140,8 +182,23 @@ class TestMelodicSequences:
             level=0.7,
         )
 
-        assert len(audio) == 8000
+        assert audio.shape == (8000, 2)
 
+    def test_sequence_gap_contains_stereo_silence(self, player):
+        audio = player._render_midi_sequence(
+            [60, 64],
+            note_duration_sec=0.5,
+            gap_sec=0.2,
+            level=0.7,
+        )
+
+        gap_start = int(8000 * 0.5)
+        gap_end = gap_start + int(8000 * 0.2)
+
+        gap = audio[gap_start:gap_end]
+
+        assert gap.shape == (1600, 2)
+        assert np.all(gap == 0)
 
 class TestPlaybackAPI:
 
