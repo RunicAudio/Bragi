@@ -36,3 +36,9 @@ permissions = ["microphone"]
 [tool.flet.app]
 path = "src"
 module = "main"
+
+[tool.flet.windows.app]
+exclude = [
+    "assets/audio/ear_training/nylon_guitar",
+    "assets/audio/ear_training/steel_guitar",
+]
