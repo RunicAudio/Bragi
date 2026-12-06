@@ -100,8 +100,8 @@ class ElectricPianoSynth:
         stereo = np.column_stack((left, right))
 
         peak = float(np.max(np.abs(stereo)))
-        if peak > 0.96:
-            stereo *= 0.96 / peak
+        if peak > level:
+            stereo *= level / peak
         return np.asarray(stereo, dtype=np.float32)
 
     def render_chord(
@@ -120,6 +120,6 @@ class ElectricPianoSynth:
         ]
         mixed = np.sum(voices, axis=0, dtype=np.float64)
         peak = float(np.max(np.abs(mixed)))
-        if peak > 0.96:
-            mixed *= 0.96 / peak
+        if peak > level:
+            mixed *= level / peak
         return mixed.astype(np.float32)
