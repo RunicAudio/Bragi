@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from dsp.sample_player import SamplePlayer
@@ -10,40 +9,9 @@ from domain.music_theory import (
 )
 
 
-class FakeSampleInstrument:
-    """Provides deterministic stereo samples for SamplePlayer tests."""
-
-    SAMPLE_RATE = 48000
-
-    def resolve(self, midi_key, velocity=96):
-        frequency = 440.0 * (2.0 ** ((midi_key - 69) / 12.0))
-
-        frames = self.SAMPLE_RATE * 2
-        time = np.arange(frames, dtype=np.float64) / self.SAMPLE_RATE
-
-        signal = 0.2 * np.sin(2 * np.pi * frequency * time)
-
-        audio = np.column_stack((signal, signal)).astype(np.float32)
-
-        sample = SimpleNamespace(
-            audio=audio,
-            sample_rate=self.SAMPLE_RATE,
-        )
-
-        selection = SimpleNamespace(
-            sample=sample,
-            gain=1.0,
-        )
-
-        return (selection,)
-
-
 @pytest.fixture
 def player():
-    return SamplePlayer(
-        sample_rate=8000,
-        instrument=FakeSampleInstrument(),
-    )
+    return SamplePlayer(sample_rate=8000)
 
 
 class TestMidiValidation:
