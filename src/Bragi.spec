@@ -32,8 +32,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    version='C:/Users/ARTHUR~1.BEL/AppData/Local/Temp/9986a412-fcfc-47d1-929f-9c8552c85fc5',
-    icon=['assets/icon.ico'],
+    icon='assets/icon_windows.ico',
 )
 coll = COLLECT(
     exe,
