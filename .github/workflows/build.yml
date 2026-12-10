@@ -4,36 +4,47 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-windows:
-    name: Build Windows beta packages
-    runs-on: windows-latest
+  validate-and-test:
+    name: Validate version and run tests
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
-      - name: Check out tagged source
-        uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
 
       - name: Read and validate release version
         id: version
-        shell: pwsh
+        shell: bash
         run: |
-          $projectVersion = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
-          $tag = "${{ github.ref_name }}"
-          $tagVersion = $tag -replace '^v', '' -replace '[-+].*$', ''
-          if ($tagVersion -ne $projectVersion) {
-            throw "Tag version ($tagVersion) does not match pyproject.toml ($projectVersion)."
-          }
-          "version=$projectVersion" >> $env:GITHUB_OUTPUT
+          PROJECT_VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            TAG_VERSION="${TAG_VERSION%%[-+]*}"
+
+            if [[ "$TAG_VERSION" != "$PROJECT_VERSION" ]]; then
+              echo "Tag version ($TAG_VERSION) does not match pyproject.toml ($PROJECT_VERSION)."
+              exit 1
+            fi
+          fi
+
+          echo "version=$PROJECT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Validated Bragi version: $PROJECT_VERSION"
 
       - name: Install project and test dependencies
         run: |
@@ -41,35 +52,243 @@ jobs:
           python -m pip install -e .
           python -m pip install pytest
 
-      - name: Run test suite
+      - name: Run complete test suite
         run: python -m pytest -q
 
+  build-windows:
+    name: Build Windows packages
+    runs-on: windows-latest
+    needs: validate-and-test
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
       - name: Build Windows application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: windows
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ needs.validate-and-test.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/windows
+          archive-output: false
+          extra-args: "--artifact Bragi --yes"
+
+      - name: Verify Windows application and icon
         shell: pwsh
         run: |
-          flet build windows --output build/windows --artifact Bragi --python-version 3.12 --build-version "${{ steps.version.outputs.version }}" --build-number "${{ github.run_number }}"
-          if (-not (Test-Path "build/windows/Bragi.exe")) {
-            Get-ChildItem build/windows -Recurse | Select-Object FullName
-            throw "Expected build/windows/Bragi.exe was not produced."
+          $requiredFiles = @(
+            "build/windows/Bragi.exe",
+            "build/flutter/windows/runner/resources/app_icon.ico"
+          )
+
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path $file)) {
+              Get-ChildItem build -Recurse -ErrorAction SilentlyContinue |
+                Select-Object FullName
+
+              throw "Required build output missing: $file"
+            }
           }
 
       - name: Build Windows installer
         shell: pwsh
         run: |
-          iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer.iss
+          $isccPath = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+
+          if (-not $isccPath) {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            )
+
+            $isccPath = $candidates |
+              Where-Object { Test-Path $_ } |
+              Select-Object -First 1
+          }
+
+          if (-not $isccPath) {
+            choco install innosetup --yes --no-progress
+
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            )
+
+            $isccPath = $candidates |
+              Where-Object { Test-Path $_ } |
+              Select-Object -First 1
+          }
+
+          if (-not $isccPath) {
+            throw "Inno Setup compiler could not be located."
+          }
+
+          & $isccPath "/DAppVersion=${{ needs.validate-and-test.outputs.version }}" "installer.iss"
+
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE."
           }
 
-      - name: Create portable ZIP
+      - name: Create portable Windows ZIP
         shell: pwsh
         run: |
-          $version = "${{ steps.version.outputs.version }}"
+          $version = "${{ needs.validate-and-test.outputs.version }}"
+
+          New-Item -ItemType Directory -Force build/release-assets | Out-Null
+
           $zipPath = "build/Bragi-$version-Windows-x64.zip"
-          Compress-Archive -Path "build/windows/*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
+
+          Compress-Archive `
+            -Path "build/windows/*" `
+            -DestinationPath $zipPath `
+            -CompressionLevel Optimal `
+            -Force
+
           if (-not (Test-Path $zipPath)) {
-            throw "Portable ZIP was not created."
+            throw "Windows portable ZIP was not created."
           }
+
+          $installerPath = "build/installer/Bragi-$version-setup.exe"
+
+          if (-not (Test-Path $installerPath)) {
+            throw "Windows installer was not created."
+          }
+
+          Copy-Item $installerPath build/release-assets/
+          Copy-Item $zipPath build/release-assets/
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-windows-packages
+          path: build/release-assets/
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux package
+    runs-on: ubuntu-latest
+    needs: validate-and-test
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Build Linux application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: linux
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ needs.validate-and-test.outputs.version }}
+          build-number: ${{ github.run_number }}
+          archive-output: true
+          extra-args: "--artifact Bragi --yes"
+
+      - name: Prepare Linux release package
+        shell: bash
+        run: |
+          mkdir -p build/release-assets
+
+          cp "${{ steps.build.outputs.archive-path }}" \
+            "build/release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-Linux-x64.tar.gz"
+
+          test -s "build/release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-Linux-x64.tar.gz"
+
+      - name: Upload Linux package
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-linux-package
+          path: build/release-assets/Bragi-*-Linux-x64.tar.gz
+          archive: false
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS package
+    runs-on: macos-latest
+    needs: validate-and-test
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Build macOS application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: macos
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ needs.validate-and-test.outputs.version }}
+          build-number: ${{ github.run_number }}
+          archive-output: true
+          extra-args: "--artifact Bragi --yes"
+
+      - name: Prepare macOS release package
+        shell: bash
+        run: |
+          mkdir -p build/release-assets
+
+          cp "${{ steps.build.outputs.archive-path }}" \
+            "build/release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-macOS.zip"
+
+          test -s "build/release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-macOS.zip"
+
+      - name: Upload macOS package
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-macos-package
+          path: build/release-assets/Bragi-*-macOS.zip
+          archive: false
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    needs:
+      - validate-and-test
+      - build-windows
+      - build-linux
+      - build-macos
+
+    if: startsWith(github.ref, 'refs/tags/')
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all platform packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: bragi-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify release packages
+        shell: bash
+        run: |
+          ls -lah release-assets
+
+          VERSION="${{ needs.validate-and-test.outputs.version }}"
+
+          expected=(
+            "Bragi-${VERSION}-setup.exe"
+            "Bragi-${VERSION}-Windows-x64.zip"
+            "Bragi-${VERSION}-Linux-x64.tar.gz"
+            "Bragi-${VERSION}-macOS.zip"
+          )
+
+          for file in "${expected[@]}"; do
+            if [[ ! -s "release-assets/$file" ]]; then
+              echo "Missing release package: $file"
+              exit 1
+            fi
+          done
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -78,7 +297,9 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
-            build/installer/Bragi-${{ steps.version.outputs.version }}-setup.exe
-            build/Bragi-${{ steps.version.outputs.version }}-Windows-x64.zip
+            release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-setup.exe
+            release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-Windows-x64.zip
+            release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-Linux-x64.tar.gz
+            release-assets/Bragi-${{ needs.validate-and-test.outputs.version }}-macOS.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
