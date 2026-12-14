@@ -455,7 +455,7 @@ class AppState:
             "tr_a1": (
                 trainer_attempts >= 50 and trainer_accuracy >= 95.0
             ),
-            "tr_a2": fastest_note is not None and fastest_note <= 1.0,
+            "tr_a2": fastest_note is not None and fastest_note < 1.0,
             "tr_a4": summary.get("recent_trainer_note_streak", 0) >= 25,
 
             # Ear Training
