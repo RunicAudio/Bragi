@@ -5,7 +5,7 @@ recent practice activity, and earned badges.
 
 import flet as ft
 
-from core.app_state import AppState
+from core.app_state import ActiveViewMode, AppState
 from domain.gamification_policy import SYSTEM_BADGES, MasteryTier
 
 
@@ -45,7 +45,7 @@ class AnalyticsView(ft.Container):
         self.padding = 24
         self.app_state = AppState.get_instance()
         self.app_state.subscribe_gamification(self._on_gamification_changed)
-        self.app_state.unlock_badge("an_b1")
+        self.app_state.subscribe_view(self._on_view_changed)
         self.content = self._build_content()
 
     @staticmethod
@@ -361,6 +361,16 @@ class AnalyticsView(ft.Container):
             expand=True,
             scroll=ft.ScrollMode.AUTO,
         )
+
+    def _on_view_changed(self) -> None:
+        if self.app_state.current_view != ActiveViewMode.ANALYTICS:
+            return
+
+        was_unlocked = "an_b1" in self.app_state.unlocked_badge_ids
+        self.app_state.unlock_badge("an_b1")
+        if was_unlocked and self.page is not None:
+            self.content = self._build_content()
+            self.update()
 
     def _on_gamification_changed(self) -> None:
         if self.page is not None:
