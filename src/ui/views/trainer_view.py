@@ -14,7 +14,8 @@ from domain.chord_definitions import (
     get_chord_pitch_classes,
     select_random_chord,
 )
-from domain.music_theory import MusicTheory
+from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
+from domain.scale_definitions import SCALE_FORMULAS, ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.hint_modal import HintModal
 from domain.pitch_tolerance import (
@@ -35,6 +36,14 @@ class TrainerView(ft.Container):
 
         self.last_advance_time = 0.0
         self.in_tune_start_time: float = 0.0
+        self._active_mode = self.app_state.trainer_mode
+        self._instrument_configuration = self.app_state.instrument_configuration
+        self._scale_sequence_midi: list[int] = []
+        self._scale_step_index = 0
+        self._scale_root_name = "C"
+        self._scale_type = ScaleType.MAJOR
+        if self._active_mode == TrainerSubMode.SCALE_RECOGNITION:
+            self._generate_scale_target()
 
         self.txt_mode = ft.Text("", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
         self.txt_xp = ft.Text(f"XP: {self.app_state.user_profile.total_xp} (Lvl {self.app_state.user_profile.user_level})", size=14, color=ft.Colors.GREEN_400)
@@ -183,6 +192,13 @@ class TrainerView(ft.Container):
             self.txt_target.value = self.app_state.target_chord_name
             self.txt_subtitle.value = "STRUM CHORD"
 
+        elif mode == TrainerSubMode.SCALE_RECOGNITION:
+            self.txt_target.value = self.app_state.target_scale_name
+            self.txt_subtitle.value = (
+                f"PLAY NOTE {self._scale_step_index + 1}/"
+                f"{len(self._scale_sequence_midi)}: "
+                f"{self.app_state.target_note_name}"
+            )
         else:
             self.txt_target.value = self.app_state.target_chord_name
             self.txt_subtitle.value = "ARPEGGIATE CHORD"
@@ -191,10 +207,18 @@ class TrainerView(ft.Container):
         if self.page is not None and self.app_state.current_view == ActiveViewMode.TRAINER:
             live = self.app_state.live_pitch
             self.txt_live_note.value = live.note_name
-            is_acceptable = (
-                not live.is_silent
-                and abs(live.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
-            )
+            if self.app_state.trainer_mode in (
+                TrainerSubMode.SINGLE_NOTE,
+                TrainerSubMode.SCALE_RECOGNITION,
+            ):
+                is_acceptable = is_trainer_note_acceptable(
+                    live, self.app_state.target_midi_number
+                )
+            else:
+                is_acceptable = (
+                    not live.is_silent
+                    and abs(live.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
+                )
             self.txt_live_note.color = (
                 ft.Colors.GREEN_400 if is_acceptable else ft.Colors.RED_400
             )
@@ -207,14 +231,17 @@ class TrainerView(ft.Container):
                 pass
 
     def _evaluate_auto_advance(self) -> None:
-        now = time.time()
+        now = time.monotonic()
         if (now - self.last_advance_time) < 0.5:
             return
 
         mode = self.app_state.trainer_mode
         matched = False
 
-        if mode == TrainerSubMode.SINGLE_NOTE:
+        if mode in (
+            TrainerSubMode.SINGLE_NOTE,
+            TrainerSubMode.SCALE_RECOGNITION,
+        ):
             live = self.app_state.live_pitch
             if is_trainer_note_acceptable(
                 live,
@@ -245,26 +272,69 @@ class TrainerView(ft.Container):
             self.last_advance_time = now
             self.in_tune_start_time = 0.0
 
-            target_name = (
-                self.app_state.target_note_name
-                if mode == TrainerSubMode.SINGLE_NOTE
-                else self.app_state.target_chord_name
-            )
-            self.app_state.record_attempt(is_correct=True, target_name=target_name)
-            self.audio_engine.clear_arpeggio_buffer()
-            self._advance_target()
+            if mode == TrainerSubMode.SCALE_RECOGNITION:
+                self._scale_step_index += 1
+                if self._scale_step_index < len(self._scale_sequence_midi):
+                    self.app_state.target_midi_number = self._scale_sequence_midi[
+                        self._scale_step_index
+                    ]
+                    self.app_state.target_note_name = MusicTheory.midi_number_to_note_name(
+                        self.app_state.target_midi_number
+                    )
+                    self.app_state.notify_view_changed()
+                else:
+                    self.app_state.record_attempt(
+                        is_correct=True,
+                        target_name=f"Scale: {self.app_state.target_scale_name}",
+                    )
+                    self.audio_engine.clear_arpeggio_buffer()
+                    self._advance_target()
+            else:
+                target_name = (
+                    self.app_state.target_note_name
+                    if mode == TrainerSubMode.SINGLE_NOTE
+                    else self.app_state.target_chord_name
+                )
+                self.app_state.record_attempt(
+                    is_correct=True, target_name=target_name
+                )
+                self.audio_engine.clear_arpeggio_buffer()
+                self._advance_target()
 
     def _skip_target(self) -> None:
-        target_name = (
-            self.app_state.target_note_name
-            if self.app_state.trainer_mode == TrainerSubMode.SINGLE_NOTE
-            else self.app_state.target_chord_name
-        )
+        mode = self.app_state.trainer_mode
+        if mode == TrainerSubMode.SINGLE_NOTE:
+            target_name = self.app_state.target_note_name
+        elif mode == TrainerSubMode.SCALE_RECOGNITION:
+            target_name = f"Scale: {self.app_state.target_scale_name}"
+        else:
+            target_name = self.app_state.target_chord_name
         self.app_state.record_attempt(is_correct=False, target_name=target_name)
         self.audio_engine.clear_arpeggio_buffer()
         self._advance_target()
 
+    def _generate_scale_target(self) -> None:
+        """Create a one-octave ascending scale exercise in a playable register."""
+        root_midi = random.randint(48, 59)
+        self._scale_root_name = CHROMATIC_SHARPS[root_midi % 12]
+        self._scale_type = random.choice(list(ScaleType))
+        definition = ScaleDefinition(self._scale_root_name, self._scale_type)
+        self._scale_sequence_midi = [
+            root_midi + ((pitch_class - definition.root_pitch_class) % 12)
+            for pitch_class in definition.ordered_pitch_classes
+        ]
+        self._scale_sequence_midi.append(root_midi + 12)
+        self._scale_step_index = 0
+        self.app_state.target_scale_name = (
+            f"{self._scale_root_name} {self._scale_type.value}"
+        )
+        self.app_state.target_midi_number = self._scale_sequence_midi[0]
+        self.app_state.target_note_name = MusicTheory.midi_number_to_note_name(
+            self.app_state.target_midi_number
+        )
+
     def _advance_target(self) -> None:
+        self._reset_recognition_timer()
         mode = self.app_state.trainer_mode
         if mode == TrainerSubMode.SINGLE_NOTE:
             configuration = self.app_state.instrument_configuration
@@ -285,6 +355,8 @@ class TrainerView(ft.Container):
                 MusicTheory.midi_number_to_note_name(target_midi)
             )
             self.app_state.target_string_num = selected_string.string_number
+        elif mode == TrainerSubMode.SCALE_RECOGNITION:
+            self._generate_scale_target()
         else:
             previous_chord = self.app_state.target_chord_name
 
@@ -297,6 +369,10 @@ class TrainerView(ft.Container):
             self.app_state.target_chord_pcs = pcs
 
         self.app_state.notify_view_changed()
+
+    def _reset_recognition_timer(self) -> None:
+        """Clear held-note timing whenever the active target changes."""
+        self.in_tune_start_time = 0.0
 
     def _open_hint_modal(self, e: ft.ControlEvent) -> None:
         modal = HintModal()
@@ -314,9 +390,17 @@ class TrainerView(ft.Container):
                 pass
 
     def _on_view_changed(self) -> None:
+        mode = self.app_state.trainer_mode
+        configuration = self.app_state.instrument_configuration
+        if mode != self._active_mode:
+            self._active_mode = mode
+            self._reset_recognition_timer()
+            if mode == TrainerSubMode.SCALE_RECOGNITION:
+                self._generate_scale_target()
+        if configuration is not self._instrument_configuration:
+            self._instrument_configuration = configuration
+            self._reset_recognition_timer()
+
         if self.page is not None and self.app_state.current_view == ActiveViewMode.TRAINER:
-            try:
-                self._update_target_display()
-                self.update()
-            except Exception:
-                pass
+            self._update_target_display()
+            self.update()
