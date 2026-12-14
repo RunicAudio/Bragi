@@ -1346,3 +1346,46 @@ def test_analytics_summary_includes_view_and_trainer_breakdowns(db):
 
     assert len(summary["daily_activity"]) == 1
     assert summary["daily_activity"][0]["attempts"] == 4
+
+def test_ear_training_analytics_reports_answer_breakdown_and_streak(db):
+    db.log_ear_training_attempt(
+        level=2,
+        exercise_type="melodic_interval",
+        target_answer="Major Third",
+        submitted_answer="Major Third",
+        is_correct=True,
+        response_time_sec=1.2,
+        replay_count=0,
+    )
+    db.log_ear_training_attempt(
+        level=2,
+        exercise_type="melodic_interval",
+        target_answer="Perfect Fourth",
+        submitted_answer="Perfect Fifth",
+        is_correct=False,
+        response_time_sec=1.5,
+        replay_count=1,
+    )
+    db.log_ear_training_attempt(
+        level=2,
+        exercise_type="melodic_interval",
+        target_answer="Major Third",
+        submitted_answer="Major Third",
+        is_correct=True,
+        response_time_sec=1.0,
+        replay_count=0,
+    )
+
+    analytics = db.get_ear_training_analytics()
+
+    assert analytics["answer_breakdown"]["melodic_interval"]["Major Third"] == {
+        "attempts": 2,
+        "correct": 2,
+        "accuracy_percentage": 100.0,
+    }
+    assert analytics["answer_breakdown"]["melodic_interval"]["Perfect Fourth"] == {
+        "attempts": 1,
+        "correct": 0,
+        "accuracy_percentage": 0.0,
+    }
+    assert analytics["recent_correct_streak"] == 1
