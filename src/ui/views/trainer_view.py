@@ -210,17 +210,25 @@ class TrainerView(ft.Container):
         if self.page is not None and self.app_state.current_view == ActiveViewMode.TRAINER:
             live = self.app_state.live_pitch
             self.txt_live_note.value = live.note_name
-            if self.app_state.trainer_mode in (
+            mode = self.app_state.trainer_mode
+            if mode in (
                 TrainerSubMode.SINGLE_NOTE,
                 TrainerSubMode.SCALE_RECOGNITION,
             ):
                 is_acceptable = is_trainer_note_acceptable(
                     live, self.app_state.target_midi_number
                 )
+            elif mode == TrainerSubMode.STRUMMED_CHORD:
+                active_pcs = self.audio_engine.get_active_strum_pcs()
+                target_pcs = self.app_state.target_chord_pcs
+                is_acceptable = bool(
+                    target_pcs and target_pcs.issubset(active_pcs)
+                )
             else:
-                is_acceptable = (
-                    not live.is_silent
-                    and abs(live.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
+                accumulated_pcs = self.audio_engine.get_accumulated_arpeggio_pcs()
+                target_pcs = self.app_state.target_chord_pcs
+                is_acceptable = bool(
+                    target_pcs and target_pcs.issubset(accumulated_pcs)
                 )
             self.txt_live_note.color = (
                 ft.Colors.GREEN_400 if is_acceptable else ft.Colors.RED_400
