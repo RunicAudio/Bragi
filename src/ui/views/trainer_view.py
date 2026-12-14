@@ -325,6 +325,7 @@ class TrainerView(ft.Container):
             target_name = self.app_state.target_chord_name
         self.app_state.record_attempt(is_correct=False, target_name=target_name)
         self.audio_engine.clear_arpeggio_buffer()
+        self.last_advance_time = 0.0
         self._advance_target()
 
     def _generate_single_note_target(self) -> None:
