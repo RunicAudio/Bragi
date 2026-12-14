@@ -1034,6 +1034,25 @@ class DatabaseManager:
                 (player_id,),
             ).fetchall()
 
+            recent_note_rows = conn.execute(
+                """
+                SELECT is_correct
+                FROM practice_attempts
+                WHERE player_id = ?
+                  AND view_mode = 'TRAINER'
+                  AND trainer_submode = 'SINGLE_NOTE'
+                ORDER BY timestamp DESC, id DESC
+                LIMIT 25
+                """,
+                (player_id,),
+            ).fetchall()
+
+            recent_trainer_note_streak = 0
+            for row in recent_note_rows:
+                if not row["is_correct"]:
+                    break
+                recent_trainer_note_streak += 1
+
             total = summary["total"] or 0
             correct = summary["correct"] or 0
             accuracy = correct / total * 100.0 if total else 0.0
@@ -1096,6 +1115,7 @@ class DatabaseManager:
                 },
                 "view_breakdown": build_breakdown(views),
                 "trainer_mode_breakdown": trainer_breakdown,
+                "recent_trainer_note_streak": recent_trainer_note_streak,
                 "daily_activity": [
                     {
                         "date": row["practice_date"],
