@@ -112,6 +112,8 @@ def test_scale_recognition_records_one_attempt_after_full_sequence(monkeypatch):
     )
 
     for index, midi_number in enumerate(view._scale_sequence_midi):
+        if index:
+            clock[0] += 0.51
         view.app_state.live_pitch = LivePitch(
             note_name=f"note-{midi_number}",
             midi_number=midi_number,
@@ -119,7 +121,6 @@ def test_scale_recognition_records_one_attempt_after_full_sequence(monkeypatch):
             is_silent=False,
         )
         view.app_state.target_midi_number = midi_number
-        clock[0] += 0.01
         view._evaluate_auto_advance()
 
         clock[0] += 0.81
