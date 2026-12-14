@@ -361,3 +361,43 @@ class TestScaleSequencerState:
 
         assert result == ["C", "D", "E"]
         assert result is sequencer.sequence
+
+# ============================================================
+# MIDI SCALE SEQUENCES
+# ============================================================
+
+class TestScaleMidiSequence:
+
+    def test_c_major_sequence_spans_one_octave(self):
+        scale = ScaleDefinition("C", ScaleType.MAJOR)
+
+        assert scale.get_midi_sequence(48) == [
+            48, 50, 52, 53, 55, 57, 59, 60
+        ]
+
+    def test_a_natural_minor_sequence_spans_one_octave(self):
+        scale = ScaleDefinition("A", ScaleType.NATURAL_MINOR)
+
+        assert scale.get_midi_sequence(57) == [
+            57, 59, 60, 62, 64, 65, 67, 69
+        ]
+
+    def test_pentatonic_sequence_contains_six_notes_including_octave(self):
+        scale = ScaleDefinition("E", ScaleType.MINOR_PENTATONIC)
+
+        assert scale.get_midi_sequence(52) == [
+            52, 55, 57, 59, 62, 64
+        ]
+
+    @pytest.mark.parametrize("root_midi", [-1, 116, 48.0, True, "48"])
+    def test_midi_sequence_rejects_invalid_root_midi(self, root_midi):
+        scale = ScaleDefinition("C", ScaleType.MAJOR)
+
+        with pytest.raises(ValueError):
+            scale.get_midi_sequence(root_midi)
+
+    def test_midi_sequence_rejects_root_pitch_class_mismatch(self):
+        scale = ScaleDefinition("C", ScaleType.MAJOR)
+
+        with pytest.raises(ValueError, match="does not match"):
+            scale.get_midi_sequence(49)
