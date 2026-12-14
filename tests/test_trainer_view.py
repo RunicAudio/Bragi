@@ -1,12 +1,15 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import flet as ft
+
 from core.app_state import LivePitch, TrainerSubMode
 from ui.views.trainer_view import TrainerView
 
 
 def make_view(mode=TrainerSubMode.SINGLE_NOTE):
-    view = object.__new__(TrainerView)
+    view = TrainerView.__new__(TrainerView)
+    ft.Container.__init__(view)
     view.app_state = SimpleNamespace(
         trainer_mode=mode,
         live_pitch=LivePitch(
