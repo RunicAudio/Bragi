@@ -802,7 +802,9 @@ def test_repeated_attempts_do_not_duplicate_badge_unlocks(app_state):
     state.set_view(ActiveViewMode.TRAINER)
     state.set_trainer_mode(TrainerSubMode.SINGLE_NOTE)
 
+    state.target_start_time = 98.0
     state.record_attempt(True, "F#")
+    state.target_start_time = 98.0
     state.record_attempt(True, "A")
 
     assert fake_db.badges == {"tr_b1"}
