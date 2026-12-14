@@ -7,8 +7,6 @@ on:
   push:
     branches:
       - main
-      - "fix/**"
-      - "feature/**"
 
 permissions:
   contents: read
