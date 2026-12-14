@@ -57,6 +57,7 @@ class AppState:
         self.target_string_num: int = 1
         self.target_chord_name: str = "C Major"
         self.target_chord_pcs: Set[int] = {0, 4, 7}  # C, E, G
+        self.target_scale_name: str = "C Major"
 
         self.live_pitch: LivePitch = LivePitch()
 
