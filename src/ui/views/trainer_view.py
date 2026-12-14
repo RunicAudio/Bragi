@@ -338,11 +338,7 @@ class TrainerView(ft.Container):
         self._scale_root_name = CHROMATIC_SHARPS[root_midi % 12]
         self._scale_type = random.choice(list(ScaleType))
         definition = ScaleDefinition(self._scale_root_name, self._scale_type)
-        self._scale_sequence_midi = [
-            root_midi + ((pitch_class - definition.root_pitch_class) % 12)
-            for pitch_class in definition.ordered_pitch_classes
-        ]
-        self._scale_sequence_midi.append(root_midi + 12)
+        self._scale_sequence_midi = definition.get_midi_sequence(root_midi)
         self._scale_step_index = 0
         self.app_state.target_scale_name = (
             f"{self._scale_root_name} {self._scale_type.value}"
