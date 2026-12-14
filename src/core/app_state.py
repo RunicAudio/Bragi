@@ -367,6 +367,18 @@ class AppState:
         def answer_correct(exercise: str, answer: str) -> int:
             return answers.get(exercise, {}).get(answer, {}).get("correct", 0)
 
+        def interval_answer_correct(interval_name: str) -> bool:
+            return any(
+                values.get("correct", 0) > 0
+                and answer.rsplit(" - ", 1)[-1].strip() == interval_name
+                for exercise in (
+                    "melodic_interval",
+                    "harmonic_interval",
+                    "interval_identification",
+                )
+                for answer, values in answers.get(exercise, {}).items()
+            )
+
         interval_names = (
             "Minor Second",
             "Major Second",
@@ -448,10 +460,7 @@ class AppState:
 
             # Ear Training
             "et_b1": ear.get("total_attempts", 0) >= 1,
-            "et_b2": (
-                answer_correct("melodic_interval", "Major Third") > 0
-                or answer_correct("harmonic_interval", "Major Third") > 0
-            ),
+            "et_b2": interval_answer_correct("Major Third"),
             "et_b3": chord_quality_targets_met,
             "et_i1": interval_correct >= 15,
             "et_i2": seventh_chord_targets_met,
