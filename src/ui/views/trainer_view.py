@@ -235,10 +235,16 @@ class TrainerView(ft.Container):
 
     def _evaluate_auto_advance(self) -> None:
         now = time.monotonic()
-        if (now - self.last_advance_time) < 0.5:
+        mode = self.app_state.trainer_mode
+        if (
+            mode not in (
+                TrainerSubMode.SINGLE_NOTE,
+                TrainerSubMode.SCALE_RECOGNITION,
+            )
+            and (now - self.last_advance_time) < 0.5
+        ):
             return
 
-        mode = self.app_state.trainer_mode
         matched = False
 
         if mode in (
