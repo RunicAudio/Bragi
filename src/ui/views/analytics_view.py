@@ -105,10 +105,16 @@ class AnalyticsView(ft.Container):
         for key, values in breakdown.items():
             label = (names or {}).get(key, key.replace("_", " ").title())
             speed = values.get("avg_response_speed_sec", 0.0)
+            attempts = values.get("attempts", 0)
+            correct = values.get("correct", 0)
+            accuracy = values.get(
+                "accuracy_percentage",
+                correct / attempts * 100.0 if attempts else 0.0,
+            )
             details = (
-                f"{values.get('attempts', 0)} attempts  ·  "
-                f"{values.get('correct', 0)} correct  ·  "
-                f"{values.get('accuracy_percentage', 0.0):.1f}% accuracy"
+                f"{attempts} attempts  ·  "
+                f"{correct} correct  ·  "
+                f"{accuracy:.1f}% accuracy"
             )
             if show_speed:
                 details += f"  ·  {speed:.2f}s avg"
