@@ -44,8 +44,9 @@ class AnalyticsView(ft.Container):
         self.expand = True
         self.padding = 24
         self.app_state = AppState.get_instance()
-        self.content = self._build_content()
         self.app_state.subscribe_gamification(self._on_gamification_changed)
+        self.app_state.unlock_badge("an_b1")
+        self.content = self._build_content()
 
     @staticmethod
     def _metric_card(label: str, value: str, color) -> ft.Control:
@@ -130,10 +131,15 @@ class AnalyticsView(ft.Container):
 
     def _build_badges(self) -> ft.Control:
         unlocked_ids = self.app_state.unlocked_badge_ids
+        available_badges = [badge for badge in SYSTEM_BADGES if badge.available]
+        planned_count = len(SYSTEM_BADGES) - len(available_badges)
+        unlocked_available = sum(
+            1 for badge in available_badges if badge.id in unlocked_ids
+        )
         badge_controls = []
 
         for badge in SYSTEM_BADGES:
-            is_unlocked = badge.id in unlocked_ids
+            is_unlocked = badge.available and badge.id in unlocked_ids
             icon_color = (
                 ft.Colors.AMBER_400
                 if badge.tier == MasteryTier.HERO and is_unlocked
@@ -156,7 +162,7 @@ class AnalyticsView(ft.Container):
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             ft.Text(
-                                badge.tier.value,
+                                badge.tier.value if badge.available else "Planned",
                                 size=10,
                                 color=ft.Colors.GREY_500,
                             ),
@@ -172,7 +178,8 @@ class AnalyticsView(ft.Container):
             )
 
         return self._section(
-            f"Badges ({len(unlocked_ids)}/{len(SYSTEM_BADGES)} unlocked)",
+            f"Badges ({unlocked_available}/{len(available_badges)} available unlocked"
+            + (f" · {planned_count} planned" if planned_count else "") + ")",
             [
                 ft.Row(
                     controls=badge_controls,
