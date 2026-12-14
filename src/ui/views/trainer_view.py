@@ -313,6 +313,22 @@ class TrainerView(ft.Container):
         self.audio_engine.clear_arpeggio_buffer()
         self._advance_target()
 
+    def _generate_single_note_target(self) -> None:
+        """Choose a valid note target from the active instrument configuration."""
+        configuration = self.app_state.instrument_configuration
+        selected_string = random.choice(configuration.strings)
+        fret = (
+            0
+            if selected_string.is_short
+            else random.randint(0, configuration.fret_count)
+        )
+        target_midi = selected_string.midi_number + fret
+        self.app_state.target_midi_number = target_midi
+        self.app_state.target_note_name = MusicTheory.midi_number_to_note_name(
+            target_midi
+        )
+        self.app_state.target_string_num = selected_string.string_number
+
     def _generate_scale_target(self) -> None:
         """Create a one-octave ascending scale exercise in a playable register."""
         root_midi = random.randint(48, 59)
@@ -337,24 +353,7 @@ class TrainerView(ft.Container):
         self._reset_recognition_timer()
         mode = self.app_state.trainer_mode
         if mode == TrainerSubMode.SINGLE_NOTE:
-            configuration = self.app_state.instrument_configuration
-            selected_string = random.choice(configuration.strings)
-
-            # Short drone strings, such as the fifth banjo string,
-            # can only be selected as open-string targets.
-            fret = (
-                0
-                if selected_string.is_short
-                else random.randint(0, configuration.fret_count)
-            )
-
-            target_midi = selected_string.midi_number + fret
-
-            self.app_state.target_midi_number = target_midi
-            self.app_state.target_note_name = (
-                MusicTheory.midi_number_to_note_name(target_midi)
-            )
-            self.app_state.target_string_num = selected_string.string_number
+            self._generate_single_note_target()
         elif mode == TrainerSubMode.SCALE_RECOGNITION:
             self._generate_scale_target()
         else:
@@ -397,6 +396,8 @@ class TrainerView(ft.Container):
             self._reset_recognition_timer()
             if mode == TrainerSubMode.SCALE_RECOGNITION:
                 self._generate_scale_target()
+            elif mode == TrainerSubMode.SINGLE_NOTE:
+                self._generate_single_note_target()
         if configuration is not self._instrument_configuration:
             self._instrument_configuration = configuration
             self._reset_recognition_timer()
