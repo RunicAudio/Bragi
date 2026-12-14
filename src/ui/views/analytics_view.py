@@ -199,6 +199,14 @@ class AnalyticsView(ft.Container):
 
         trainer_breakdown = summary.get("trainer_mode_breakdown", {})
         view_breakdown = summary.get("view_breakdown", {})
+        target_breakdown = summary.get("target_breakdown", {})
+        target_breakdown = dict(
+            sorted(
+                target_breakdown.items(),
+                key=lambda item: item[1].get("attempts", 0),
+                reverse=True,
+            )[:12]
+        )
         ear_exercises = ear.get("exercise_breakdown", {})
         ear_levels = ear.get("level_breakdown", {})
 
@@ -288,6 +296,10 @@ class AnalyticsView(ft.Container):
                 self._section(
                     "Trainer Performance",
                     self._breakdown_rows(trainer_breakdown, self.TRAINER_MODE_NAMES),
+                ),
+                self._section(
+                    "Most Practiced Targets",
+                    self._breakdown_rows(target_breakdown, show_speed=False),
                 ),
                 self._section(
                     "Ear Training Overview",
