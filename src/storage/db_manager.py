@@ -951,6 +951,7 @@ class DatabaseManager:
         self,
         player_id: Optional[int] = None,
     ) -> Dict[str, Any]:
+        """Return player-scoped practice totals and actionable performance breakdowns."""
         player_id = self._resolve_player_id(player_id)
 
         with self._get_connection() as conn:
@@ -958,7 +959,7 @@ class DatabaseManager:
                 """
                 SELECT
                     COUNT(*) AS total,
-                    SUM(is_correct) AS correct,
+                    COALESCE(SUM(is_correct), 0) AS correct,
                     AVG(response_time_sec) AS avg_speed
                 FROM practice_attempts
                 WHERE player_id = ?
@@ -970,37 +971,139 @@ class DatabaseManager:
                 """
                 SELECT
                     target_name,
-                    COUNT(*) AS cnt,
-                    SUM(is_correct) AS correct
+                    COUNT(*) AS attempts,
+                    COALESCE(SUM(is_correct), 0) AS correct
                 FROM practice_attempts
                 WHERE player_id = ?
                 GROUP BY target_name
+                ORDER BY attempts DESC, target_name
+                """,
+                (player_id,),
+            ).fetchall()
+
+            views = conn.execute(
+                """
+                SELECT
+                    view_mode,
+                    COUNT(*) AS attempts,
+                    COALESCE(SUM(is_correct), 0) AS correct,
+                    AVG(response_time_sec) AS avg_speed
+                FROM practice_attempts
+                WHERE player_id = ?
+                GROUP BY view_mode
+                ORDER BY attempts DESC
+                """,
+                (player_id,),
+            ).fetchall()
+
+            trainer_modes = conn.execute(
+                """
+                SELECT
+                    trainer_submode,
+                    COUNT(*) AS attempts,
+                    COALESCE(SUM(is_correct), 0) AS correct,
+                    AVG(response_time_sec) AS avg_speed,
+                    COALESCE(SUM(CASE
+                        WHEN is_correct = 1 AND response_time_sec < 3.0
+                        THEN 1 ELSE 0 END), 0) AS correct_under_3s,
+                    COALESCE(SUM(CASE
+                        WHEN is_correct = 1 AND response_time_sec < 2.0
+                        THEN 1 ELSE 0 END), 0) AS correct_under_2s,
+                    MIN(CASE WHEN is_correct = 1
+                        THEN response_time_sec END) AS fastest_correct
+                FROM practice_attempts
+                WHERE player_id = ? AND view_mode = 'TRAINER'
+                GROUP BY trainer_submode
+                ORDER BY attempts DESC
+                """,
+                (player_id,),
+            ).fetchall()
+
+            daily_rows = conn.execute(
+                """
+                SELECT
+                    date(timestamp, 'unixepoch') AS practice_date,
+                    COUNT(*) AS attempts,
+                    COALESCE(SUM(is_correct), 0) AS correct
+                FROM practice_attempts
+                WHERE player_id = ?
+                  AND timestamp >= strftime('%s', 'now', '-13 days')
+                GROUP BY date(timestamp, 'unixepoch')
+                ORDER BY practice_date
                 """,
                 (player_id,),
             ).fetchall()
 
             total = summary["total"] or 0
             correct = summary["correct"] or 0
-            avg_speed = summary["avg_speed"] or 0.0
+            accuracy = correct / total * 100.0 if total else 0.0
 
-            accuracy = (
-                correct / total * 100.0
-                if total > 0
-                else 0.0
-            )
+            def build_breakdown(rows: list) -> Dict[str, Any]:
+                result = {}
+                for row in rows:
+                    attempts = row["attempts"]
+                    row_correct = row["correct"] or 0
+                    result[str(row[0])] = {
+                        "attempts": attempts,
+                        "correct": row_correct,
+                        "accuracy_percentage": round(
+                            row_correct / attempts * 100.0, 1
+                        ) if attempts else 0.0,
+                        "avg_response_speed_sec": round(
+                            row["avg_speed"] or 0.0, 2
+                        ),
+                    }
+                return result
+
+            trainer_breakdown = {}
+            for row in trainer_modes:
+                attempts = row["attempts"]
+                row_correct = row["correct"] or 0
+                trainer_breakdown[str(row["trainer_submode"])] = {
+                    "attempts": attempts,
+                    "correct": row_correct,
+                    "accuracy_percentage": round(
+                        row_correct / attempts * 100.0, 1
+                    ) if attempts else 0.0,
+                    "avg_response_speed_sec": round(
+                        row["avg_speed"] or 0.0, 2
+                    ),
+                    "correct_under_3s": row["correct_under_3s"],
+                    "correct_under_2s": row["correct_under_2s"],
+                    "fastest_correct_sec": (
+                        round(row["fastest_correct"], 2)
+                        if row["fastest_correct"] is not None else None
+                    ),
+                }
 
             return {
                 "total_attempts": total,
                 "correct_attempts": correct,
                 "accuracy_percentage": round(accuracy, 1),
-                "avg_response_speed_sec": round(avg_speed, 2),
+                "avg_response_speed_sec": round(
+                    summary["avg_speed"] or 0.0, 2
+                ),
                 "target_breakdown": {
                     row["target_name"]: {
-                        "attempts": row["cnt"],
-                        "correct": row["correct"],
+                        "attempts": row["attempts"],
+                        "correct": row["correct"] or 0,
+                        "accuracy_percentage": round(
+                            (row["correct"] or 0) / row["attempts"] * 100.0,
+                            1,
+                        ) if row["attempts"] else 0.0,
                     }
                     for row in targets
                 },
+                "view_breakdown": build_breakdown(views),
+                "trainer_mode_breakdown": trainer_breakdown,
+                "daily_activity": [
+                    {
+                        "date": row["practice_date"],
+                        "attempts": row["attempts"],
+                        "correct": row["correct"],
+                    }
+                    for row in daily_rows
+                ],
             }
 
     # ============================================================
