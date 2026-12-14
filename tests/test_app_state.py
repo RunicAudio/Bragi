@@ -215,7 +215,45 @@ class FakeDatabase:
 
         total = len(attempts)
         correct = sum(a["is_correct"] for a in attempts)
+        trainer_attempts = [
+            attempt for attempt in attempts
+            if attempt.get("view_mode") == "TRAINER"
+        ]
+        trainer_modes = {}
+        for attempt in trainer_attempts:
+            mode = attempt.get("trainer_submode", "SINGLE_NOTE")
+            values = trainer_modes.setdefault(
+                mode,
+                {
+                    "attempts": 0,
+                    "correct": 0,
+                    "correct_under_3s": 0,
+                    "correct_under_2s": 0,
+                    "fastest_correct_sec": None,
+                    "avg_response_speed_sec": 0.0,
+                    "accuracy_percentage": 0.0,
+                },
+            )
+            values["attempts"] += 1
+            response_time = attempt.get("response_time_sec", 0.0)
+            if attempt["is_correct"]:
+                values["correct"] += 1
+                if response_time < 3.0:
+                    values["correct_under_3s"] += 1
+                if response_time < 2.0:
+                    values["correct_under_2s"] += 1
+                fastest = values["fastest_correct_sec"]
+                values["fastest_correct_sec"] = (
+                    response_time if fastest is None
+                    else min(fastest, response_time)
+                )
+        for values in trainer_modes.values():
+            values["accuracy_percentage"] = (
+                values["correct"] / values["attempts"] * 100.0
+                if values["attempts"] else 0.0
+            )
 
+        trainer_correct = sum(a["is_correct"] for a in trainer_attempts)
         return {
             "total_attempts": total,
             "correct_attempts": correct,
@@ -224,6 +262,17 @@ class FakeDatabase:
             ),
             "avg_response_speed_sec": 0.0,
             "target_breakdown": {},
+            "trainer_mode_breakdown": trainer_modes,
+            "view_breakdown": {
+                "TRAINER": {
+                    "attempts": len(trainer_attempts),
+                    "correct": trainer_correct,
+                    "accuracy_percentage": (
+                        trainer_correct / len(trainer_attempts) * 100.0
+                        if trainer_attempts else 0.0
+                    ),
+                }
+            } if trainer_attempts else {},
         }
 
 @pytest.fixture
@@ -717,11 +766,26 @@ def test_slow_correct_attempt_resets_only_relevant_hero_boss_progress(
 # BADGE UNLOCKING
 # ============================================================
 
-def test_first_attempt_unlocks_trainer_beginner_badge(app_state):
+def test_incorrect_attempt_does_not_unlock_first_note_badge(app_state):
     state, fake_db = app_state
+    state.set_view(ActiveViewMode.TRAINER)
 
     state.record_attempt(
         is_correct=False,
+        target_name="F#",
+    )
+
+    assert "tr_b1" not in state.unlocked_badge_ids
+    assert "tr_b1" not in fake_db.badges
+
+
+def test_first_correct_single_note_unlocks_trainer_beginner_badge(app_state):
+    state, fake_db = app_state
+    state.set_view(ActiveViewMode.TRAINER)
+    state.set_trainer_mode(TrainerSubMode.SINGLE_NOTE)
+
+    state.record_attempt(
+        is_correct=True,
         target_name="F#",
     )
 
@@ -731,10 +795,12 @@ def test_first_attempt_unlocks_trainer_beginner_badge(app_state):
 
 def test_repeated_attempts_do_not_duplicate_badge_unlocks(app_state):
     state, fake_db = app_state
+    state.set_view(ActiveViewMode.TRAINER)
+    state.set_trainer_mode(TrainerSubMode.SINGLE_NOTE)
 
-    state.record_attempt(False, "F#")
-    state.record_attempt(False, "A")
-    state.record_attempt(False, "C")
+    state.record_attempt(True, "F#")
+    state.record_attempt(True, "A")
+    state.record_attempt(True, "C")
 
     assert fake_db.badges == {"tr_b1"}
 
