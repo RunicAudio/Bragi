@@ -18,10 +18,7 @@ from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 from domain.scale_definitions import ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.hint_modal import HintModal
-from domain.pitch_tolerance import (
-    TRAINER_PITCH_TOLERANCE_CENTS,
-    is_trainer_note_acceptable,
-)
+from domain.pitch_tolerance import is_trainer_note_acceptable
 
 
 class TrainerView(ft.Container):
