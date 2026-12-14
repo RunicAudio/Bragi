@@ -14,17 +14,11 @@ permissions:
 jobs:
   test:
     name: Python test suite
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
-      - name: Install PortAudio runtime
-        run: |
-          sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends libportaudio2 pulseaudio
-          pulseaudio --start --exit-idle-time=-1
 
       - name: Set up Python
         uses: actions/setup-python@v5
