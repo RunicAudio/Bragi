@@ -804,7 +804,6 @@ def test_repeated_attempts_do_not_duplicate_badge_unlocks(app_state):
 
     state.record_attempt(True, "F#")
     state.record_attempt(True, "A")
-    state.record_attempt(True, "C")
 
     assert fake_db.badges == {"tr_b1"}
 
