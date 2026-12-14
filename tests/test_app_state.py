@@ -357,6 +357,7 @@ def test_duplicate_view_listener_is_not_registered(app_state):
         TrainerSubMode.SINGLE_NOTE,
         TrainerSubMode.STRUMMED_CHORD,
         TrainerSubMode.ARPEGGIO_CHORD,
+        TrainerSubMode.SCALE_RECOGNITION,
     ],
 )
 def test_set_trainer_mode_changes_mode(app_state, mode):
