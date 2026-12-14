@@ -27,6 +27,7 @@ class TrainerSubMode(str, Enum):
     SINGLE_NOTE = "SINGLE_NOTE"
     STRUMMED_CHORD = "STRUMMED_CHORD"
     ARPEGGIO_CHORD = "ARPEGGIO_CHORD"
+    SCALE_RECOGNITION = "SCALE_RECOGNITION"
 
 
 class LivePitch(BaseModel):
