@@ -419,6 +419,7 @@ class TrainerView(ft.Container):
         if mode != self._active_mode:
             self._active_mode = mode
             self._reset_recognition_timer()
+            self.last_advance_time = 0.0
             if mode == TrainerSubMode.SCALE_RECOGNITION:
                 self._generate_scale_target()
             elif mode == TrainerSubMode.SINGLE_NOTE:
@@ -426,6 +427,7 @@ class TrainerView(ft.Container):
         if configuration is not self._instrument_configuration:
             self._instrument_configuration = configuration
             self._reset_recognition_timer()
+            self.last_advance_time = 0.0
             if mode == TrainerSubMode.SINGLE_NOTE:
                 self._generate_single_note_target()
             elif mode == TrainerSubMode.SCALE_RECOGNITION:
@@ -436,12 +438,14 @@ class TrainerView(ft.Container):
         )
         if not trainer_is_active:
             self._reset_recognition_timer()
+            self.last_advance_time = 0.0
             self.app_state.reset_target_timer()
             self._trainer_was_active = False
             return
 
         if not self._trainer_was_active:
             self._reset_recognition_timer()
+            self.last_advance_time = 0.0
             self.app_state.reset_target_timer()
             self._trainer_was_active = True
 
