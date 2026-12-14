@@ -22,7 +22,8 @@ jobs:
 
       - name: Install PortAudio runtime
         run: |
-          sudo apt-get install -y libportaudio2 pulseaudio
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends libportaudio2 pulseaudio
           pulseaudio --start --exit-idle-time=-1
 
       - name: Set up Python
