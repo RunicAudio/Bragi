@@ -426,6 +426,10 @@ class TrainerView(ft.Container):
         if configuration is not self._instrument_configuration:
             self._instrument_configuration = configuration
             self._reset_recognition_timer()
+            if mode == TrainerSubMode.SINGLE_NOTE:
+                self._generate_single_note_target()
+            elif mode == TrainerSubMode.SCALE_RECOGNITION:
+                self._generate_scale_target()
 
         trainer_is_active = (
             self.app_state.current_view == ActiveViewMode.TRAINER
