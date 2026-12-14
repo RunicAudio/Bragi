@@ -15,7 +15,7 @@ from domain.chord_definitions import (
     select_random_chord,
 )
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
-from domain.scale_definitions import SCALE_FORMULAS, ScaleDefinition, ScaleType
+from domain.scale_definitions import ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.hint_modal import HintModal
 from domain.pitch_tolerance import (
