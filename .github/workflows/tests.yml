@@ -22,7 +22,6 @@ jobs:
 
       - name: Install PortAudio runtime
         run: |
-          sudo apt-get update
           sudo apt-get install -y libportaudio2 pulseaudio
           pulseaudio --start --exit-idle-time=-1
 
