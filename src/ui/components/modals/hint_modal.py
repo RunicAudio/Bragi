@@ -8,6 +8,7 @@ import flet as ft
 
 from core.app_state import AppState, TrainerSubMode
 from domain.chord_theory import explain_chord, CHORD_FORMULAS
+from domain.scale_definitions import SCALE_FORMULAS, ScaleType
 
 
 class HintModal(ft.AlertDialog):
@@ -18,6 +19,9 @@ class HintModal(ft.AlertDialog):
         self.is_single_note = (
             self.app_state.trainer_mode == TrainerSubMode.SINGLE_NOTE
         )
+        self.is_scale_recognition = (
+            self.app_state.trainer_mode == TrainerSubMode.SCALE_RECOGNITION
+        )
 
         self._hint_index = 0
         self._chord_explanation = None
@@ -25,6 +29,15 @@ class HintModal(ft.AlertDialog):
         if self.is_single_note:
             title_text = f"Hint: {self.app_state.target_note_name}"
             content = self._build_single_note_content()
+            actions = [
+                ft.Button(
+                    content=ft.Text("Got It"),
+                    on_click=self._close,
+                )
+            ]
+        elif self.is_scale_recognition:
+            title_text = f"Hint: {self.app_state.target_scale_name}"
+            content = self._build_scale_content()
             actions = [
                 ft.Button(
                     content=ft.Text("Got It"),
@@ -97,6 +110,47 @@ class HintModal(ft.AlertDialog):
                     explanation,
                     size=13,
                     color=ft.Colors.with_opacity(0.9, ft.Colors.WHITE),
+                ),
+            ],
+            tight=True,
+            spacing=10,
+        )
+
+    def _build_scale_content(self) -> ft.Control:
+        scale_name = self.app_state.target_scale_name
+        scale_type = next(
+            (
+                candidate
+                for candidate in ScaleType
+                if scale_name.endswith(candidate.value)
+            ),
+            ScaleType.MAJOR,
+        )
+        intervals = SCALE_FORMULAS[scale_type]
+        formula = " – ".join(str(interval) for interval in intervals)
+
+        return ft.Column(
+            controls=[
+                ft.Text(
+                    "Scale Recognition",
+                    size=16,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.CYAN_300,
+                ),
+                ft.Text(
+                    f"Play the {scale_name} scale in ascending order, "
+                    "one note at a time.",
+                    size=13,
+                ),
+                ft.Text(
+                    f"Semitone formula from the root: {formula}, 12.",
+                    size=13,
+                ),
+                ft.Text(
+                    f"Current target: {self.app_state.target_note_name}. "
+                    f"Hold it for {self.app_state.hold_duration_sec:.1f} seconds "
+                    "before moving to the next scale degree.",
+                    size=13,
                 ),
             ],
             tight=True,
