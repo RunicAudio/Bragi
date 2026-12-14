@@ -1394,6 +1394,37 @@ class DatabaseManager:
                 (player_id,),
             ).fetchall()
 
+            answer_rows = conn.execute(
+                """
+                SELECT
+                    exercise_type,
+                    target_answer,
+                    COUNT(*) AS attempts,
+                    COALESCE(SUM(is_correct), 0) AS correct
+                FROM ear_training_attempts
+                WHERE player_id = ?
+                GROUP BY exercise_type, target_answer
+                """,
+                (player_id,),
+            ).fetchall()
+
+            recent_rows = conn.execute(
+                """
+                SELECT is_correct
+                FROM ear_training_attempts
+                WHERE player_id = ?
+                ORDER BY timestamp DESC, id DESC
+                LIMIT 20
+                """,
+                (player_id,),
+            ).fetchall()
+
+            recent_correct_streak = 0
+            for row in recent_rows:
+                if not row["is_correct"]:
+                    break
+                recent_correct_streak += 1
+
             total = summary["total"] or 0
             correct = summary["correct"] or 0
 
@@ -1416,6 +1447,21 @@ class DatabaseManager:
                     for row in rows
                 }
 
+            answer_breakdown: Dict[str, Dict[str, Any]] = {}
+            for row in answer_rows:
+                exercise = row["exercise_type"]
+                attempts = row["attempts"]
+                correct_count = row["correct"] or 0
+                answer_breakdown.setdefault(exercise, {})[
+                    row["target_answer"]
+                ] = {
+                    "attempts": attempts,
+                    "correct": correct_count,
+                    "accuracy_percentage": round(
+                        correct_count / attempts * 100.0, 1
+                    ) if attempts else 0.0,
+                }
+
             return {
                 "total_attempts": total,
                 "correct_attempts": correct,
@@ -1428,6 +1474,8 @@ class DatabaseManager:
                 ),
                 "exercise_breakdown": build_breakdown(exercise_rows),
                 "level_breakdown": build_breakdown(level_rows),
+                "answer_breakdown": answer_breakdown,
+                "recent_correct_streak": recent_correct_streak,
             }
 
     # ============================================================
