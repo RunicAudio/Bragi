@@ -48,6 +48,7 @@ class FakeDatabase:
             1: [],
             2: [],
         }
+        self.ear_analytics = {}
 
         self.instrument_configurations = {
             1: get_standard_configuration(InstrumentType.GUITAR),
@@ -208,6 +209,9 @@ class FakeDatabase:
     def log_attempt(self, **kwargs):
         player_id = kwargs.pop("player_id", self.active_player_id)
         self.attempts_by_player[player_id].append(kwargs.copy())
+
+    def get_ear_training_analytics(self, player_id=None):
+        return self.ear_analytics.copy()
 
     def get_analytics_summary(self, player_id=None):
         player_id = player_id or self.active_player_id
@@ -1359,3 +1363,27 @@ def test_delete_last_remaining_player_is_rejected(app_state):
 
     assert state.active_player_id == 1
     assert 1 in fake_db.profiles
+
+def test_ear_training_badges_use_detailed_attempt_analytics(app_state):
+    state, fake_db = app_state
+    fake_db.ear_analytics = {
+        "total_attempts": 1,
+        "exercise_breakdown": {
+            "melodic_interval": {"attempts": 1, "correct": 1},
+        },
+        "answer_breakdown": {
+            "melodic_interval": {
+                "Major Third": {
+                    "attempts": 1,
+                    "correct": 1,
+                    "accuracy_percentage": 100.0,
+                },
+            },
+        },
+        "recent_correct_streak": 1,
+    }
+
+    state._evaluate_badges()
+
+    assert "et_b1" in state.unlocked_badge_ids
+    assert "et_b2" in state.unlocked_badge_ids
