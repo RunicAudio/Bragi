@@ -16,8 +16,8 @@ class TimingModal(ft.AlertDialog):
 
         self.slider_speed = ft.Slider(
             min=0.2,
-            max=2.0,
-            divisions=18,
+            max=3.0,
+            divisions=28,
             value=self.app_state.hold_duration_sec,
             label="{value}s Hold",
             on_change=self._on_slider_changed,
