@@ -20,6 +20,7 @@ class FilterModal(ft.AlertDialog):
                     ft.Radio(value=TrainerSubMode.SINGLE_NOTE.value, label="Single Note Auto-Advance"),
                     ft.Radio(value=TrainerSubMode.STRUMMED_CHORD.value, label="Strummed Chord Auto-Advance"),
                     ft.Radio(value=TrainerSubMode.ARPEGGIO_CHORD.value, label="Arpeggio Chord Auto-Advance"),
+                    ft.Radio(value=TrainerSubMode.SCALE_RECOGNITION.value, label="Scale Recognition Auto-Advance"),
                 ]
             ),
             value=self.app_state.trainer_mode.value,
