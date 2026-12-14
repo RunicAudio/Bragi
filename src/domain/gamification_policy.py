@@ -67,7 +67,7 @@ SYSTEM_BADGES: List[BadgeDefinition] = [
     BadgeDefinition("tr_a1", "Fretboard Master", "Achieve 95% accuracy over 50 attempts", "TRAINER", MasteryTier.ADVANCED, "STAR"),
     BadgeDefinition("tr_a2", "Lightning Reflexes", "Match a note under 1.0 second", "TRAINER", MasteryTier.ADVANCED, "FLASH_ON"),
     BadgeDefinition("tr_a3", "CAGED Expert", "Complete 30 CAGED chord voicings", "TRAINER", MasteryTier.ADVANCED, "GRID_ON", available=False),
-    BadgeDefinition("tr_a4", "Streak Legend", "Reach a 25-answer consecutive correct streak", "TRAINER", MasteryTier.ADVANCED, "LOCAL_FIRE_DEPARTMENT"),
+    BadgeDefinition("tr_a4", "Streak Legend", "Reach a 25-note consecutive correct streak", "TRAINER", MasteryTier.ADVANCED, "LOCAL_FIRE_DEPARTMENT"),
 
     # Tuner View Badges
     BadgeDefinition("tn_b1", "Pitch Conscious", "Open Tuner view for first time", "TUNER", MasteryTier.BEGINNER, "TUNE", available=False),
