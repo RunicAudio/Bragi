@@ -1389,3 +1389,24 @@ def test_ear_training_analytics_reports_answer_breakdown_and_streak(db):
         "accuracy_percentage": 0.0,
     }
     assert analytics["recent_correct_streak"] == 1
+
+def test_analytics_summary_tracks_consecutive_correct_single_notes(db):
+    for correct, mode in (
+        (True, "SINGLE_NOTE"),
+        (True, "SINGLE_NOTE"),
+        (False, "SINGLE_NOTE"),
+        (True, "SINGLE_NOTE"),
+        (True, "STRUMMED_CHORD"),
+    ):
+        db.log_attempt(
+            view_mode="TRAINER",
+            trainer_submode=mode,
+            target_name="C4",
+            response_time_sec=1.0,
+            is_correct=correct,
+            xp_earned=25 if correct else 0,
+        )
+
+    summary = db.get_analytics_summary()
+
+    assert summary["recent_trainer_note_streak"] == 1
