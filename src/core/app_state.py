@@ -381,7 +381,7 @@ class AppState:
             "Major Seventh",
             "Perfect Octave",
         )
-        identified_intervals = set()
+        interval_attempts: Dict[str, Dict[str, int]] = {}
         for exercise in (
             "melodic_interval",
             "harmonic_interval",
@@ -389,11 +389,20 @@ class AppState:
         ):
             for answer, values in answers.get(exercise, {}).items():
                 interval_name = answer.rsplit(" - ", 1)[-1].strip()
-                if (
-                    interval_name in interval_names
-                    and values.get("correct", 0) > 0
-                ):
-                    identified_intervals.add(interval_name)
+                if interval_name in interval_names:
+                    totals = interval_attempts.setdefault(
+                        interval_name,
+                        {"attempts": 0, "correct": 0},
+                    )
+                    totals["attempts"] += values.get("attempts", 0)
+                    totals["correct"] += values.get("correct", 0)
+
+        identified_intervals = {
+            name
+            for name, totals in interval_attempts.items()
+            if totals["attempts"] > 0
+            and totals["correct"] == totals["attempts"]
+        }
 
         interval_correct = sum(
             exercises.get(exercise, {}).get("correct", 0)
