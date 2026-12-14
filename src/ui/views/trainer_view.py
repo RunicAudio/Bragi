@@ -340,7 +340,27 @@ class TrainerView(ft.Container):
 
     def _generate_scale_target(self) -> None:
         """Create a one-octave ascending scale exercise in a playable register."""
-        root_midi = random.randint(48, 59)
+        configuration = self.app_state.instrument_configuration
+        minimum_midi = min(
+            string.midi_number for string in configuration.strings
+        )
+        maximum_midi = max(
+            string.midi_number
+            + (0 if string.is_short else configuration.fret_count)
+            for string in configuration.strings
+        )
+        root_min = max(48, minimum_midi)
+        root_max = min(71, maximum_midi - 12)
+        if root_max < root_min:
+            root_min = minimum_midi
+            root_max = maximum_midi - 12
+        if root_max < root_min:
+            raise ValueError(
+                "The selected instrument does not have enough range "
+                "for a one-octave scale exercise."
+            )
+
+        root_midi = random.randint(root_min, root_max)
         self._scale_root_name = CHROMATIC_SHARPS[root_midi % 12]
         self._scale_type = random.choice(list(ScaleType))
         definition = ScaleDefinition(self._scale_root_name, self._scale_type)
