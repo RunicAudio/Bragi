@@ -215,6 +215,22 @@ class AnalyticsView(ft.Container):
         )
         ear_exercises = ear.get("exercise_breakdown", {})
         ear_levels = ear.get("level_breakdown", {})
+        ear_answers = {}
+        for exercise, answer_values in ear.get("answer_breakdown", {}).items():
+            exercise_label = self.EXERCISE_NAMES.get(
+                exercise, exercise.replace("_", " ").title()
+            )
+            for answer, values in answer_values.items():
+                ear_answers[f"{exercise_label} · {answer}"] = values
+        ear_weak_areas = dict(
+            sorted(
+                ear_answers.items(),
+                key=lambda item: (
+                    item[1].get("accuracy_percentage", 0.0),
+                    -item[1].get("attempts", 0),
+                ),
+            )[:10]
+        )
 
         activity = summary.get("daily_activity", [])
         activity_controls = [
@@ -329,6 +345,13 @@ class AnalyticsView(ft.Container):
                             show_speed=False,
                         ),
                     ],
+                ),
+                self._section(
+                    "Ear Training Weak Areas",
+                    self._breakdown_rows(
+                        ear_weak_areas,
+                        show_speed=False,
+                    ),
                 ),
                 self._section("Recent Practice Activity", activity_controls),
                 boss_section,
