@@ -1293,3 +1293,56 @@ def test_reset_player_progress_resets_ear_training(db):
     }
 
     assert db.get_ear_training_attempts() == []
+
+def test_analytics_summary_includes_view_and_trainer_breakdowns(db):
+    db.log_attempt(
+        view_mode="TRAINER",
+        trainer_submode="SINGLE_NOTE",
+        target_name="C4",
+        response_time_sec=1.0,
+        is_correct=True,
+        xp_earned=25,
+    )
+    db.log_attempt(
+        view_mode="TRAINER",
+        trainer_submode="SINGLE_NOTE",
+        target_name="D4",
+        response_time_sec=2.5,
+        is_correct=False,
+        xp_earned=0,
+    )
+    db.log_attempt(
+        view_mode="TRAINER",
+        trainer_submode="STRUMMED_CHORD",
+        target_name="G Major",
+        response_time_sec=1.5,
+        is_correct=True,
+        xp_earned=25,
+    )
+    db.log_attempt(
+        view_mode="EAR_TRAINING",
+        trainer_submode="SINGLE_NOTE",
+        target_name="Ear: C4",
+        response_time_sec=2.0,
+        is_correct=False,
+        xp_earned=0,
+    )
+
+    summary = db.get_analytics_summary()
+
+    assert summary["total_attempts"] == 4
+    assert summary["correct_attempts"] == 2
+    assert summary["accuracy_percentage"] == 50.0
+    assert summary["view_breakdown"]["TRAINER"]["attempts"] == 3
+    assert summary["view_breakdown"]["EAR_TRAINING"]["attempts"] == 1
+
+    single_note = summary["trainer_mode_breakdown"]["SINGLE_NOTE"]
+    assert single_note["attempts"] == 2
+    assert single_note["correct"] == 1
+    assert single_note["accuracy_percentage"] == 50.0
+    assert single_note["correct_under_3s"] == 1
+    assert single_note["correct_under_2s"] == 1
+    assert single_note["fastest_correct_sec"] == 1.0
+
+    assert len(summary["daily_activity"]) == 1
+    assert summary["daily_activity"][0]["attempts"] == 4
