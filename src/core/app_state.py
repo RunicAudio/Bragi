@@ -324,6 +324,25 @@ class AppState:
 
         return xp_earned
 
+    def unlock_badge(self, badge_id: str) -> bool:
+        """Unlock an available badge and notify the UI when it is newly earned."""
+        badge = next(
+            (item for item in SYSTEM_BADGES if item.id == badge_id),
+            None,
+        )
+        if badge is None or not badge.available:
+            return False
+        if badge_id in self.unlocked_badge_ids:
+            return False
+        if not self.db.unlock_badge(
+            badge_id,
+            player_id=self.active_player_id,
+        ):
+            return False
+        self.unlocked_badge_ids.add(badge_id)
+        self.notify_gamification_changed()
+        return True
+
     def _evaluate_badges(self) -> None:
         """Unlock only badges whose requirements are backed by recorded data."""
         summary = self.db.get_analytics_summary(
