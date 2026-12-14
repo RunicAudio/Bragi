@@ -436,11 +436,13 @@ class TrainerView(ft.Container):
         )
         if not trainer_is_active:
             self._reset_recognition_timer()
+            self.app_state.reset_target_timer()
             self._trainer_was_active = False
             return
 
         if not self._trainer_was_active:
             self._reset_recognition_timer()
+            self.app_state.reset_target_timer()
             self._trainer_was_active = True
 
         if self.page is not None:
