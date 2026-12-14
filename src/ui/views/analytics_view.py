@@ -368,8 +368,8 @@ class AnalyticsView(ft.Container):
 
         was_unlocked = "an_b1" in self.app_state.unlocked_badge_ids
         self.app_state.unlock_badge("an_b1")
+        self.content = self._build_content()
         if was_unlocked and self.page is not None:
-            self.content = self._build_content()
             self.update()
 
     def _on_gamification_changed(self) -> None:
