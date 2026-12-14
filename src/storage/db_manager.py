@@ -984,13 +984,13 @@ class DatabaseManager:
             views = conn.execute(
                 """
                 SELECT
-                    view_mode,
+                    UPPER(view_mode) AS view_mode,
                     COUNT(*) AS attempts,
                     COALESCE(SUM(is_correct), 0) AS correct,
                     AVG(response_time_sec) AS avg_speed
                 FROM practice_attempts
                 WHERE player_id = ?
-                GROUP BY view_mode
+                GROUP BY UPPER(view_mode)
                 ORDER BY attempts DESC
                 """,
                 (player_id,),
@@ -999,7 +999,7 @@ class DatabaseManager:
             trainer_modes = conn.execute(
                 """
                 SELECT
-                    trainer_submode,
+                    UPPER(trainer_submode) AS trainer_submode,
                     COUNT(*) AS attempts,
                     COALESCE(SUM(is_correct), 0) AS correct,
                     AVG(response_time_sec) AS avg_speed,
@@ -1012,8 +1012,8 @@ class DatabaseManager:
                     MIN(CASE WHEN is_correct = 1
                         THEN response_time_sec END) AS fastest_correct
                 FROM practice_attempts
-                WHERE player_id = ? AND view_mode = 'TRAINER'
-                GROUP BY trainer_submode
+                WHERE player_id = ? AND UPPER(view_mode) = 'TRAINER'
+                GROUP BY UPPER(trainer_submode)
                 ORDER BY attempts DESC
                 """,
                 (player_id,),
@@ -1039,8 +1039,8 @@ class DatabaseManager:
                 SELECT is_correct
                 FROM practice_attempts
                 WHERE player_id = ?
-                  AND view_mode = 'TRAINER'
-                  AND trainer_submode = 'SINGLE_NOTE'
+                  AND UPPER(view_mode) = 'TRAINER'
+                  AND UPPER(trainer_submode) = 'SINGLE_NOTE'
                 ORDER BY timestamp DESC, id DESC
                 LIMIT 25
                 """,
@@ -1106,10 +1106,6 @@ class DatabaseManager:
                     row["target_name"]: {
                         "attempts": row["attempts"],
                         "correct": row["correct"] or 0,
-                        "accuracy_percentage": round(
-                            (row["correct"] or 0) / row["attempts"] * 100.0,
-                            1,
-                        ) if row["attempts"] else 0.0,
                     }
                     for row in targets
                 },
