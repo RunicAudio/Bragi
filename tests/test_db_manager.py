@@ -1296,8 +1296,8 @@ def test_reset_player_progress_resets_ear_training(db):
 
 def test_analytics_summary_includes_view_and_trainer_breakdowns(db):
     db.log_attempt(
-        view_mode="TRAINER",
-        trainer_submode="SINGLE_NOTE",
+        view_mode="trainer",
+        trainer_submode="single_note",
         target_name="C4",
         response_time_sec=1.0,
         is_correct=True,
