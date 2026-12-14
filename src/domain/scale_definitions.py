@@ -45,6 +45,25 @@ class ScaleDefinition:
         self.pitch_classes: Set[int] = {(self.root_pitch_class + offset) % 12 for offset in offsets}
         self.ordered_pitch_classes: List[int] = [(self.root_pitch_class + offset) % 12 for offset in offsets]
 
+    def get_midi_sequence(self, root_midi: int) -> List[int]:
+        """Return the scale from its root through the octave above."""
+        if (
+            isinstance(root_midi, bool)
+            or not isinstance(root_midi, int)
+            or not 0 <= root_midi <= 115
+        ):
+            raise ValueError("Root MIDI note must be an integer from 0 to 115.")
+
+        if root_midi % 12 != self.root_pitch_class:
+            raise ValueError("Root MIDI note does not match this scale's root.")
+
+        sequence = [
+            root_midi + interval
+            for interval in SCALE_FORMULAS[self.scale_type]
+        ]
+        sequence.append(root_midi + 12)
+        return sequence
+
 
 class ScaleSequencer:
     """Generates practice patterns and advances step-by-step during scale drills."""

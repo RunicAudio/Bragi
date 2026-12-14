@@ -263,3 +263,17 @@ def test_badge_tiers_are_valid():
 
     for badge in SYSTEM_BADGES:
         assert badge.tier in valid_tiers
+
+def test_unimplemented_badges_are_marked_as_planned():
+    planned_ids = {
+        "tr_a3",
+        "tn_b1", "tn_b2", "tn_b3", "tn_i1", "tn_i2",
+        "tn_i3", "tn_a1", "tn_a2", "tn_a3", "tn_a4",
+        "an_i2", "an_a2",
+    }
+    planned = {
+        badge.id for badge in SYSTEM_BADGES if not badge.available
+    }
+
+    assert planned == planned_ids
+    assert sum(badge.available for badge in SYSTEM_BADGES) == 27

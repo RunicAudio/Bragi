@@ -48,6 +48,7 @@ class FakeDatabase:
             1: [],
             2: [],
         }
+        self.ear_analytics = {}
 
         self.instrument_configurations = {
             1: get_standard_configuration(InstrumentType.GUITAR),
@@ -209,13 +210,54 @@ class FakeDatabase:
         player_id = kwargs.pop("player_id", self.active_player_id)
         self.attempts_by_player[player_id].append(kwargs.copy())
 
+    def get_ear_training_analytics(self, player_id=None):
+        return self.ear_analytics.copy()
+
     def get_analytics_summary(self, player_id=None):
         player_id = player_id or self.active_player_id
         attempts = self.attempts_by_player[player_id]
 
         total = len(attempts)
         correct = sum(a["is_correct"] for a in attempts)
+        trainer_attempts = [
+            attempt for attempt in attempts
+            if attempt.get("view_mode") == "TRAINER"
+        ]
+        trainer_modes = {}
+        for attempt in trainer_attempts:
+            mode = attempt.get("trainer_submode", "SINGLE_NOTE")
+            values = trainer_modes.setdefault(
+                mode,
+                {
+                    "attempts": 0,
+                    "correct": 0,
+                    "correct_under_3s": 0,
+                    "correct_under_2s": 0,
+                    "fastest_correct_sec": None,
+                    "avg_response_speed_sec": 0.0,
+                    "accuracy_percentage": 0.0,
+                },
+            )
+            values["attempts"] += 1
+            response_time = attempt.get("response_time_sec", 0.0)
+            if attempt["is_correct"]:
+                values["correct"] += 1
+                if response_time < 3.0:
+                    values["correct_under_3s"] += 1
+                if response_time < 2.0:
+                    values["correct_under_2s"] += 1
+                fastest = values["fastest_correct_sec"]
+                values["fastest_correct_sec"] = (
+                    response_time if fastest is None
+                    else min(fastest, response_time)
+                )
+        for values in trainer_modes.values():
+            values["accuracy_percentage"] = (
+                values["correct"] / values["attempts"] * 100.0
+                if values["attempts"] else 0.0
+            )
 
+        trainer_correct = sum(a["is_correct"] for a in trainer_attempts)
         return {
             "total_attempts": total,
             "correct_attempts": correct,
@@ -224,6 +266,17 @@ class FakeDatabase:
             ),
             "avg_response_speed_sec": 0.0,
             "target_breakdown": {},
+            "trainer_mode_breakdown": trainer_modes,
+            "view_breakdown": {
+                "TRAINER": {
+                    "attempts": len(trainer_attempts),
+                    "correct": trainer_correct,
+                    "accuracy_percentage": (
+                        trainer_correct / len(trainer_attempts) * 100.0
+                        if trainer_attempts else 0.0
+                    ),
+                }
+            } if trainer_attempts else {},
         }
 
 @pytest.fixture
@@ -357,6 +410,7 @@ def test_duplicate_view_listener_is_not_registered(app_state):
         TrainerSubMode.SINGLE_NOTE,
         TrainerSubMode.STRUMMED_CHORD,
         TrainerSubMode.ARPEGGIO_CHORD,
+        TrainerSubMode.SCALE_RECOGNITION,
     ],
 )
 def test_set_trainer_mode_changes_mode(app_state, mode):
@@ -716,11 +770,26 @@ def test_slow_correct_attempt_resets_only_relevant_hero_boss_progress(
 # BADGE UNLOCKING
 # ============================================================
 
-def test_first_attempt_unlocks_trainer_beginner_badge(app_state):
+def test_incorrect_attempt_does_not_unlock_first_note_badge(app_state):
     state, fake_db = app_state
+    state.set_view(ActiveViewMode.TRAINER)
 
     state.record_attempt(
         is_correct=False,
+        target_name="F#",
+    )
+
+    assert "tr_b1" not in state.unlocked_badge_ids
+    assert "tr_b1" not in fake_db.badges
+
+
+def test_first_correct_single_note_unlocks_trainer_beginner_badge(app_state):
+    state, fake_db = app_state
+    state.set_view(ActiveViewMode.TRAINER)
+    state.set_trainer_mode(TrainerSubMode.SINGLE_NOTE)
+
+    state.record_attempt(
+        is_correct=True,
         target_name="F#",
     )
 
@@ -730,10 +799,13 @@ def test_first_attempt_unlocks_trainer_beginner_badge(app_state):
 
 def test_repeated_attempts_do_not_duplicate_badge_unlocks(app_state):
     state, fake_db = app_state
+    state.set_view(ActiveViewMode.TRAINER)
+    state.set_trainer_mode(TrainerSubMode.SINGLE_NOTE)
 
-    state.record_attempt(False, "F#")
-    state.record_attempt(False, "A")
-    state.record_attempt(False, "C")
+    state.target_start_time = 98.0
+    state.record_attempt(True, "F#")
+    state.target_start_time = 98.0
+    state.record_attempt(True, "A")
 
     assert fake_db.badges == {"tr_b1"}
 
@@ -1292,3 +1364,27 @@ def test_delete_last_remaining_player_is_rejected(app_state):
 
     assert state.active_player_id == 1
     assert 1 in fake_db.profiles
+
+def test_ear_training_badges_use_detailed_attempt_analytics(app_state):
+    state, fake_db = app_state
+    fake_db.ear_analytics = {
+        "total_attempts": 1,
+        "exercise_breakdown": {
+            "melodic_interval": {"attempts": 1, "correct": 1},
+        },
+        "answer_breakdown": {
+            "melodic_interval": {
+                "Major Third": {
+                    "attempts": 1,
+                    "correct": 1,
+                    "accuracy_percentage": 100.0,
+                },
+            },
+        },
+        "recent_correct_streak": 1,
+    }
+
+    state._evaluate_badges()
+
+    assert "et_b1" in state.unlocked_badge_ids
+    assert "et_b2" in state.unlocked_badge_ids

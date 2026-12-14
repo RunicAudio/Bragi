@@ -27,6 +27,7 @@ class TrainerSubMode(str, Enum):
     SINGLE_NOTE = "SINGLE_NOTE"
     STRUMMED_CHORD = "STRUMMED_CHORD"
     ARPEGGIO_CHORD = "ARPEGGIO_CHORD"
+    SCALE_RECOGNITION = "SCALE_RECOGNITION"
 
 
 class LivePitch(BaseModel):
@@ -56,6 +57,7 @@ class AppState:
         self.target_string_num: int = 1
         self.target_chord_name: str = "C Major"
         self.target_chord_pcs: Set[int] = {0, 4, 7}  # C, E, G
+        self.target_scale_name: str = "C Major"
 
         self.live_pitch: LivePitch = LivePitch()
 
@@ -322,26 +324,174 @@ class AppState:
 
         return xp_earned
 
+    def unlock_badge(self, badge_id: str) -> bool:
+        """Unlock an available badge and notify the UI when it is newly earned."""
+        badge = next(
+            (item for item in SYSTEM_BADGES if item.id == badge_id),
+            None,
+        )
+        if badge is None or not badge.available:
+            return False
+        if badge_id in self.unlocked_badge_ids:
+            return False
+        if not self.db.unlock_badge(
+            badge_id,
+            player_id=self.active_player_id,
+        ):
+            return False
+        self.unlocked_badge_ids.add(badge_id)
+        self.notify_gamification_changed()
+        return True
+
     def _evaluate_badges(self) -> None:
+        """Unlock only badges whose requirements are backed by recorded data."""
         summary = self.db.get_analytics_summary(
             player_id=self.active_player_id
         )
-        total_attempts = summary.get("total_attempts", 0)
+        ear = (
+            self.db.get_ear_training_analytics(
+                player_id=self.active_player_id
+            )
+            if hasattr(self.db, "get_ear_training_analytics")
+            else {}
+        )
+
+        trainer = summary.get("trainer_mode_breakdown", {})
+        trainer_overall = summary.get("view_breakdown", {}).get("TRAINER", {})
+        single = trainer.get(TrainerSubMode.SINGLE_NOTE.value, {})
+        strummed = trainer.get(TrainerSubMode.STRUMMED_CHORD.value, {})
+        arpeggio = trainer.get(TrainerSubMode.ARPEGGIO_CHORD.value, {})
+        exercises = ear.get("exercise_breakdown", {})
+        answers = ear.get("answer_breakdown", {})
+
+        def answer_correct(exercise: str, answer: str) -> int:
+            return answers.get(exercise, {}).get(answer, {}).get("correct", 0)
+
+        def interval_answer_correct(interval_name: str) -> bool:
+            return any(
+                values.get("correct", 0) > 0
+                and answer.rsplit(" - ", 1)[-1].strip() == interval_name
+                for exercise in (
+                    "melodic_interval",
+                    "harmonic_interval",
+                    "interval_identification",
+                )
+                for answer, values in answers.get(exercise, {}).items()
+            )
+
+        interval_names = (
+            "Minor Second",
+            "Major Second",
+            "Minor Third",
+            "Major Third",
+            "Perfect Fourth",
+            "Tritone",
+            "Perfect Fifth",
+            "Minor Sixth",
+            "Major Sixth",
+            "Minor Seventh",
+            "Major Seventh",
+            "Perfect Octave",
+        )
+        interval_attempts: Dict[str, Dict[str, int]] = {}
+        for exercise in (
+            "melodic_interval",
+            "harmonic_interval",
+            "interval_identification",
+        ):
+            for answer, values in answers.get(exercise, {}).items():
+                interval_name = answer.rsplit(" - ", 1)[-1].strip()
+                if interval_name in interval_names:
+                    totals = interval_attempts.setdefault(
+                        interval_name,
+                        {"attempts": 0, "correct": 0},
+                    )
+                    totals["attempts"] += values.get("attempts", 0)
+                    totals["correct"] += values.get("correct", 0)
+
+        identified_intervals = {
+            name
+            for name, totals in interval_attempts.items()
+            if totals["attempts"] > 0
+            and totals["correct"] == totals["attempts"]
+        }
+
+        interval_correct = sum(
+            exercises.get(exercise, {}).get("correct", 0)
+            for exercise in (
+                "melodic_interval",
+                "harmonic_interval",
+                "interval_identification",
+            )
+        )
+        single_pitch_correct = (
+            exercises.get("single_note", {}).get("correct", 0)
+            + exercises.get("note_identification", {}).get("correct", 0)
+        )
+        chord_quality_targets_met = (
+            answer_correct("chord_quality", "Major") > 0
+            and answer_correct("chord_quality", "Minor") > 0
+        )
+        seventh_chord_targets_met = (
+            answer_correct("chord_quality", "Dominant 7th") > 0
+            and answer_correct("chord_quality", "Major 7th") > 0
+        )
+
+        fastest_note = single.get("fastest_correct_sec")
+        trainer_attempts = trainer_overall.get("attempts", 0)
+        trainer_accuracy = trainer_overall.get("accuracy_percentage", 0.0)
 
         badge_checks = {
-            "tr_b1": total_attempts >= 1,
-            "tr_i2": summary.get("correct_attempts", 0) >= 20,
+            # Trainer
+            "tr_b1": single.get("correct", 0) >= 1,
+            "tr_b2": single.get("correct_under_3s", 0) >= 10,
+            "tr_b3": strummed.get("correct", 0) >= 5,
+            "tr_i1": single.get("correct_under_2s", 0) >= 15,
+            "tr_i2": (
+                strummed.get("correct", 0)
+                + arpeggio.get("correct", 0)
+            ) >= 20,
+            "tr_i3": arpeggio.get("correct", 0) >= 10,
+            "tr_a1": (
+                trainer_attempts >= 50 and trainer_accuracy >= 95.0
+            ),
+            "tr_a2": fastest_note is not None and fastest_note < 1.0,
+            "tr_a4": summary.get("recent_trainer_note_streak", 0) >= 25,
+
+            # Ear Training
+            "et_b1": ear.get("total_attempts", 0) >= 1,
+            "et_b2": interval_answer_correct("Major Third"),
+            "et_b3": chord_quality_targets_met,
+            "et_i1": interval_correct >= 15,
+            "et_i2": seventh_chord_targets_met,
+            "et_i3": single_pitch_correct >= 10,
+            "et_a1": ear.get("recent_correct_streak", 0) >= 20,
+            "et_a2": exercises.get("chord_inversion", {}).get("correct", 0) >= 10,
+            "et_a3": ear.get("total_attempts", 0) >= 50,
+            "et_a4": len(identified_intervals) == 12,
+
+            # General progression
             "an_b2": self.user_profile.total_xp >= 100,
             "an_b3": self.user_profile.current_streak >= 3,
             "an_i1": self.user_profile.user_level >= 5,
+            "an_i3": summary.get("total_attempts", 0) >= 50,
             "an_a1": self.user_profile.user_level >= 10,
+            "an_a3": self.user_profile.current_streak >= 14,
             "an_hero": self.hero_boss.is_boss_defeated,
         }
 
+        available_ids = {
+            badge.id for badge in SYSTEM_BADGES if badge.available
+        }
         for badge_id, condition in badge_checks.items():
-            if condition and badge_id not in self.unlocked_badge_ids:
+            if (
+                badge_id in available_ids
+                and condition
+                and badge_id not in self.unlocked_badge_ids
+            ):
                 if self.db.unlock_badge(
                     badge_id,
                     player_id=self.active_player_id,
                 ):
                     self.unlocked_badge_ids.add(badge_id)
+

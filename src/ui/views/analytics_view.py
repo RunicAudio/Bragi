@@ -1,41 +1,155 @@
 """
-src/ui/views/analytics_view.py
-==============================
-Analytics subview displaying unlocked badges, total XP, user level,
-practice accuracy stats, and Hero Boss Challenge gauntlet progress.
+Analytics dashboard for player progress, Trainer performance, Ear Training,
+recent practice activity, and earned badges.
 """
 
 import flet as ft
 
-from core.app_state import AppState
+from core.app_state import ActiveViewMode, AppState
 from domain.gamification_policy import SYSTEM_BADGES, MasteryTier
 
 
 class AnalyticsView(ft.Container):
-    """Analytics dashboard displaying real database metrics and badge achievements."""
+    """Player-scoped analytics dashboard backed by persisted attempt history."""
+
+    VIEW_NAMES = {
+        "TRAINER": "Trainer",
+        "TUNER": "Tuner",
+        "EAR_TRAINING": "Ear Training",
+        "ANALYTICS": "Analytics",
+        "HOME": "Home",
+    }
+
+    TRAINER_MODE_NAMES = {
+        "SINGLE_NOTE": "Single Note Recognition",
+        "STRUMMED_CHORD": "Strummed Chords",
+        "ARPEGGIO_CHORD": "Arpeggiated Chords",
+        "SCALE_RECOGNITION": "Scale Recognition",
+    }
+
+    EXERCISE_NAMES = {
+        "single_note": "Single Pitch",
+        "melodic_interval": "Melodic Intervals",
+        "harmonic_interval": "Harmonic Intervals",
+        "chord_quality": "Chord Quality",
+        "note_identification": "Note Identification",
+        "interval_identification": "Interval Identification",
+        "chord_identification": "Chord Identification",
+        "chord_inversion": "Chord Inversions",
+        "compound_interval": "Compound Intervals",
+    }
 
     def __init__(self) -> None:
         super().__init__()
         self.expand = True
         self.padding = 24
         self.app_state = AppState.get_instance()
-
-        self.content = self._build_content()
         self.app_state.subscribe_gamification(self._on_gamification_changed)
+        self.app_state.subscribe_view(self._on_view_changed)
+        self.content = self._build_content()
 
-    def _build_content(self) -> ft.Control:
-        profile = self.app_state.user_profile
-        boss = self.app_state.hero_boss
+    @staticmethod
+    def _metric_card(label: str, value: str, color) -> ft.Control:
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(label, size=12, color=ft.Colors.GREY_400),
+                    ft.Text(value, size=22, weight=ft.FontWeight.BOLD, color=color),
+                ],
+                spacing=5,
+                tight=True,
+            ),
+            bgcolor=ft.Colors.with_opacity(0.35, "#282A36"),
+            border_radius=10,
+            padding=14,
+            expand=True,
+        )
+
+    @staticmethod
+    def _section(title: str, controls: list[ft.Control]) -> ft.Control:
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        title.upper(),
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.CYAN_300,
+                    ),
+                    *controls,
+                ],
+                spacing=10,
+                tight=True,
+            ),
+            bgcolor=ft.Colors.with_opacity(0.25, "#282A36"),
+            border_radius=12,
+            padding=16,
+        )
+
+    @staticmethod
+    def _breakdown_rows(
+        breakdown: dict,
+        names: dict | None = None,
+        show_speed: bool = True,
+    ) -> list[ft.Control]:
+        if not breakdown:
+            return [
+                ft.Text(
+                    "No recorded attempts yet.",
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                )
+            ]
+
+        rows = []
+        for key, values in breakdown.items():
+            label = (names or {}).get(key, key.replace("_", " ").title())
+            speed = values.get("avg_response_speed_sec", 0.0)
+            attempts = values.get("attempts", 0)
+            correct = values.get("correct", 0)
+            accuracy = values.get(
+                "accuracy_percentage",
+                correct / attempts * 100.0 if attempts else 0.0,
+            )
+            details = (
+                f"{attempts} attempts  ·  "
+                f"{correct} correct  ·  "
+                f"{accuracy:.1f}% accuracy"
+            )
+            if show_speed:
+                details += f"  ·  {speed:.2f}s avg"
+            rows.append(
+                ft.Row(
+                    controls=[
+                        ft.Column(
+                            controls=[
+                                ft.Text(label, size=13, weight=ft.FontWeight.BOLD),
+                                ft.Text(details, size=11, color=ft.Colors.GREY_400),
+                            ],
+                            spacing=2,
+                            expand=True,
+                        ),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                )
+            )
+        return rows
+
+    def _build_badges(self) -> ft.Control:
         unlocked_ids = self.app_state.unlocked_badge_ids
-        summary = self.app_state.db.get_analytics_summary()
-
+        available_badges = [badge for badge in SYSTEM_BADGES if badge.available]
+        planned_count = len(SYSTEM_BADGES) - len(available_badges)
+        unlocked_available = sum(
+            1 for badge in available_badges if badge.id in unlocked_ids
+        )
         badge_controls = []
+
         for badge in SYSTEM_BADGES:
-            is_unlocked = badge.id in unlocked_ids
+            is_unlocked = badge.available and badge.id in unlocked_ids
             icon_color = (
                 ft.Colors.AMBER_400
-                if (badge.tier == MasteryTier.HERO and is_unlocked)
-                else (ft.Colors.CYAN_400 if is_unlocked else ft.Colors.GREY_600)
+                if badge.tier == MasteryTier.HERO and is_unlocked
+                else ft.Colors.CYAN_400 if is_unlocked else ft.Colors.GREY_600
             )
             badge_controls.append(
                 ft.Container(
@@ -44,18 +158,19 @@ class AnalyticsView(ft.Container):
                             ft.Icon(
                                 ft.Icons.EMOJI_EVENTS if is_unlocked else ft.Icons.LOCK,
                                 color=icon_color,
-                                size=28,
+                                size=26,
                             ),
                             ft.Text(
                                 badge.title,
-                                size=12,
+                                size=11,
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.WHITE if is_unlocked else ft.Colors.GREY_400,
+                                text_align=ft.TextAlign.CENTER,
                             ),
                             ft.Text(
-                                badge.tier.value,
+                                badge.tier.value if badge.available else "Planned",
                                 size=10,
-                                color=ft.Colors.with_opacity(0.6, ft.Colors.WHITE if is_unlocked else ft.Colors.GREY_500),
+                                color=ft.Colors.GREY_500,
                             ),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -64,61 +179,200 @@ class AnalyticsView(ft.Container):
                     bgcolor=ft.Colors.with_opacity(0.3 if is_unlocked else 0.1, "#1E1E2E"),
                     border_radius=10,
                     padding=8,
-                    width=140,
+                    width=132,
                 )
             )
+
+        return self._section(
+            f"Badges ({unlocked_available}/{len(available_badges)} available unlocked"
+            + (f" · {planned_count} planned" if planned_count else "") + ")",
+            [
+                ft.Row(
+                    controls=badge_controls,
+                    wrap=True,
+                    spacing=10,
+                    run_spacing=10,
+                )
+            ],
+        )
+
+    def _build_content(self) -> ft.Control:
+        profile = self.app_state.user_profile
+        boss = self.app_state.hero_boss
+        player_id = self.app_state.active_player_id
+        summary = self.app_state.db.get_analytics_summary(player_id=player_id)
+        ear = self.app_state.db.get_ear_training_analytics(player_id=player_id)
+
+        trainer_breakdown = summary.get("trainer_mode_breakdown", {})
+        view_breakdown = summary.get("view_breakdown", {})
+        target_breakdown = summary.get("target_breakdown", {})
+        target_breakdown = dict(
+            sorted(
+                target_breakdown.items(),
+                key=lambda item: item[1].get("attempts", 0),
+                reverse=True,
+            )[:12]
+        )
+        ear_exercises = ear.get("exercise_breakdown", {})
+        ear_levels = ear.get("level_breakdown", {})
+        ear_answers = {}
+        for exercise, answer_values in ear.get("answer_breakdown", {}).items():
+            exercise_label = self.EXERCISE_NAMES.get(
+                exercise, exercise.replace("_", " ").title()
+            )
+            for answer, values in answer_values.items():
+                ear_answers[f"{exercise_label} · {answer}"] = values
+        ear_weak_areas = dict(
+            sorted(
+                ear_answers.items(),
+                key=lambda item: (
+                    item[1].get("accuracy_percentage", 0.0),
+                    -item[1].get("attempts", 0),
+                ),
+            )[:10]
+        )
+
+        activity = summary.get("daily_activity", [])
+        activity_controls = [
+            ft.Text(
+                f"{item['date']}: {item['attempts']} attempts, "
+                f"{item['correct']} correct",
+                size=11,
+                color=ft.Colors.GREY_300,
+            )
+            for item in activity
+        ] or [
+            ft.Text("No recent practice activity recorded.", size=12, color=ft.Colors.GREY_400)
+        ]
+
+        boss_section = self._section(
+            "Hero Level Challenge",
+            [
+                ft.Text(
+                    "Complete 50 consecutive notes, chords, and arpeggios "
+                    "under 2 seconds each.",
+                    size=12,
+                    color=ft.Colors.GREY_300,
+                ),
+                ft.Row(
+                    controls=[
+                        ft.Text(f"Notes: {boss.consecutive_notes_under_2s}/50", color=ft.Colors.WHITE),
+                        ft.Text(f"Chords: {boss.consecutive_chords_under_2s}/50", color=ft.Colors.WHITE),
+                        ft.Text(f"Arpeggios: {boss.consecutive_arpeggios_under_2s}/50", color=ft.Colors.WHITE),
+                    ],
+                    wrap=True,
+                    spacing=18,
+                ),
+            ],
+        )
 
         return ft.Column(
             controls=[
                 ft.Row(
                     controls=[
-                        ft.Text("ANALYTICS & PROGRESSION", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
-                        ft.Text(f"Total XP: {profile.total_xp} | Level {profile.user_level}", size=14, color=ft.Colors.GREEN_400),
+                        ft.Text(
+                            "ANALYTICS & PROGRESSION",
+                            size=18,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.CYAN_300,
+                        ),
+                        ft.Text(
+                            f"Total XP: {profile.total_xp}  ·  Level {profile.user_level}",
+                            size=14,
+                            color=ft.Colors.GREEN_400,
+                        ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    wrap=True,
                 ),
                 ft.Row(
                     controls=[
-                        ft.Text(f"Attempts: {summary.get('total_attempts', 0)}", color=ft.Colors.WHITE),
-                        ft.Text(f"Accuracy: {summary.get('accuracy_percentage', 0.0)}%", color=ft.Colors.WHITE),
-                        ft.Text(f"Avg Speed: {summary.get('avg_response_speed_sec', 0.0)}s", color=ft.Colors.WHITE),
-                        ft.Text(f"Streak: {profile.current_streak} days", color=ft.Colors.AMBER_300),
+                        self._metric_card(
+                            "Practice Attempts",
+                            str(summary.get("total_attempts", 0)),
+                            ft.Colors.WHITE,
+                        ),
+                        self._metric_card(
+                            "Overall Accuracy",
+                            f"{summary.get('accuracy_percentage', 0.0):.1f}%",
+                            ft.Colors.GREEN_300,
+                        ),
+                        self._metric_card(
+                            "Average Response",
+                            f"{summary.get('avg_response_speed_sec', 0.0):.2f}s",
+                            ft.Colors.CYAN_300,
+                        ),
+                        self._metric_card(
+                            "Correct-Answer Streak",
+                            str(profile.current_streak),
+                            ft.Colors.AMBER_300,
+                        ),
                     ],
-                    alignment=ft.MainAxisAlignment.SPACE_AROUND,
+                    spacing=10,
+                    wrap=True,
                 ),
-                ft.Container(
-                    content=ft.Column(
-                        controls=[
-                            ft.Text("LEVEL 4 HERO LEVEL: FINAL BOSS CHALLENGE", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
-                            ft.Text("Requirement: 50 Notes + 50 Chords + 50 Arpeggios in a row (< 2.0s each)", size=12, color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE)),
-                            ft.Row(
-                                controls=[
-                                    ft.Text(f"Notes: {boss.consecutive_notes_under_2s}/50", color=ft.Colors.WHITE),
-                                    ft.Text(f"Chords: {boss.consecutive_chords_under_2s}/50", color=ft.Colors.WHITE),
-                                    ft.Text(f"Arpeggios: {boss.consecutive_arpeggios_under_2s}/50", color=ft.Colors.WHITE),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_AROUND,
-                            ),
-                        ],
-                        spacing=8,
+                self._section(
+                    "Performance by View",
+                    self._breakdown_rows(view_breakdown, self.VIEW_NAMES),
+                ),
+                self._section(
+                    "Trainer Performance",
+                    self._breakdown_rows(trainer_breakdown, self.TRAINER_MODE_NAMES),
+                ),
+                self._section(
+                    "Most Practiced Targets",
+                    self._breakdown_rows(target_breakdown, show_speed=False),
+                ),
+                self._section(
+                    "Ear Training Overview",
+                    [
+                        ft.Row(
+                            controls=[
+                                ft.Text(f"Attempts: {ear.get('total_attempts', 0)}", color=ft.Colors.WHITE),
+                                ft.Text(f"Accuracy: {ear.get('accuracy_percentage', 0.0):.1f}%", color=ft.Colors.WHITE),
+                                ft.Text(f"Avg response: {ear.get('avg_response_speed_sec', 0.0):.2f}s", color=ft.Colors.WHITE),
+                                ft.Text(f"Avg replays: {ear.get('avg_replay_count', 0.0):.2f}", color=ft.Colors.WHITE),
+                            ],
+                            wrap=True,
+                            spacing=18,
+                        ),
+                        ft.Text("By exercise", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
+                        *self._breakdown_rows(ear_exercises, self.EXERCISE_NAMES, show_speed=False),
+                        ft.Text("By curriculum level", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
+                        *self._breakdown_rows(
+                            ear_levels,
+                            {"1": "Foundations", "2": "Intermediate", "3": "Advanced", "4": "Active Recall"},
+                            show_speed=False,
+                        ),
+                    ],
+                ),
+                self._section(
+                    "Ear Training Weak Areas",
+                    self._breakdown_rows(
+                        ear_weak_areas,
+                        show_speed=False,
                     ),
-                    bgcolor=ft.Colors.with_opacity(0.85, "#382A4A"),
-                    border_radius=12,
-                    padding=16,
                 ),
-                ft.Text(f"Badges Unlocked ({len(unlocked_ids)}/40):", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                ft.Container(
-                    content=ft.Row(controls=badge_controls, wrap=True, spacing=12),
-                    expand=True,
-                ),
+                self._section("Recent Practice Activity", activity_controls),
+                boss_section,
+                self._build_badges(),
             ],
-            spacing=16,
+            spacing=14,
+            expand=True,
+            scroll=ft.ScrollMode.AUTO,
         )
+
+    def _on_view_changed(self) -> None:
+        if self.app_state.current_view != ActiveViewMode.ANALYTICS:
+            return
+
+        was_unlocked = "an_b1" in self.app_state.unlocked_badge_ids
+        self.app_state.unlock_badge("an_b1")
+        self.content = self._build_content()
+        if was_unlocked and self.page is not None:
+            self.update()
 
     def _on_gamification_changed(self) -> None:
         if self.page is not None:
-            try:
-                self.content = self._build_content()
-                self.update()
-            except Exception:
-                pass
+            self.content = self._build_content()
+            self.update()

@@ -27,6 +27,7 @@ class BadgeDefinition:
     tier: MasteryTier
     icon_name: str
     unlocked: bool = False
+    available: bool = True
 
 
 @dataclass
@@ -65,20 +66,20 @@ SYSTEM_BADGES: List[BadgeDefinition] = [
     BadgeDefinition("tr_i3", "Arpeggio Picker", "Complete 10 arpeggiated chords", "TRAINER", MasteryTier.INTERMEDIATE, "GRAIN"),
     BadgeDefinition("tr_a1", "Fretboard Master", "Achieve 95% accuracy over 50 attempts", "TRAINER", MasteryTier.ADVANCED, "STAR"),
     BadgeDefinition("tr_a2", "Lightning Reflexes", "Match a note under 1.0 second", "TRAINER", MasteryTier.ADVANCED, "FLASH_ON"),
-    BadgeDefinition("tr_a3", "CAGED Expert", "Complete 30 CAGED chord voicings", "TRAINER", MasteryTier.ADVANCED, "GRID_ON"),
-    BadgeDefinition("tr_a4", "Streak Legend", "Reach a 25-note consecutive streak", "TRAINER", MasteryTier.ADVANCED, "LOCAL_FIRE_DEPARTMENT"),
+    BadgeDefinition("tr_a3", "CAGED Expert", "Complete 30 CAGED chord voicings", "TRAINER", MasteryTier.ADVANCED, "GRID_ON", available=False),
+    BadgeDefinition("tr_a4", "Streak Legend", "Reach a 25-note consecutive correct streak", "TRAINER", MasteryTier.ADVANCED, "LOCAL_FIRE_DEPARTMENT"),
 
     # Tuner View Badges
-    BadgeDefinition("tn_b1", "Pitch Conscious", "Open Tuner view for first time", "TUNER", MasteryTier.BEGINNER, "TUNE"),
-    BadgeDefinition("tn_b2", "In Tune Standard", "Tune Low E string perfectly", "TUNER", MasteryTier.BEGINNER, "CHECK_CIRCLE"),
-    BadgeDefinition("tn_b3", "String Setter", "Tune all 6 strings in standard tuning", "TUNER", MasteryTier.BEGINNER, "SETTINGS_VOICE"),
-    BadgeDefinition("tn_i1", "Cents Precision", "Hold pitch within 3 cents for 3s", "TUNER", MasteryTier.INTERMEDIATE, "GPS_FIXED"),
-    BadgeDefinition("tn_i2", "Alt Tuning Explorer", "Tune to Drop D or Open G tuning", "TUNER", MasteryTier.INTERMEDIATE, "ALT_ROUTE"),
-    BadgeDefinition("tn_i3", "Quick Pitch", "Tune entire instrument under 30 seconds", "TUNER", MasteryTier.INTERMEDIATE, "SPEED"),
-    BadgeDefinition("tn_a1", "Master Luthier", "Tune 5 distinct custom tunings", "TUNER", MasteryTier.ADVANCED, "BUILD"),
-    BadgeDefinition("tn_a2", "Micro-Tuner", "Zero-out pitch cents 50 times", "TUNER", MasteryTier.ADVANCED, "CENTER_FOCUS_STRONG"),
-    BadgeDefinition("tn_a3", "Ear Tuner", "Tune string without reference visual aid", "TUNER", MasteryTier.ADVANCED, "HEARING"),
-    BadgeDefinition("tn_a4", "Perfect Pitch Lock", "Maintain zero-cents lock for 5s", "TUNER", MasteryTier.ADVANCED, "LOCK"),
+    BadgeDefinition("tn_b1", "Pitch Conscious", "Open Tuner view for first time", "TUNER", MasteryTier.BEGINNER, "TUNE", available=False),
+    BadgeDefinition("tn_b2", "In Tune Standard", "Tune Low E string perfectly", "TUNER", MasteryTier.BEGINNER, "CHECK_CIRCLE", available=False),
+    BadgeDefinition("tn_b3", "String Setter", "Tune all 6 strings in standard tuning", "TUNER", MasteryTier.BEGINNER, "SETTINGS_VOICE", available=False),
+    BadgeDefinition("tn_i1", "Cents Precision", "Hold pitch within 3 cents for 3s", "TUNER", MasteryTier.INTERMEDIATE, "GPS_FIXED", available=False),
+    BadgeDefinition("tn_i2", "Alt Tuning Explorer", "Tune to Drop D or Open G tuning", "TUNER", MasteryTier.INTERMEDIATE, "ALT_ROUTE", available=False),
+    BadgeDefinition("tn_i3", "Quick Pitch", "Tune entire instrument under 30 seconds", "TUNER", MasteryTier.INTERMEDIATE, "SPEED", available=False),
+    BadgeDefinition("tn_a1", "Master Luthier", "Tune 5 distinct custom tunings", "TUNER", MasteryTier.ADVANCED, "BUILD", available=False),
+    BadgeDefinition("tn_a2", "Micro-Tuner", "Zero-out pitch cents 50 times", "TUNER", MasteryTier.ADVANCED, "CENTER_FOCUS_STRONG", available=False),
+    BadgeDefinition("tn_a3", "Ear Tuner", "Tune string without reference visual aid", "TUNER", MasteryTier.ADVANCED, "HEARING", available=False),
+    BadgeDefinition("tn_a4", "Perfect Pitch Lock", "Maintain zero-cents lock for 5s", "TUNER", MasteryTier.ADVANCED, "LOCK", available=False),
 
     # Ear Training View Badges
     BadgeDefinition("et_b1", "Listener", "Complete 1 ear training exercise", "EAR_TRAINING", MasteryTier.BEGINNER, "HEARING"),
@@ -95,13 +96,13 @@ SYSTEM_BADGES: List[BadgeDefinition] = [
     # Analytics View & Hero Boss Badges
     BadgeDefinition("an_b1", "Data Tracker", "View Analytics dashboard", "ANALYTICS", MasteryTier.BEGINNER, "BAR_CHART"),
     BadgeDefinition("an_b2", "XP Collector", "Earn your first 100 XP", "ANALYTICS", MasteryTier.BEGINNER, "ADD_REACTION"),
-    BadgeDefinition("an_b3", "Consistency", "Maintain a 3-day practice streak", "ANALYTICS", MasteryTier.BEGINNER, "DATE_RANGE"),
+    BadgeDefinition("an_b3", "Consistency", "Maintain a 3-answer correct streak", "ANALYTICS", MasteryTier.BEGINNER, "DATE_RANGE"),
     BadgeDefinition("an_i1", "Level 5 Achiever", "Reach User Level 5", "ANALYTICS", MasteryTier.INTERMEDIATE, "MILITARY_TECH"),
-    BadgeDefinition("an_i2", "Mastery Bronze", "Reach Bronze tier on all 12 notes", "ANALYTICS", MasteryTier.INTERMEDIATE, "WORKSPACE_PREMIUM"),
+    BadgeDefinition("an_i2", "Mastery Bronze", "Reach Bronze tier on all 12 notes", "ANALYTICS", MasteryTier.INTERMEDIATE, "WORKSPACE_PREMIUM", available=False),
     BadgeDefinition("an_i3", "Dedicated Musician", "Log 50 total practice attempts", "ANALYTICS", MasteryTier.INTERMEDIATE, "FITNESS_CENTER"),
     BadgeDefinition("an_a1", "Level 10 Master", "Reach User Level 10", "ANALYTICS", MasteryTier.ADVANCED, "SHIELD"),
-    BadgeDefinition("an_a2", "Gold Chromatic", "Reach Gold tier on all 12 notes", "ANALYTICS", MasteryTier.ADVANCED, "STAR_HALF"),
-    BadgeDefinition("an_a3", "Streak Titan", "Maintain a 14-day practice streak", "ANALYTICS", MasteryTier.ADVANCED, "WHATSHOT"),
+    BadgeDefinition("an_a2", "Gold Chromatic", "Reach Gold tier on all 12 notes", "ANALYTICS", MasteryTier.ADVANCED, "STAR_HALF", available=False),
+    BadgeDefinition("an_a3", "Streak Titan", "Maintain a 14-answer correct streak", "ANALYTICS", MasteryTier.ADVANCED, "WHATSHOT"),
     BadgeDefinition("an_hero", "Fretboard Hero (Final Boss)", "50 notes + 50 chords + 50 arpeggios in a row under 2s", "ANALYTICS", MasteryTier.HERO, "MILITARY_TECH"),
 ]
 

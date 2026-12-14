@@ -294,11 +294,8 @@ class EarTrainingSession:
         if self.app_state.current_view != ActiveViewMode.EAR_TRAINING:
             self.app_state.set_view(ActiveViewMode.EAR_TRAINING)
 
-        xp_earned = self.app_state.record_attempt(
-            is_correct=is_correct,
-            target_name=f"Ear: {question.target_answer}",
-        )
-
+        # Persist the detailed exercise record before AppState evaluates
+        # badges and notifies analytics listeners.
         self.db.log_ear_training_attempt(
             level=question.level.value,
             exercise_type=question.exercise_type.value,
@@ -308,6 +305,11 @@ class EarTrainingSession:
             response_time_sec=response_time,
             replay_count=self.replay_count,
             player_id=self._loaded_player_id,
+        )
+
+        xp_earned = self.app_state.record_attempt(
+            is_correct=is_correct,
+            target_name=f"Ear: {question.target_answer}",
         )
 
         self.is_answered = True
