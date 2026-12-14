@@ -38,6 +38,9 @@ class TrainerView(ft.Container):
         self.in_tune_start_time: float = 0.0
         self._active_mode = self.app_state.trainer_mode
         self._instrument_configuration = self.app_state.instrument_configuration
+        self._trainer_was_active = (
+            self.app_state.current_view == ActiveViewMode.TRAINER
+        )
         self._scale_sequence_midi: list[int] = []
         self._scale_step_index = 0
         self._scale_root_name = "C"
@@ -402,6 +405,18 @@ class TrainerView(ft.Container):
             self._instrument_configuration = configuration
             self._reset_recognition_timer()
 
-        if self.page is not None and self.app_state.current_view == ActiveViewMode.TRAINER:
+        trainer_is_active = (
+            self.app_state.current_view == ActiveViewMode.TRAINER
+        )
+        if not trainer_is_active:
+            self._reset_recognition_timer()
+            self._trainer_was_active = False
+            return
+
+        if not self._trainer_was_active:
+            self._reset_recognition_timer()
+            self._trainer_was_active = True
+
+        if self.page is not None:
             self._update_target_display()
             self.update()
