@@ -9,7 +9,6 @@ import time
 import flet as ft
 from core.app_state import ActiveViewMode, AppState
 from domain.tuner_smoothing import TunerPitchSmoother
-from core.app_state import ActiveViewMode, AppState
 
 
 class TunerView(ft.Container):
