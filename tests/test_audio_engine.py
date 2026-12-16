@@ -1128,3 +1128,20 @@ def test_start_clears_audio_history_from_previous_stream(
         assert len(audio_engine.chroma_analyzer._history) == 0
     finally:
         audio_engine.stop()
+
+
+
+def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
+    from unittest.mock import MagicMock
+
+    mock_stream = MagicMock()
+    mock_stream.stop.side_effect = RuntimeError("PortAudio stop failed")
+    audio_engine.stream = mock_stream
+    audio_engine.is_running = True
+
+    audio_engine.stop()
+
+    mock_stream.stop.assert_called_once()
+    mock_stream.close.assert_called_once()
+    assert audio_engine.stream is None
+    assert audio_engine.is_running is False
