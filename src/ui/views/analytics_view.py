@@ -42,6 +42,7 @@ class AnalyticsView(ft.Container):
     def __init__(self) -> None:
         super().__init__()
         self.expand = True
+        self.bgcolor = "#101827"
         self.padding = 24
         self.app_state = AppState.get_instance()
         self.app_state.subscribe_gamification(self._on_gamification_changed)
@@ -59,10 +60,10 @@ class AnalyticsView(ft.Container):
                 spacing=5,
                 tight=True,
             ),
-            bgcolor=ft.Colors.with_opacity(0.35, "#282A36"),
+            bgcolor="#29384A",
             border_radius=10,
             padding=14,
-            expand=True,
+            width=300,
         )
 
     @staticmethod
@@ -81,7 +82,7 @@ class AnalyticsView(ft.Container):
                 spacing=10,
                 tight=True,
             ),
-            bgcolor=ft.Colors.with_opacity(0.25, "#282A36"),
+            bgcolor="#202B3A",
             border_radius=12,
             padding=16,
         )
@@ -123,7 +124,12 @@ class AnalyticsView(ft.Container):
                     controls=[
                         ft.Column(
                             controls=[
-                                ft.Text(label, size=13, weight=ft.FontWeight.BOLD),
+                                ft.Text(
+                                    label,
+                                    size=13,
+                                    weight=ft.FontWeight.BOLD,
+                                    color=ft.Colors.WHITE,
+                                ),
                                 ft.Text(details, size=11, color=ft.Colors.GREY_400),
                             ],
                             spacing=2,
@@ -176,7 +182,7 @@ class AnalyticsView(ft.Container):
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=4,
                     ),
-                    bgcolor=ft.Colors.with_opacity(0.3 if is_unlocked else 0.1, "#1E1E2E"),
+                    bgcolor="#34465C" if is_unlocked else "#202B3A",
                     border_radius=10,
                     padding=8,
                     width=132,
