@@ -204,6 +204,13 @@ class AppState:
         if listener not in self._pitch_listeners:
             self._pitch_listeners.append(listener)
 
+    def unsubscribe_pitch(self, listener: Callable[[], None]) -> None:
+        """Remove a pitch listener when its UI component is dismissed."""
+        try:
+            self._pitch_listeners.remove(listener)
+        except ValueError:
+            pass
+
     def subscribe_gamification(self, listener: Callable[[], None]) -> None:
         if listener not in self._gamification_listeners:
             self._gamification_listeners.append(listener)
