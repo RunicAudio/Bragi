@@ -6,7 +6,7 @@ Bragi is a desktop music-practice application for guitarists and other fretted-s
 
 Bragi is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio and NumPy for live capture, pitch analysis, chord detection, and synthesized ear-training playback. Music theory, application state, and local persistence are separated into dedicated modules.
 
-> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The local regression suite has since grown to **1,167 passing tests** (December 16, 2026). No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
+> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The main checkpoint's local regression suite passed **1,167 tests** (December 16, 2026). The Flet maintenance branch adds four regression tests; its updated CI count is pending. No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
 
 ## What Bragi Does
 
@@ -269,7 +269,7 @@ Bragi does not yet validate a specific fretboard position, complete guitar voici
 
 ## Platform and Release Status
 
-The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The current local regression suite has since grown to 1,167 passing tests (December 16, 2026). The release workflow now invokes Flet's build command in non-interactive mode so Flet can provision its required Flutter SDK in CI. A successful tagged packaging run still needs to be verified before downloadable packages can be considered available.
+The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The main checkpoint's local regression suite passed 1,167 tests (December 16, 2026). The Flet maintenance branch adds four regression tests; its updated CI count is pending. The release workflow now invokes Flet's build command in non-interactive mode so Flet can provision its required Flutter SDK in CI. A successful tagged packaging run still needs to be verified before downloadable packages can be considered available.
 
 ### Current beta distribution target
 
@@ -591,7 +591,7 @@ Beta access currently allows testers to select every Ear Training level. This ma
 
 Automated tests verify application logic and expected behavior, but they do not replace manual testing of the actual application. UI behavior, audio playback, usability, and real-world exercise difficulty must also be evaluated during the Beta phase.
 
-**Latest verified local regression result:** 1,167 tests passed on December 16, 2026.
+**Latest verified main-checkpoint regression result:** 1,167 tests passed on December 16, 2026. The Flet maintenance branch adds four tests and is awaiting CI.
 
 The test count may change as new features and fixes are introduced. The full test suite should be run after significant changes and before publishing a release.
 
