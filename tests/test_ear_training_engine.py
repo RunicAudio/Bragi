@@ -341,10 +341,6 @@ class TestRegisterDistribution:
             EarTrainingLevel.INTERMEDIATE,
         ],
     )
-    @pytest.mark.parametrize(
-        "level",
-        [EarTrainingLevel.FOUNDATIONS, EarTrainingLevel.INTERMEDIATE],
-    )
     def test_chord_quality_uses_two_hand_keyboard_registers(self, level):
         generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
         for _ in range(300):
