@@ -42,7 +42,11 @@ class TestRhodesRendering:
     def test_higher_velocity_increases_attack_brightness(self, synth):
         def centroid(audio):
             segment = audio[: int(0.07 * synth.sample_rate)]
-            spectrum = np.abs(np.fft.rfft(segment))
+            # Window the short attack segment to suppress FFT leakage from
+            # the segment boundaries; otherwise the centroid is dominated
+            # by spectral leakage rather than the hammer-mode balance.
+            windowed = segment * np.hanning(len(segment))
+            spectrum = np.abs(np.fft.rfft(windowed))
             frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
             return np.sum(frequencies * spectrum) / np.sum(spectrum)
 
