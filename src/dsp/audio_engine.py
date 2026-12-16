@@ -10,7 +10,6 @@ import sys
 import time
 import queue
 import threading
-import asyncio
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -279,7 +278,7 @@ class AudioEngine:
             self._ui_page = page
 
     def _dispatch_live_pitch(self, live_pitch: LivePitch) -> None:
-        """Schedule pitch publication without touching a destroyed Flet session."""
+        """Publish pitch updates through Flet's thread-safe Page.run_task API."""
 
         with self._ui_page_lock:
             page = self._ui_page
@@ -287,28 +286,11 @@ class AudioEngine:
         if page is None:
             return
 
-        # Use Flet's public Page.loop property rather than session internals.
         try:
-            loop = page.loop
+            # Page.run_task is explicitly supported from worker threads and
+            # schedules the coroutine on this page's event loop.
+            page.run_task(self._publish_live_pitch, live_pitch)
         except RuntimeError:
-            with self._ui_page_lock:
-                if self._ui_page is page:
-                    self._ui_page = None
-            return
-
-        if loop is None or loop.is_closed():
-            with self._ui_page_lock:
-                if self._ui_page is page:
-                    self._ui_page = None
-            return
-
-        coroutine = self._publish_live_pitch(live_pitch)
-
-        try:
-            asyncio.run_coroutine_threadsafe(coroutine, loop)
-        except RuntimeError:
-            coroutine.close()
-
             with self._ui_page_lock:
                 if self._ui_page is page:
                     self._ui_page = None
