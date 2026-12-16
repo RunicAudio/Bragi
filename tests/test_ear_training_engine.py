@@ -300,6 +300,79 @@ class TestSingleNoteGeneration:
             for option in question.answer_options
         )
 
+class TestRegisterDistribution:
+
+    @pytest.mark.parametrize(
+        "level",
+        [
+            EarTrainingLevel.FOUNDATIONS,
+            EarTrainingLevel.INTERMEDIATE,
+        ],
+    )
+    def test_single_notes_cover_multiple_keyboard_registers(self, level):
+        generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
+        notes = [
+            generator.generate(level, ExerciseType.SINGLE_NOTE).midi_notes[0]
+            for _ in range(300)
+        ]
+
+        assert min(notes) < 48
+        assert max(notes) > 72
+        assert all(36 <= note <= 96 for note in notes)
+
+    @pytest.mark.parametrize(
+        "level",
+        [
+            EarTrainingLevel.FOUNDATIONS,
+            EarTrainingLevel.INTERMEDIATE,
+        ],
+    )
+    def test_chord_quality_roots_cover_multiple_keyboard_registers(
+        self, level
+    ):
+        generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
+        roots = []
+
+        for _ in range(300):
+            question = generator.generate(level, ExerciseType.CHORD_QUALITY)
+            root = question.midi_notes[0]
+            roots.append(root)
+
+            expected = tuple(
+                root + offset
+                for offset in CHORD_INTERVALS[question.chord_quality]
+            )
+            assert question.midi_notes == expected
+            assert max(question.midi_notes) <= 94
+
+        assert min(roots) < 48
+        assert max(roots) > 72
+
+    @pytest.mark.parametrize(
+        "exercise_type",
+        [
+            ExerciseType.CHORD_IDENTIFICATION,
+            ExerciseType.CHORD_INVERSION,
+        ],
+    )
+    def test_advanced_chords_cover_multiple_keyboard_registers(
+        self, exercise_type
+    ):
+        generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
+        roots = []
+
+        for _ in range(300):
+            question = generator.generate(
+                EarTrainingLevel.ADVANCED, exercise_type
+            )
+            roots.append(question.starting_note)
+            assert 36 <= question.starting_note <= 83
+            assert all(21 <= note <= 108 for note in question.midi_notes)
+
+        assert min(roots) < 48
+        assert max(roots) > 72
+
+
 class TestAnswerOptionLimiting:
 
     @pytest.mark.parametrize(
@@ -669,7 +742,7 @@ class TestChordGeneration:
                 )
 
             assert question.midi_notes == expected_notes
-            assert all(36 <= note <= 96 for note in question.midi_notes)
+            assert all(36 <= note <= 108 for note in question.midi_notes)
 
             assert question.chord_root is not None
             assert question.chord_quality is not None
@@ -753,9 +826,9 @@ class TestChordGeneration:
 
             assert len(question.midi_notes) == 3
 
-            assert 36 <= question.starting_note <= 72
+            assert 36 <= question.starting_note <= 83
             assert all(
-                36 <= note <= 96
+                36 <= note <= 108
                 for note in question.midi_notes
             )
 

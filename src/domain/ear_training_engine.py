@@ -541,7 +541,7 @@ class EarTrainingQuestionGenerator:
     ) -> EarTrainingQuestion:
         """Generate a single-note identification question."""
 
-        midi_number = self.rng.randint(48, 83)
+        midi_number = self.rng.randint(36, 96)
 
         if level == EarTrainingLevel.FOUNDATIONS:
             target = self._pitch_class_name(midi_number)
@@ -792,7 +792,7 @@ class EarTrainingQuestionGenerator:
         qualities = CHORD_QUALITIES_BY_LEVEL[level]
         quality = self.rng.choice(qualities)
 
-        root_midi = self.rng.randint(48, 59)
+        root_midi = self.rng.randint(36, 83)
         root_name = self._pitch_class_name(root_midi)
 
         midi_notes = tuple(
@@ -822,7 +822,7 @@ class EarTrainingQuestionGenerator:
             EarTrainingLevel.INTERMEDIATE
         ]
 
-        root_midi = self.rng.randint(36, 72)
+        root_midi = self.rng.randint(36, 83)
         root_name = self._pitch_class_name(root_midi)
         quality = self.rng.choice(qualities)
 
@@ -906,7 +906,7 @@ class EarTrainingQuestionGenerator:
             "Second Inversion",
         )
 
-        root_midi = self.rng.randint(36, 72)
+        root_midi = self.rng.randint(36, 83)
         root_name = self._pitch_class_name(root_midi)
         quality = self.rng.choice(qualities)
         inversion = self.rng.randint(0, 2)
