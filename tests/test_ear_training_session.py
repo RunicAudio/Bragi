@@ -71,6 +71,9 @@ class FakeSamplePlayer:
             ("melodic", first_note, second_note, kwargs)
         )
 
+    def play_midi_sequence(self, midi_numbers, **kwargs):
+        self.calls.append(("sequence", list(midi_numbers), kwargs))
+
 
 def test_session_initializes_with_player_progress(session_context):
     session = session_context["session"]
@@ -457,6 +460,28 @@ def test_replay_uses_chord_playback_for_chord_inversion(
         )
     ]
     assert session.replay_count == 1
+
+def test_replay_uses_sequential_playback_for_chord_arpeggios(
+    session_context,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    sample_player = session_context["sample_player"]
+
+    session.select_level(EarTrainingLevel.INTERMEDIATE)
+    question = session.select_exercise(ExerciseType.CHORD_ARPEGGIO)
+    session.replay()
+
+    assert sample_player.calls == [
+        (
+            "sequence",
+            list(question.midi_notes),
+            {"note_duration_sec": 0.32, "gap_sec": 0.06},
+        )
+    ]
+    assert session.replay_count == 1
+
 
 def test_correct_answer_is_recorded(session_context):
     session = session_context["session"]
