@@ -953,8 +953,8 @@ class TestDSPWorkerProcessing:
 
         class DestroyedPage:
             @property
-            def session(self):
-                raise RuntimeError("An attempt to fetch destroyed session.")
+            def loop(self):
+                raise RuntimeError("An attempt to fetch destroyed page loop.")
 
         page = DestroyedPage()
         audio_engine.set_ui_page(page)
@@ -987,11 +987,9 @@ class TestDSPWorkerProcessing:
         from types import SimpleNamespace
         from unittest.mock import MagicMock
 
-        page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=MagicMock())
-            )
-        )
+        event_loop = MagicMock()
+        event_loop.is_closed.return_value = False
+        page = SimpleNamespace(loop=event_loop)
 
         audio_engine.set_ui_page(page)
 
@@ -1099,3 +1097,34 @@ class TestDSPWorkerProcessing:
         assert audio_engine._arpeggio_history == []
         assert audio_engine._active_strum_pcs == set()
         audio_engine.chroma_analyzer.clear.assert_called_once()
+
+
+
+def test_start_clears_audio_history_from_previous_stream(
+    audio_engine, monkeypatch
+):
+    from unittest.mock import MagicMock
+
+    audio_engine._arpeggio_history = [
+        (0, 100.0),
+        (4, 100.1),
+    ]
+    audio_engine._active_strum_pcs = {0, 4, 7}
+    audio_engine.chroma_analyzer._history.append(
+        np.ones(12, dtype=np.float32)
+    )
+
+    mock_stream = MagicMock()
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.InputStream",
+        lambda **kwargs: mock_stream,
+    )
+
+    audio_engine.start()
+
+    try:
+        assert audio_engine._arpeggio_history == []
+        assert audio_engine._active_strum_pcs == set()
+        assert len(audio_engine.chroma_analyzer._history) == 0
+    finally:
+        audio_engine.stop()
