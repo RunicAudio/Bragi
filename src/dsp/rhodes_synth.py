@@ -47,7 +47,7 @@ class RhodesSynthesizer:
         velocity_gain = velocity_position ** 0.85
         # Fixed gain and sublinear polyphonic scaling replace phase-dependent
         # whole-buffer peak normalization and preserve useful chord headroom.
-        note_gain = float(level) * 0.78 * velocity_gain / np.sqrt(len(notes))
+        note_gain = float(level) * 1.0 * velocity_gain / np.sqrt(len(notes))
 
         for midi in notes:
             f0 = 440.0 * (2.0 ** ((midi - 69) / 12.0))
