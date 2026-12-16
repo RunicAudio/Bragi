@@ -29,6 +29,7 @@ class ExerciseType(str, Enum):
     MELODIC_INTERVAL = "melodic_interval"
     HARMONIC_INTERVAL = "harmonic_interval"
     CHORD_QUALITY = "chord_quality"
+    CHORD_ARPEGGIO = "chord_arpeggio"
     NOTE_IDENTIFICATION = "note_identification"
     INTERVAL_IDENTIFICATION = "interval_identification"
     CHORD_IDENTIFICATION = "chord_identification"
@@ -465,12 +466,14 @@ LEVEL_EXERCISES = {
         ExerciseType.MELODIC_INTERVAL,
         ExerciseType.HARMONIC_INTERVAL,
         ExerciseType.CHORD_QUALITY,
+        ExerciseType.CHORD_ARPEGGIO,
     ),
     EarTrainingLevel.ADVANCED: (
         ExerciseType.NOTE_IDENTIFICATION,
         ExerciseType.INTERVAL_IDENTIFICATION,
         ExerciseType.CHORD_IDENTIFICATION,
         ExerciseType.CHORD_INVERSION,
+        ExerciseType.CHORD_ARPEGGIO,
         ExerciseType.COMPOUND_INTERVAL,
     ),
     EarTrainingLevel.ACTIVE_RECALL: (
@@ -540,6 +543,7 @@ class EarTrainingQuestionGenerator:
             ExerciseType.NOTE_IDENTIFICATION: self._generate_note_identification,
             ExerciseType.CHORD_IDENTIFICATION: self._generate_chord_identification,
             ExerciseType.CHORD_INVERSION: self._generate_chord_inversion,
+            ExerciseType.CHORD_ARPEGGIO: self._generate_chord_arpeggio,
             ExerciseType.COMPOUND_INTERVAL: self._generate_compound_interval,
         }
 
@@ -905,6 +909,38 @@ class EarTrainingQuestionGenerator:
             voicing=voicing,
         )
 
+    def _generate_chord_arpeggio(
+        self,
+        level: EarTrainingLevel,
+    ) -> EarTrainingQuestion:
+        """Generate a two-hand keyboard arpeggio for chord-quality practice."""
+        qualities = CHORD_QUALITIES_BY_LEVEL.get(
+            level, CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.INTERMEDIATE]
+        )
+        quality = self.rng.choice(qualities)
+        root_midi = self.rng.randint(60, 71)
+        descending = self.rng.choice((False, True))
+        direction = "Descending" if descending else "Ascending"
+        midi_notes = build_piano_arpeggio(
+            root_midi, quality, descending=descending
+        )
+        return EarTrainingQuestion(
+            level=level,
+            exercise_type=ExerciseType.CHORD_ARPEGGIO,
+            prompt=f"Identify the chord quality from the {direction.lower()} arpeggio.",
+            target_answer=quality,
+            midi_notes=midi_notes,
+            answer_options=(
+                ()
+                if level == EarTrainingLevel.ACTIVE_RECALL
+                else qualities
+            ),
+            starting_note=root_midi,
+            chord_quality=quality,
+            chord_root=self._pitch_class_name(root_midi),
+            voicing=direction,
+        )
+
     def _generate_chord_inversion(
         self,
         level: EarTrainingLevel,
@@ -1161,6 +1197,12 @@ class EarTrainingAnswerValidator:
                     )
                 )
 
+            if question.exercise_type == ExerciseType.CHORD_ARPEGGIO:
+                return (
+                    cls._normalize_chord_quality(answer)
+                    == cls._normalize_chord_quality(question.target_answer)
+                )
+
             if question.exercise_type == ExerciseType.CHORD_IDENTIFICATION:
                 parts = answer.split(" - ", 1)
 
@@ -1321,7 +1363,7 @@ class EarTrainingAnswerValidator:
                 and submitted_quality == target_quality
             )
 
-        if question.exercise_type == ExerciseType.CHORD_QUALITY:
+        if question.exercise_type in (ExerciseType.CHORD_QUALITY, ExerciseType.CHORD_ARPEGGIO):
             submitted_quality = cls._normalize_chord_quality(answer)
             target_quality = cls._normalize_chord_quality(
                 question.target_answer
