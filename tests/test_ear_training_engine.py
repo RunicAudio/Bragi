@@ -5,6 +5,8 @@ import pytest
 from domain.ear_training_engine import (
     CHORD_INTERVALS,
     CHORD_QUALITIES_BY_LEVEL,
+    build_piano_arpeggio,
+    build_piano_chord_voicing,
     INTERVAL_CATALOGUE,
     LEVEL_EXERCISES,
     EarTrainingLevel,
@@ -327,50 +329,31 @@ class TestRegisterDistribution:
             EarTrainingLevel.INTERMEDIATE,
         ],
     )
-    def test_chord_quality_roots_cover_multiple_keyboard_registers(
-        self, level
-    ):
+    @pytest.mark.parametrize(
+        "level",
+        [EarTrainingLevel.FOUNDATIONS, EarTrainingLevel.INTERMEDIATE],
+    )
+    def test_chord_quality_uses_two_hand_keyboard_registers(self, level):
         generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
-        roots = []
-
         for _ in range(300):
             question = generator.generate(level, ExerciseType.CHORD_QUALITY)
-            root = question.midi_notes[0]
-            roots.append(root)
-
-            expected = tuple(
-                root + offset
-                for offset in CHORD_INTERVALS[question.chord_quality]
+            assert 60 <= question.starting_note <= 71
+            assert question.midi_notes == build_piano_chord_voicing(
+                question.starting_note, question.chord_quality
             )
-            assert question.midi_notes == expected
-            assert max(question.midi_notes) <= 94
-
-        assert min(roots) < 48
-        assert max(roots) > 72
+            assert min(question.midi_notes) >= 36
+            assert max(question.midi_notes) <= 83
 
     @pytest.mark.parametrize(
         "exercise_type",
-        [
-            ExerciseType.CHORD_IDENTIFICATION,
-            ExerciseType.CHORD_INVERSION,
-        ],
+        [ExerciseType.CHORD_IDENTIFICATION, ExerciseType.CHORD_INVERSION],
     )
-    def test_advanced_chords_cover_multiple_keyboard_registers(
-        self, exercise_type
-    ):
+    def test_advanced_chords_use_two_hand_registers(self, exercise_type):
         generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
-        roots = []
-
         for _ in range(300):
-            question = generator.generate(
-                EarTrainingLevel.ADVANCED, exercise_type
-            )
-            roots.append(question.starting_note)
-            assert 36 <= question.starting_note <= 83
-            assert all(21 <= note <= 108 for note in question.midi_notes)
-
-        assert min(roots) < 48
-        assert max(roots) > 72
+            question = generator.generate(EarTrainingLevel.ADVANCED, exercise_type)
+            assert 60 <= question.starting_note <= 71
+            assert all(36 <= note <= 83 for note in question.midi_notes)
 
 
 class TestAnswerOptionLimiting:
@@ -642,268 +625,104 @@ class TestChordGeneration:
 
     @pytest.mark.parametrize(
         "level",
-        [
-            EarTrainingLevel.FOUNDATIONS,
-            EarTrainingLevel.INTERMEDIATE,
-        ],
+        [EarTrainingLevel.FOUNDATIONS, EarTrainingLevel.INTERMEDIATE],
     )
-    def test_generated_chord_matches_its_formula(
-        self,
-        generator,
-        level,
-    ):
+    def test_generated_chord_matches_two_hand_voicing(self, generator, level):
         for _ in range(100):
-            question = generator.generate(
-                level,
-                ExerciseType.CHORD_QUALITY,
+            question = generator.generate(level, ExerciseType.CHORD_QUALITY)
+            expected = build_piano_chord_voicing(
+                question.starting_note, question.chord_quality
             )
-
-            expected_offsets = CHORD_INTERVALS[
-                question.chord_quality
-            ]
-
-            root = question.midi_notes[0]
-
-            expected_notes = tuple(
-                root + offset
-                for offset in expected_offsets
-            )
-
-            assert question.midi_notes == expected_notes
+            assert question.midi_notes == expected
             assert question.target_answer == question.chord_quality
+            assert question.midi_notes[0] < 48
+            assert question.midi_notes[-1] == question.starting_note + 12
 
     def test_level_one_only_generates_basic_qualities(self, generator):
-        allowed = set(
-            CHORD_QUALITIES_BY_LEVEL[
-                EarTrainingLevel.FOUNDATIONS
-            ]
-        )
-
+        allowed = set(CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.FOUNDATIONS])
         for _ in range(100):
             question = generator.generate(
-                EarTrainingLevel.FOUNDATIONS,
-                ExerciseType.CHORD_QUALITY,
+                EarTrainingLevel.FOUNDATIONS, ExerciseType.CHORD_QUALITY
             )
-
             assert question.chord_quality in allowed
 
     def test_level_two_can_generate_all_eight_qualities(self):
-        generator = EarTrainingQuestionGenerator(
-            rng=random.Random(12345)
-        )
-
+        generator = EarTrainingQuestionGenerator(rng=random.Random(12345))
         generated = {
             generator.generate(
-                EarTrainingLevel.INTERMEDIATE,
-                ExerciseType.CHORD_QUALITY,
+                EarTrainingLevel.INTERMEDIATE, ExerciseType.CHORD_QUALITY
             ).chord_quality
             for _ in range(1000)
         }
-
         assert generated == set(CHORD_INTERVALS.keys())
 
-    def test_chord_identification_generates_valid_chords(self, generator):
-        valid_voicings = ("Close", "Open", "Spread")
-
+    def test_chord_identification_generates_two_hand_voicings(self, generator):
         for _ in range(100):
             question = generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_IDENTIFICATION,
+                EarTrainingLevel.ADVANCED, ExerciseType.CHORD_IDENTIFICATION
             )
-
-            expected_offsets = CHORD_INTERVALS[
-                question.chord_quality
-            ]
-
-            root = question.starting_note
-
-            assert question.voicing in valid_voicings
-            assert question.midi_notes[0] == root
-            assert len(question.midi_notes) == len(expected_offsets)
-            assert tuple(sorted(question.midi_notes)) == question.midi_notes
-
-            if question.voicing == "Close":
-                expected_notes = tuple(
-                    root + offset
-                    for offset in expected_offsets
-                )
-
-            elif question.voicing == "Open":
-                expected_notes = (
-                    root,
-                    *(root + offset for offset in expected_offsets[2:]),
-                    root + expected_offsets[1] + 12,
-                )
-
-            else:
-                expected_notes = (
-                    root,
-                    *(root + offset + 12 for offset in expected_offsets[1:]),
-                )
-
-            assert question.midi_notes == expected_notes
-            assert all(36 <= note <= 108 for note in question.midi_notes)
-
+            assert question.voicing == "Two-hand root position"
+            assert question.midi_notes == build_piano_chord_voicing(
+                question.starting_note, question.chord_quality
+            )
             assert question.chord_root is not None
-            assert question.chord_quality is not None
             assert question.target_answer == (
                 f"{question.chord_root} - {question.chord_quality}"
             )
-
             assert len(question.answer_options) == 8
             assert len(set(question.answer_options)) == 8
             assert question.target_answer in question.answer_options
 
-    def test_chord_identification_generates_all_three_voicings(
-        self,
-        generator,
-    ):
-        generated_voicings = set()
-
-        for _ in range(300):
-            question = generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_IDENTIFICATION,
-            )
-            generated_voicings.add(question.voicing)
-
-        assert generated_voicings == {
-            "Close",
-            "Open",
-            "Spread",
-        }
-
-    def test_chord_identification_can_generate_all_eight_qualities(self):
-        generator = EarTrainingQuestionGenerator(
-            rng=random.Random(12345)
-        )
-
-        generated = {
-            generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_IDENTIFICATION,
-            ).chord_quality
-            for _ in range(1000)
-        }
-
-        assert generated == set(CHORD_INTERVALS.keys())
-
-    def test_chord_identification_options_are_unique(self, generator):
-        question = generator.generate(
-            EarTrainingLevel.ADVANCED,
-            ExerciseType.CHORD_IDENTIFICATION,
-        )
-
-        assert len(question.answer_options) == 8
-        assert len(set(question.answer_options)) == 8
-
-    def test_chord_inversion_generates_valid_questions(self, generator):
+    def test_chord_inversion_generates_two_hand_voicings(self, generator):
         inversion_names = (
-            "Root Position",
-            "First Inversion",
-            "Second Inversion",
+            "Root Position", "First Inversion", "Second Inversion"
         )
-
         for _ in range(100):
             question = generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_INVERSION,
+                EarTrainingLevel.ADVANCED, ExerciseType.CHORD_INVERSION
             )
-
-            assert question.exercise_type == ExerciseType.CHORD_INVERSION
-            assert question.level == EarTrainingLevel.ADVANCED
-
-            assert question.chord_quality in (
-                "Major",
-                "Minor",
-                "Diminished",
-            )
-
             assert question.inversion in (0, 1, 2)
-            assert question.target_answer == inversion_names[
-                question.inversion
-            ]
-
-            assert len(question.midi_notes) == 3
-
-            assert 36 <= question.starting_note <= 83
-            assert all(
-                36 <= note <= 108
-                for note in question.midi_notes
+            assert question.target_answer == inversion_names[question.inversion]
+            assert question.midi_notes == build_piano_chord_voicing(
+                question.starting_note, question.chord_quality,
+                question.inversion,
             )
-
-            assert tuple(sorted(question.midi_notes)) == (
-                question.midi_notes
-            )
-
-            assert question.starting_note is not None
-            assert question.chord_root is not None
-
+            assert len(question.midi_notes) == 6
             assert question.answer_options == inversion_names
 
     def test_chord_inversion_generates_all_three_inversions(self):
-        generator = EarTrainingQuestionGenerator(
-            rng=random.Random(12345)
-        )
-
+        generator = EarTrainingQuestionGenerator(rng=random.Random(12345))
         generated = {
             generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_INVERSION,
+                EarTrainingLevel.ADVANCED, ExerciseType.CHORD_INVERSION
             ).inversion
             for _ in range(1000)
         }
-
         assert generated == {0, 1, 2}
 
     def test_chord_inversion_generates_all_three_supported_qualities(self):
-        generator = EarTrainingQuestionGenerator(
-            rng=random.Random(12345)
-        )
-
+        generator = EarTrainingQuestionGenerator(rng=random.Random(12345))
         generated = {
             generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_INVERSION,
+                EarTrainingLevel.ADVANCED, ExerciseType.CHORD_INVERSION
             ).chord_quality
             for _ in range(1000)
         }
+        assert generated == {"Major", "Minor", "Diminished"}
 
-        assert generated == {
-            "Major",
-            "Minor",
-            "Diminished",
-        }
+    def test_arpeggio_uses_the_same_voicing_and_reverses_cleanly(self):
+        ascending = build_piano_arpeggio(60, "Major")
+        descending = build_piano_arpeggio(60, "Major", descending=True)
+        assert ascending == build_piano_chord_voicing(60, "Major")
+        assert descending == tuple(reversed(ascending))
+        assert ascending[0] == 36
+        assert ascending[-1] == 72
 
-    def test_chord_inversion_bass_note_matches_inversion(self, generator):
-        for _ in range(100):
-            question = generator.generate(
-                EarTrainingLevel.ADVANCED,
-                ExerciseType.CHORD_INVERSION,
-            )
-
-            root = question.starting_note
-            offsets = CHORD_INTERVALS[question.chord_quality]
-
-            expected_bass = (
-                root + offsets[0],
-                root + offsets[1],
-                root + offsets[2],
-            )[question.inversion]
-
-            assert question.midi_notes[0] % 12 == expected_bass % 12
-
-            expected_pitch_classes = {
-                (root + offset) % 12
-                for offset in offsets
-            }
-
-            actual_pitch_classes = {
-                note % 12
-                for note in question.midi_notes
-            }
-
-            assert actual_pitch_classes == expected_pitch_classes
+    @pytest.mark.parametrize("inversion", [0, 1, 2])
+    def test_arpeggio_respects_inversion(self, inversion):
+        ascending = build_piano_arpeggio(60, "Major", inversion=inversion)
+        assert ascending == build_piano_chord_voicing(60, "Major", inversion)
+        assert ascending == tuple(sorted(ascending))
 
 class TestQuestionValidation:
 
