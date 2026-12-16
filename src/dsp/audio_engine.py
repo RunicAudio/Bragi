@@ -10,8 +10,6 @@ import sys
 import time
 import queue
 import threading
-import asyncio
-import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -280,7 +278,7 @@ class AudioEngine:
             self._ui_page = page
 
     def _dispatch_live_pitch(self, live_pitch: LivePitch) -> None:
-        """Schedule pitch publication without touching a destroyed Flet session."""
+        """Publish pitch updates through Flet's thread-safe Page.run_task API."""
 
         with self._ui_page_lock:
             page = self._ui_page
@@ -288,22 +286,11 @@ class AudioEngine:
         if page is None:
             return
 
-        # Retrieve the event loop before creating the coroutine.
         try:
-            loop = page.session.connection.loop
+            # Page.run_task is explicitly supported from worker threads and
+            # schedules the coroutine on this page's event loop.
+            page.run_task(self._publish_live_pitch, live_pitch)
         except RuntimeError:
-            with self._ui_page_lock:
-                if self._ui_page is page:
-                    self._ui_page = None
-            return
-
-        coroutine = self._publish_live_pitch(live_pitch)
-
-        try:
-            asyncio.run_coroutine_threadsafe(coroutine, loop)
-        except RuntimeError:
-            coroutine.close()
-
             with self._ui_page_lock:
                 if self._ui_page is page:
                     self._ui_page = None
@@ -349,6 +336,20 @@ class AudioEngine:
         if self.is_running:
             return
 
+        # Never replace a worker that failed to finish during stop().
+        if self._dsp_thread is not None:
+            if self._dsp_thread.is_alive():
+                self._dsp_thread.join(timeout=3.0)
+
+            if self._dsp_thread.is_alive():
+                print(
+                    "[AudioEngine] Previous DSP worker is still active; "
+                    "refusing to start a second worker."
+                )
+                return
+
+            self._dsp_thread = None
+
         # Determine the selected device's native audio capabilities.
         try:
             if self.device_id is not None:
@@ -387,6 +388,10 @@ class AudioEngine:
 
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
         self._last_ui_notify_time = 0.0
+
+        # A restarted or switched input must not inherit notes from the
+        # previous stream's chromagram or arpeggio accumulation windows.
+        self.clear_arpeggio_buffer()
 
         self._dsp_thread = threading.Thread(
             target=self._process_audio_queue,
@@ -444,15 +449,20 @@ class AudioEngine:
     def stop(self) -> None:
         self.is_running = False
 
-    # Stop audio capture before shutting down DSP processing.
-        if self.stream is not None:
+        # Stop and close independently: a failed stop must not skip close.
+        stream = self.stream
+        self.stream = None
+
+        if stream is not None:
             try:
-                self.stream.stop()
-                self.stream.close()
+                stream.stop()
             except Exception as e:
-                print(f"[AudioEngine] Stream shutdown warning: {e}")
-            finally:
-                self.stream = None
+                print(f"[AudioEngine] Stream stop warning: {e}")
+
+            try:
+                stream.close()
+            except Exception as e:
+                print(f"[AudioEngine] Stream close warning: {e}")
 
         # Allow the worker to finish processing queued audio.
         self._dsp_stop_event.set()

@@ -804,6 +804,7 @@ class TestDSPWorkerProcessing:
         assert audio_engine.get_accumulated_arpeggio_pcs() == {0}
 
     def test_dispatches_pitch_to_ui_page(self, audio_engine, monkeypatch):
+        from types import SimpleNamespace
         from unittest.mock import MagicMock
 
         mock_pitch = LivePitch(
@@ -813,34 +814,15 @@ class TestDSPWorkerProcessing:
             is_silent=False,
             is_in_tune=True,
         )
+        page = SimpleNamespace(run_task=MagicMock())
+        audio_engine.set_ui_page(page)
 
-        monkeypatch.setattr(
-            audio_engine.pitch_tracker,
-            "process_frame",
-            MagicMock(return_value=mock_pitch),
+        audio_engine._dispatch_live_pitch(mock_pitch)
+
+        page.run_task.assert_called_once_with(
+            audio_engine._publish_live_pitch,
+            mock_pitch,
         )
-
-        monkeypatch.setattr(
-            audio_engine.chroma_analyzer,
-            "process_frame",
-            MagicMock(return_value=(set(), np.zeros(12))),
-        )
-
-        mock_page = MagicMock()
-        audio_engine._ui_page = mock_page
-
-        class FakeStopEvent:
-            def __init__(self):
-                self.calls = 0
-
-            def is_set(self):
-                self.calls += 1
-                return self.calls >= 3
-
-            def set(self):
-                pass
-
-        audio_engine._dsp_stop_event = FakeStopEvent()
 
     def test_throttles_ui_dispatch_to_20_hz(
         self, audio_engine, monkeypatch
@@ -946,90 +928,52 @@ class TestDSPWorkerProcessing:
         pitch_mock.assert_called_once()
         assert audio_engine._last_ui_notify_time > 0
 
-    def test_detaches_destroyed_flet_session(
+    def test_detaches_destroyed_flet_page(
         self, audio_engine, monkeypatch
     ):
-        from unittest.mock import MagicMock
-
         class DestroyedPage:
-            @property
-            def session(self):
-                raise RuntimeError("An attempt to fetch destroyed session.")
+            def run_task(self, handler, *args):
+                raise RuntimeError("The Flet page is already closed.")
 
         page = DestroyedPage()
         audio_engine.set_ui_page(page)
 
-        publish_mock = MagicMock()
-
-        monkeypatch.setattr(
-            audio_engine,
-            "_publish_live_pitch",
-            publish_mock,
+        audio_engine._dispatch_live_pitch(
+            LivePitch(
+                note_name="E",
+                pitch_class=4,
+                frequency=329.63,
+                is_silent=False,
+                is_in_tune=True,
+            )
         )
-
-        mock_pitch = LivePitch(
-            note_name="E",
-            pitch_class=4,
-            frequency=329.63,
-            is_silent=False,
-            is_in_tune=True,
-        )
-
-        audio_engine._dispatch_live_pitch(mock_pitch)
 
         assert audio_engine._ui_page is None
-        publish_mock.assert_not_called()
 
-    def test_closes_coroutine_when_event_loop_scheduling_fails(
+    def test_detaches_page_when_task_scheduling_fails(
         self, audio_engine, monkeypatch
     ):
-        import inspect
         from types import SimpleNamespace
         from unittest.mock import MagicMock
 
         page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=MagicMock())
+            run_task=MagicMock(
+                side_effect=RuntimeError("Page is closing.")
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        audio_engine._dispatch_live_pitch(
+            LivePitch(
+                note_name="E",
+                pitch_class=4,
+                frequency=329.63,
+                is_silent=False,
+                is_in_tune=True,
             )
         )
 
-        audio_engine.set_ui_page(page)
-
-        async def fake_publish(live_pitch):
-            pass
-
-        monkeypatch.setattr(
-            audio_engine,
-            "_publish_live_pitch",
-            fake_publish,
-        )
-
-        scheduler_mock = MagicMock(
-            side_effect=RuntimeError("Event loop is closed.")
-        )
-
-        monkeypatch.setattr(
-            "dsp.audio_engine.asyncio.run_coroutine_threadsafe",
-            scheduler_mock,
-        )
-
-        mock_pitch = LivePitch(
-            note_name="E",
-            pitch_class=4,
-            frequency=329.63,
-            is_silent=False,
-            is_in_tune=True,
-        )
-
-        audio_engine._dispatch_live_pitch(mock_pitch)
-
-        scheduler_mock.assert_called_once()
-
-        scheduled_coroutine = scheduler_mock.call_args.args[0]
-
-        assert inspect.getcoroutinestate(scheduled_coroutine) == (
-            inspect.CORO_CLOSED
-        )
+        page.run_task.assert_called_once()
         assert audio_engine._ui_page is None
 
     def test_publish_live_pitch_updates_app_state(self, audio_engine):
@@ -1099,3 +1043,75 @@ class TestDSPWorkerProcessing:
         assert audio_engine._arpeggio_history == []
         assert audio_engine._active_strum_pcs == set()
         audio_engine.chroma_analyzer.clear.assert_called_once()
+
+
+
+def test_start_clears_audio_history_from_previous_stream(
+    audio_engine, monkeypatch
+):
+    from unittest.mock import MagicMock
+
+    audio_engine._arpeggio_history = [
+        (0, 100.0),
+        (4, 100.1),
+    ]
+    audio_engine._active_strum_pcs = {0, 4, 7}
+    audio_engine.chroma_analyzer._history.append(
+        np.ones(12, dtype=np.float32)
+    )
+
+    mock_stream = MagicMock()
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.InputStream",
+        lambda **kwargs: mock_stream,
+    )
+
+    audio_engine.start()
+
+    try:
+        assert audio_engine._arpeggio_history == []
+        assert audio_engine._active_strum_pcs == set()
+        assert len(audio_engine.chroma_analyzer._history) == 0
+    finally:
+        audio_engine.stop()
+
+
+
+def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
+    from unittest.mock import MagicMock
+
+    mock_stream = MagicMock()
+    mock_stream.stop.side_effect = RuntimeError("PortAudio stop failed")
+    audio_engine.stream = mock_stream
+    audio_engine.is_running = True
+
+    audio_engine.stop()
+
+    mock_stream.stop.assert_called_once()
+    mock_stream.close.assert_called_once()
+    assert audio_engine.stream is None
+    assert audio_engine.is_running is False
+
+
+
+def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
+    audio_engine,
+):
+    class StuckWorker:
+        def __init__(self):
+            self.join_calls = []
+
+        def is_alive(self):
+            return True
+
+        def join(self, timeout=None):
+            self.join_calls.append(timeout)
+
+    previous_worker = StuckWorker()
+    audio_engine._dsp_thread = previous_worker
+
+    audio_engine.start()
+
+    assert audio_engine._dsp_thread is previous_worker
+    assert previous_worker.join_calls == [3.0]
+    assert audio_engine.is_running is False

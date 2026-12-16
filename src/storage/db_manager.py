@@ -1022,7 +1022,7 @@ class DatabaseManager:
             daily_rows = conn.execute(
                 """
                 SELECT
-                    date(timestamp, 'unixepoch') AS practice_date,
+                    date(timestamp, 'unixepoch', 'localtime') AS practice_date,
                     COUNT(*) AS attempts,
                     COALESCE(SUM(is_correct), 0) AS correct
                 FROM practice_attempts

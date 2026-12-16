@@ -10,10 +10,9 @@ authors = [{ name = "Arthur Belanger" }]
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "flet==1.0.4",
+    "flet[cli]==1.1.4",
     "pydantic>=2.5.0",
     "numpy>=1.24.0",
-    "scipy>=1.10.0",
     "sounddevice>=0.4.6",
 ]
 
@@ -35,3 +34,15 @@ permissions = ["microphone"]
 [tool.flet.app]
 path = "src"
 module = "main"
+exclude = [
+    "assets/bg.png",
+    "assets/bragi-logo-master.png",
+    "assets/bragi-master-logo.png",
+    "assets/build-icons.ps1",
+    "assets/generate_icons.py",
+    "assets/release-description.md",
+    "assets/icons/bragi-icon-32x32.png",
+    "assets/icons/bragi-icon-128x128.png",
+    "assets/icons/bragi-icon-256x256.png",
+    "assets/icons/bragi.ico",
+]

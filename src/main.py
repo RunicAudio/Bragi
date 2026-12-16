@@ -30,6 +30,11 @@ def main(page: ft.Page) -> None:
     page.window.height = 900
     page.window.min_width = 1100
     page.window.min_height = 750
+    # Flet 1.1 defaults to neutral Material surfaces. Keep Bragi's
+    # previous tinted dark-control styling while using the newer runtime.
+    page.dark_theme = ft.Theme(
+        surfaces=ft.ThemeSurfaces.TONAL,
+    )
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 0
 
@@ -68,7 +73,16 @@ def main(page: ft.Page) -> None:
     audio_engine.start()
 
     # Shutdown handlers to prevent background thread crashes on exit
+    cleaned_up = False
+
     def cleanup():
+        nonlocal cleaned_up
+
+        if cleaned_up:
+            return
+
+        cleaned_up = True
+
         # Prevent further UI updates before shutting down audio.
         audio_engine.set_ui_page(None)
         audio_engine.stop()

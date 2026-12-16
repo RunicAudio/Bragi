@@ -489,6 +489,21 @@ def test_update_live_pitch_notifies_listeners(app_state):
     assert calls == ["changed"]
 
 
+def test_unsubscribe_pitch_stops_future_notifications(app_state):
+    state, _ = app_state
+    calls = []
+
+    listener = lambda: calls.append("changed")
+    state.subscribe_pitch(listener)
+    state.unsubscribe_pitch(listener)
+
+    state.update_live_pitch(
+        LivePitch(note_name="A", frequency=440.0)
+    )
+
+    assert calls == []
+
+
 # ============================================================
 # LISTENER ERROR HANDLING
 # ============================================================
