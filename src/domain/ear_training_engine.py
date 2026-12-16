@@ -424,7 +424,7 @@ def build_piano_chord_voicing(
         raise ValueError(f"Unsupported chord quality: {quality}")
     if not isinstance(root_midi, int) or isinstance(root_midi, bool) or not 60 <= root_midi <= 71:
         raise ValueError("The treble-clef chord root must be in MIDI 60–71.")
-    if inversion not in range(3) or isinstance(inversion, bool):
+    if not isinstance(inversion, int) or isinstance(inversion, bool) or inversion not in range(3):
         raise ValueError("Triad inversion must be 0, 1, or 2.")
 
     intervals = CHORD_INTERVALS[quality]
@@ -481,6 +481,7 @@ LEVEL_EXERCISES = {
         ExerciseType.INTERVAL_IDENTIFICATION,
         ExerciseType.CHORD_IDENTIFICATION,
         ExerciseType.CHORD_INVERSION,
+        ExerciseType.CHORD_ARPEGGIO,
         ExerciseType.COMPOUND_INTERVAL,
 ),
 }
