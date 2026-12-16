@@ -68,7 +68,16 @@ def main(page: ft.Page) -> None:
     audio_engine.start()
 
     # Shutdown handlers to prevent background thread crashes on exit
+    cleaned_up = False
+
     def cleanup():
+        nonlocal cleaned_up
+
+        if cleaned_up:
+            return
+
+        cleaned_up = True
+
         # Prevent further UI updates before shutting down audio.
         audio_engine.set_ui_page(None)
         audio_engine.stop()
