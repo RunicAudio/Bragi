@@ -11,7 +11,6 @@ import time
 import queue
 import threading
 import asyncio
-import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -288,10 +287,16 @@ class AudioEngine:
         if page is None:
             return
 
-        # Retrieve the event loop before creating the coroutine.
+        # Use Flet's public Page.loop property rather than session internals.
         try:
-            loop = page.session.connection.loop
+            loop = page.loop
         except RuntimeError:
+            with self._ui_page_lock:
+                if self._ui_page is page:
+                    self._ui_page = None
+            return
+
+        if loop is None or loop.is_closed():
             with self._ui_page_lock:
                 if self._ui_page is page:
                     self._ui_page = None
@@ -387,6 +392,10 @@ class AudioEngine:
 
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
         self._last_ui_notify_time = 0.0
+
+        # A restarted or switched input must not inherit notes from the
+        # previous stream's chromagram or arpeggio accumulation windows.
+        self.clear_arpeggio_buffer()
 
         self._dsp_thread = threading.Thread(
             target=self._process_audio_queue,
