@@ -189,7 +189,7 @@ class TestQuestionGeneration:
                 EarTrainingLevel.ACTIVE_RECALL,
                 ExerciseType.CHORD_ARPEGGIO,
             ),
-                        (
+            (
                 EarTrainingLevel.ADVANCED,
                 ExerciseType.CHORD_IDENTIFICATION,
             ),
@@ -668,6 +668,11 @@ class TestChordGeneration:
         }
         assert generated == set(CHORD_INTERVALS.keys())
 
+    def test_c_major_voicing_matches_conventional_two_hand_registers(self):
+        assert build_piano_chord_voicing(60, "Major") == (
+            36, 43, 60, 64, 67, 72
+        )
+
     def test_chord_identification_generates_two_hand_voicings(self, generator):
         for _ in range(100):
             question = generator.generate(
@@ -1067,6 +1072,16 @@ class TestEarTrainingAnswerValidator:
         )
 
         assert not EarTrainingAnswerValidator.validate(question, answer)
+
+    def test_active_recall_accepts_chord_arpeggio_quality(self):
+        question = self.make_question(
+            EarTrainingLevel.ACTIVE_RECALL,
+            ExerciseType.CHORD_ARPEGGIO,
+            "Major",
+            (36, 43, 60, 64, 67, 72),
+        )
+        assert EarTrainingAnswerValidator.validate(question, "Major")
+        assert not EarTrainingAnswerValidator.validate(question, "Minor")
 
     def test_active_recall_accepts_compound_interval(self):
         question = self.make_question(
