@@ -177,6 +177,18 @@ class TestQuestionGeneration:
                 EarTrainingLevel.INTERMEDIATE,
                 ExerciseType.CHORD_QUALITY,
             ),
+            (
+                EarTrainingLevel.INTERMEDIATE,
+                ExerciseType.CHORD_ARPEGGIO,
+            ),
+            (
+                EarTrainingLevel.ADVANCED,
+                ExerciseType.CHORD_ARPEGGIO,
+            ),
+            (
+                EarTrainingLevel.ACTIVE_RECALL,
+                ExerciseType.CHORD_ARPEGGIO,
+            ),
                         (
                 EarTrainingLevel.ADVANCED,
                 ExerciseType.CHORD_IDENTIFICATION,
@@ -709,6 +721,33 @@ class TestChordGeneration:
             for _ in range(1000)
         }
         assert generated == {"Major", "Minor", "Diminished"}
+
+    @pytest.mark.parametrize(
+        "level",
+        [
+            EarTrainingLevel.INTERMEDIATE,
+            EarTrainingLevel.ADVANCED,
+            EarTrainingLevel.ACTIVE_RECALL,
+        ],
+    )
+    def test_chord_arpeggio_questions_use_ordered_two_hand_patterns(self, level):
+        generator = EarTrainingQuestionGenerator(rng=random.Random(2026))
+        for _ in range(80):
+            question = generator.generate(level, ExerciseType.CHORD_ARPEGGIO)
+            expected = build_piano_arpeggio(
+                question.starting_note,
+                question.chord_quality,
+                descending=question.voicing == "Descending",
+            )
+            assert question.midi_notes == expected
+            assert question.target_answer == question.chord_quality
+            assert question.answer_options == (
+                ()
+                if level == EarTrainingLevel.ACTIVE_RECALL
+                else CHORD_QUALITIES_BY_LEVEL.get(
+                    level, CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.INTERMEDIATE]
+                )
+            )
 
     def test_arpeggio_uses_the_same_voicing_and_reverses_cleanly(self):
         ascending = build_piano_arpeggio(60, "Major")
