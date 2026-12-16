@@ -804,7 +804,6 @@ class TestDSPWorkerProcessing:
         assert audio_engine.get_accumulated_arpeggio_pcs() == {0}
 
     def test_dispatches_pitch_to_ui_page(self, audio_engine, monkeypatch):
-        import inspect
         from types import SimpleNamespace
         from unittest.mock import MagicMock
 
@@ -815,32 +814,15 @@ class TestDSPWorkerProcessing:
             is_silent=False,
             is_in_tune=True,
         )
-        event_loop = MagicMock()
-        event_loop.is_closed.return_value = False
-        page = SimpleNamespace(loop=event_loop)
+        page = SimpleNamespace(run_task=MagicMock())
         audio_engine.set_ui_page(page)
-
-        async def fake_publish(live_pitch):
-            assert live_pitch == mock_pitch
-
-        monkeypatch.setattr(
-            audio_engine,
-            "_publish_live_pitch",
-            fake_publish,
-        )
-        scheduler = MagicMock()
-        monkeypatch.setattr(
-            "dsp.audio_engine.asyncio.run_coroutine_threadsafe",
-            scheduler,
-        )
 
         audio_engine._dispatch_live_pitch(mock_pitch)
 
-        scheduler.assert_called_once()
-        coroutine, scheduled_loop = scheduler.call_args.args
-        assert scheduled_loop is event_loop
-        assert inspect.getcoroutinestate(coroutine) == inspect.CORO_CREATED
-        coroutine.close()
+        page.run_task.assert_called_once_with(
+            audio_engine._publish_live_pitch,
+            mock_pitch,
+        )
 
     def test_throttles_ui_dispatch_to_20_hz(
         self, audio_engine, monkeypatch
@@ -946,88 +928,52 @@ class TestDSPWorkerProcessing:
         pitch_mock.assert_called_once()
         assert audio_engine._last_ui_notify_time > 0
 
-    def test_detaches_destroyed_flet_session(
+    def test_detaches_destroyed_flet_page(
         self, audio_engine, monkeypatch
     ):
-        from unittest.mock import MagicMock
-
         class DestroyedPage:
-            @property
-            def loop(self):
-                raise RuntimeError("An attempt to fetch destroyed page loop.")
+            def run_task(self, handler, *args):
+                raise RuntimeError("The Flet page is already closed.")
 
         page = DestroyedPage()
         audio_engine.set_ui_page(page)
 
-        publish_mock = MagicMock()
-
-        monkeypatch.setattr(
-            audio_engine,
-            "_publish_live_pitch",
-            publish_mock,
+        audio_engine._dispatch_live_pitch(
+            LivePitch(
+                note_name="E",
+                pitch_class=4,
+                frequency=329.63,
+                is_silent=False,
+                is_in_tune=True,
+            )
         )
-
-        mock_pitch = LivePitch(
-            note_name="E",
-            pitch_class=4,
-            frequency=329.63,
-            is_silent=False,
-            is_in_tune=True,
-        )
-
-        audio_engine._dispatch_live_pitch(mock_pitch)
 
         assert audio_engine._ui_page is None
-        publish_mock.assert_not_called()
 
-    def test_closes_coroutine_when_event_loop_scheduling_fails(
+    def test_detaches_page_when_task_scheduling_fails(
         self, audio_engine, monkeypatch
     ):
-        import inspect
         from types import SimpleNamespace
         from unittest.mock import MagicMock
 
-        event_loop = MagicMock()
-        event_loop.is_closed.return_value = False
-        page = SimpleNamespace(loop=event_loop)
-
+        page = SimpleNamespace(
+            run_task=MagicMock(
+                side_effect=RuntimeError("Page is closing.")
+            )
+        )
         audio_engine.set_ui_page(page)
 
-        async def fake_publish(live_pitch):
-            pass
-
-        monkeypatch.setattr(
-            audio_engine,
-            "_publish_live_pitch",
-            fake_publish,
+        audio_engine._dispatch_live_pitch(
+            LivePitch(
+                note_name="E",
+                pitch_class=4,
+                frequency=329.63,
+                is_silent=False,
+                is_in_tune=True,
+            )
         )
 
-        scheduler_mock = MagicMock(
-            side_effect=RuntimeError("Event loop is closed.")
-        )
-
-        monkeypatch.setattr(
-            "dsp.audio_engine.asyncio.run_coroutine_threadsafe",
-            scheduler_mock,
-        )
-
-        mock_pitch = LivePitch(
-            note_name="E",
-            pitch_class=4,
-            frequency=329.63,
-            is_silent=False,
-            is_in_tune=True,
-        )
-
-        audio_engine._dispatch_live_pitch(mock_pitch)
-
-        scheduler_mock.assert_called_once()
-
-        scheduled_coroutine = scheduler_mock.call_args.args[0]
-
-        assert inspect.getcoroutinestate(scheduled_coroutine) == (
-            inspect.CORO_CLOSED
-        )
+        page.run_task.assert_called_once()
         assert audio_engine._ui_page is None
 
     def test_publish_live_pitch_updates_app_state(self, audio_engine):
