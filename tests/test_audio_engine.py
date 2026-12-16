@@ -804,6 +804,8 @@ class TestDSPWorkerProcessing:
         assert audio_engine.get_accumulated_arpeggio_pcs() == {0}
 
     def test_dispatches_pitch_to_ui_page(self, audio_engine, monkeypatch):
+        import inspect
+        from types import SimpleNamespace
         from unittest.mock import MagicMock
 
         mock_pitch = LivePitch(
@@ -813,34 +815,32 @@ class TestDSPWorkerProcessing:
             is_silent=False,
             is_in_tune=True,
         )
+        event_loop = MagicMock()
+        event_loop.is_closed.return_value = False
+        page = SimpleNamespace(loop=event_loop)
+        audio_engine.set_ui_page(page)
+
+        async def fake_publish(live_pitch):
+            assert live_pitch == mock_pitch
 
         monkeypatch.setattr(
-            audio_engine.pitch_tracker,
-            "process_frame",
-            MagicMock(return_value=mock_pitch),
+            audio_engine,
+            "_publish_live_pitch",
+            fake_publish,
         )
-
+        scheduler = MagicMock()
         monkeypatch.setattr(
-            audio_engine.chroma_analyzer,
-            "process_frame",
-            MagicMock(return_value=(set(), np.zeros(12))),
+            "dsp.audio_engine.asyncio.run_coroutine_threadsafe",
+            scheduler,
         )
 
-        mock_page = MagicMock()
-        audio_engine._ui_page = mock_page
+        audio_engine._dispatch_live_pitch(mock_pitch)
 
-        class FakeStopEvent:
-            def __init__(self):
-                self.calls = 0
-
-            def is_set(self):
-                self.calls += 1
-                return self.calls >= 3
-
-            def set(self):
-                pass
-
-        audio_engine._dsp_stop_event = FakeStopEvent()
+        scheduler.assert_called_once()
+        coroutine, scheduled_loop = scheduler.call_args.args
+        assert scheduled_loop is event_loop
+        assert inspect.getcoroutinestate(coroutine) == inspect.CORO_CREATED
+        coroutine.close()
 
     def test_throttles_ui_dispatch_to_20_hz(
         self, audio_engine, monkeypatch
