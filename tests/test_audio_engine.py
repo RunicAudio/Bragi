@@ -1145,3 +1145,27 @@ def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
     mock_stream.close.assert_called_once()
     assert audio_engine.stream is None
     assert audio_engine.is_running is False
+
+
+
+def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
+    audio_engine,
+):
+    class StuckWorker:
+        def __init__(self):
+            self.join_calls = []
+
+        def is_alive(self):
+            return True
+
+        def join(self, timeout=None):
+            self.join_calls.append(timeout)
+
+    previous_worker = StuckWorker()
+    audio_engine._dsp_thread = previous_worker
+
+    audio_engine.start()
+
+    assert audio_engine._dsp_thread is previous_worker
+    assert previous_worker.join_calls == [3.0]
+    assert audio_engine.is_running is False
