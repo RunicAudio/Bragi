@@ -78,7 +78,7 @@ class RhodesSynthesizer:
         note_gain = (
             float(level)
             * velocity_gain
-            * 0.68
+            * 0.58
             / np.sqrt(len(notes))
         )
 
@@ -120,7 +120,8 @@ class RhodesSynthesizer:
                 if frequency >= self.sample_rate * 0.5:
                     continue
                 velocity_amplitude = amplitude * (0.55 + 0.75 * brightness)
-                strike_decay = mode_decay * (1.0 - 0.35 * velocity_position)
+                # Harder strikes retain their bright hammer modes slightly longer.
+                strike_decay = mode_decay * (0.85 + 0.30 * velocity_position)
                 voice += (
                     velocity_amplitude
                     * np.sin(2.0 * np.pi * frequency * t + 0.2)
