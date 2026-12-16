@@ -36,6 +36,7 @@ class EarTrainingView(ft.Container):
         ExerciseType.MELODIC_INTERVAL: "Melodic Intervals",
         ExerciseType.HARMONIC_INTERVAL: "Harmonic Intervals",
         ExerciseType.CHORD_QUALITY: "Chord Quality",
+        ExerciseType.CHORD_ARPEGGIO: "Chord Arpeggios",
         ExerciseType.NOTE_IDENTIFICATION: "Note Identification",
         ExerciseType.INTERVAL_IDENTIFICATION: "Interval Identification",
         ExerciseType.CHORD_IDENTIFICATION: "Chord Identification",
