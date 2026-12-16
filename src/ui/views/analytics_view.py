@@ -52,6 +52,7 @@ class AnalyticsView(ft.Container):
     @staticmethod
     def _metric_card(label: str, value: str, color) -> ft.Control:
         return ft.Container(
+            col={"xs": 12, "sm": 6, "lg": 3},
             content=ft.Column(
                 controls=[
                     ft.Text(label, size=12, color=ft.Colors.GREY_400),
@@ -63,12 +64,17 @@ class AnalyticsView(ft.Container):
             bgcolor="#29384A",
             border_radius=10,
             padding=14,
-            width=300,
         )
 
     @staticmethod
-    def _section(title: str, controls: list[ft.Control]) -> ft.Control:
+    def _section(
+        title: str,
+        controls: list[ft.Control],
+        col: int | dict = 12,
+        centered: bool = False,
+    ) -> ft.Control:
         return ft.Container(
+            col=col,
             content=ft.Column(
                 controls=[
                     ft.Text(
@@ -81,6 +87,11 @@ class AnalyticsView(ft.Container):
                 ],
                 spacing=10,
                 tight=True,
+                horizontal_alignment=(
+                    ft.CrossAxisAlignment.CENTER
+                    if centered
+                    else ft.CrossAxisAlignment.START
+                ),
             ),
             bgcolor="#202B3A",
             border_radius=12,
@@ -92,6 +103,7 @@ class AnalyticsView(ft.Container):
         breakdown: dict,
         names: dict | None = None,
         show_speed: bool = True,
+        centered: bool = False,
     ) -> list[ft.Control]:
         if not breakdown:
             return [
@@ -99,6 +111,7 @@ class AnalyticsView(ft.Container):
                     "No recorded attempts yet.",
                     size=12,
                     color=ft.Colors.GREY_400,
+                    text_align=ft.TextAlign.CENTER if centered else ft.TextAlign.START,
                 )
             ]
 
@@ -129,14 +142,29 @@ class AnalyticsView(ft.Container):
                                     size=13,
                                     weight=ft.FontWeight.BOLD,
                                     color=ft.Colors.WHITE,
+                                    text_align=ft.TextAlign.CENTER if centered else ft.TextAlign.START,
                                 ),
-                                ft.Text(details, size=11, color=ft.Colors.GREY_400),
+                                ft.Text(
+                                    details,
+                                    size=11,
+                                    color=ft.Colors.GREY_400,
+                                    text_align=ft.TextAlign.CENTER if centered else ft.TextAlign.START,
+                                ),
                             ],
                             spacing=2,
-                            expand=True,
+                            expand=not centered,
+                            horizontal_alignment=(
+                                ft.CrossAxisAlignment.CENTER
+                                if centered
+                                else ft.CrossAxisAlignment.START
+                            ),
                         ),
                     ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    alignment=(
+                        ft.MainAxisAlignment.CENTER
+                        if centered
+                        else ft.MainAxisAlignment.START
+                    ),
                 )
             )
         return rows
@@ -270,6 +298,7 @@ class AnalyticsView(ft.Container):
                     spacing=18,
                 ),
             ],
+            col={"xs": 12, "lg": 6},
         )
 
         return ft.Column(
@@ -291,7 +320,7 @@ class AnalyticsView(ft.Container):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     wrap=True,
                 ),
-                ft.Row(
+                ft.ResponsiveRow(
                     controls=[
                         self._metric_card(
                             "Practice Attempts",
@@ -315,19 +344,54 @@ class AnalyticsView(ft.Container):
                         ),
                     ],
                     spacing=10,
-                    wrap=True,
+                    run_spacing=10,
                 ),
-                self._section(
-                    "Performance by View",
-                    self._breakdown_rows(view_breakdown, self.VIEW_NAMES),
+                ft.ResponsiveRow(
+                    controls=[
+                        self._section(
+                            "Performance by View",
+                            self._breakdown_rows(view_breakdown, self.VIEW_NAMES),
+                            col={"xs": 12, "lg": 6},
+                        ),
+                        self._section(
+                            "Trainer Performance",
+                            self._breakdown_rows(trainer_breakdown, self.TRAINER_MODE_NAMES),
+                            col={"xs": 12, "lg": 6},
+                        ),
+                    ],
+                    spacing=14,
+                    run_spacing=14,
                 ),
-                self._section(
-                    "Trainer Performance",
-                    self._breakdown_rows(trainer_breakdown, self.TRAINER_MODE_NAMES),
+                ft.ResponsiveRow(
+                    controls=[
+                        self._section(
+                            "Most Practiced Targets",
+                            self._breakdown_rows(target_breakdown, show_speed=False),
+                            col={"xs": 12, "lg": 6},
+                        ),
+                        self._section(
+                            "Ear Training Weak Areas",
+                            self._breakdown_rows(
+                                ear_weak_areas,
+                                show_speed=False,
+                            ),
+                            col={"xs": 12, "lg": 6},
+                        ),
+                    ],
+                    spacing=14,
+                    run_spacing=14,
                 ),
-                self._section(
-                    "Most Practiced Targets",
-                    self._breakdown_rows(target_breakdown, show_speed=False),
+                ft.ResponsiveRow(
+                    controls=[
+                        self._section(
+                            "Recent Practice Activity",
+                            activity_controls,
+                            col={"xs": 12, "lg": 6},
+                        ),
+                        boss_section,
+                    ],
+                    spacing=14,
+                    run_spacing=14,
                 ),
                 self._section(
                     "Ear Training Overview",
@@ -339,33 +403,46 @@ class AnalyticsView(ft.Container):
                                 ft.Text(f"Avg response: {ear.get('avg_response_speed_sec', 0.0):.2f}s", color=ft.Colors.WHITE),
                                 ft.Text(f"Avg replays: {ear.get('avg_replay_count', 0.0):.2f}", color=ft.Colors.WHITE),
                             ],
+                            alignment=ft.MainAxisAlignment.CENTER,
                             wrap=True,
                             spacing=18,
                         ),
-                        ft.Text("By exercise", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
-                        *self._breakdown_rows(ear_exercises, self.EXERCISE_NAMES, show_speed=False),
-                        ft.Text("By curriculum level", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
+                        ft.Text(
+                            "By exercise",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.AMBER_300,
+                            text_align=ft.TextAlign.CENTER,
+                        ),
+                        *self._breakdown_rows(
+                            ear_exercises,
+                            self.EXERCISE_NAMES,
+                            show_speed=False,
+                            centered=True,
+                        ),
+                        ft.Text(
+                            "By curriculum level",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.AMBER_300,
+                            text_align=ft.TextAlign.CENTER,
+                        ),
                         *self._breakdown_rows(
                             ear_levels,
                             {"1": "Foundations", "2": "Intermediate", "3": "Advanced", "4": "Active Recall"},
                             show_speed=False,
+                            centered=True,
                         ),
                     ],
+                    col=12,
+                    centered=True,
                 ),
-                self._section(
-                    "Ear Training Weak Areas",
-                    self._breakdown_rows(
-                        ear_weak_areas,
-                        show_speed=False,
-                    ),
-                ),
-                self._section("Recent Practice Activity", activity_controls),
-                boss_section,
                 self._build_badges(),
             ],
             spacing=14,
             expand=True,
             scroll=ft.ScrollMode.AUTO,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
     def _on_view_changed(self) -> None:
