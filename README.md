@@ -370,6 +370,7 @@ Bragi/
 │   │   ├── audio_engine.py
 │   │   ├── chromagram.py
 │   │   ├── pitch_tracker.py
+│   │   ├── rhodes_synth.py
 │   │   └── sample_player.py
 │   ├── storage/
 │   │   ├── db_manager.py
@@ -407,6 +408,7 @@ Bragi/
 │   ├── test_note_spelling.py
 │   ├── test_pitch_tolerance.py
 │   ├── test_pitch_tracker.py
+│   ├── test_rhodes_synth.py
 │   ├── test_sample_player.py
 │   ├── test_scale_definitions.py
 │   ├── test_trainer_view.py
