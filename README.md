@@ -326,20 +326,30 @@ The following tree shows the main application and release files on the current `
 Bragi/
 ├── .github/
 │   └── workflows/
-│       └── build.yml
+│       ├── build.yml
+│       └── tests.yml
 ├── installer.iss
+├── pyproject.toml
 ├── src/
 │   ├── assets/
+│   │   ├── icons/
+│   │   │   ├── bragi-icon-32x32.png
+│   │   │   ├── bragi-icon-64x64.png
+│   │   │   ├── bragi-icon-128x128.png
+│   │   │   ├── bragi-icon-256x256.png
+│   │   │   └── bragi.ico
 │   │   ├── analytic_bg.png
 │   │   ├── ear_trainer_bg.png
 │   │   ├── home_bg.png
 │   │   ├── trainer_bg.png
 │   │   ├── tuner_bg.png
-│   │   ├── icon.ico
+│   │   ├── bragi-logo-master.png
+│   │   ├── bragi-master-logo.png
 │   │   ├── icon.png
-│   │   ├── logo.ico
-│   │   ├── logo.png
-│   │   └── release-description.md
+│   │   ├── icon_windows.ico
+│   │   ├── generate_icons.py
+│   │   └── build-icons.ps1
+│   ├── Bragi.spec
 │   ├── main.py
 │   ├── core/
 │   │   ├── app_state.py
@@ -352,7 +362,9 @@ Bragi/
 │   │   ├── instrument_definitions.py
 │   │   ├── music_theory.py
 │   │   ├── note_spelling.py
-│   │   └── scale_definitions.py
+│   │   ├── pitch_tolerance.py
+│   │   ├── scale_definitions.py
+│   │   └── tuner_smoothing.py
 │   ├── dsp/
 │   │   ├── audio_engine.py
 │   │   ├── chromagram.py
@@ -380,9 +392,7 @@ Bragi/
 │           ├── trainer_view.py
 │           └── tuner_view.py
 ├── tests/
-│   ├── fixtures/
-│   │   └── real_guitar/
-│   │       └── low_e2.wav
+│   ├── fixtures/real_guitar/low_e2.wav
 │   ├── test_app_state.py
 │   ├── test_audio_engine.py
 │   ├── test_chord_definitions.py
@@ -394,11 +404,14 @@ Bragi/
 │   ├── test_instrument_definitions.py
 │   ├── test_music_theory.py
 │   ├── test_note_spelling.py
+│   ├── test_pitch_tolerance.py
 │   ├── test_pitch_tracker.py
-│   └── test_scale_definitions.py
+│   ├── test_sample_player.py
+│   ├── test_scale_definitions.py
+│   ├── test_trainer_view.py
+│   └── test_tuner_smoothing.py
 ├── analyze_guitar_test.py
 ├── record_guitar_test.py
-├── pyproject.toml
 ├── .gitignore
 └── README.md
 ```
