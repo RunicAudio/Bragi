@@ -354,6 +354,20 @@ class AudioEngine:
         if self.is_running:
             return
 
+        # Never replace a worker that failed to finish during stop().
+        if self._dsp_thread is not None:
+            if self._dsp_thread.is_alive():
+                self._dsp_thread.join(timeout=3.0)
+
+            if self._dsp_thread.is_alive():
+                print(
+                    "[AudioEngine] Previous DSP worker is still active; "
+                    "refusing to start a second worker."
+                )
+                return
+
+            self._dsp_thread = None
+
         # Determine the selected device's native audio capabilities.
         try:
             if self.device_id is not None:
