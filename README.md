@@ -343,6 +343,7 @@ Bragi/
 │   │   ├── home_bg.png
 │   │   ├── trainer_bg.png
 │   │   ├── tuner_bg.png
+│   │   ├── bg.png
 │   │   ├── bragi-logo-master.png
 │   │   ├── bragi-master-logo.png
 │   │   ├── icon.png
