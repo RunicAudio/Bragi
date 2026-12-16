@@ -408,6 +408,52 @@ CHORD_INTERVALS = {
     "Minor 7th": (0, 3, 7, 10),
 }
 
+def build_piano_chord_voicing(
+    root_midi: int,
+    quality: str,
+    inversion: int = 0,
+) -> Tuple[int, ...]:
+    """Build a practical two-hand piano voicing around a treble-clef root.
+
+    root_midi is the chord root in octave 4 (MIDI 60–71). The left hand
+    supplies the inversion bass and a supporting chord tone; the right hand
+    plays the chord in root position with the root doubled one octave above.
+    """
+    if quality not in CHORD_INTERVALS:
+        raise ValueError(f"Unsupported chord quality: {quality}")
+    if not isinstance(root_midi, int) or isinstance(root_midi, bool) or not 60 <= root_midi <= 71:
+        raise ValueError("The treble-clef chord root must be in MIDI 60–71.")
+    if inversion not in range(3) or isinstance(inversion, bool):
+        raise ValueError("Triad inversion must be 0, 1, or 2.")
+
+    intervals = CHORD_INTERVALS[quality]
+    if len(intervals) < 3:
+        raise ValueError("A piano voicing requires at least three chord tones.")
+
+    root, third, fifth = (root_midi + intervals[index] for index in range(3))
+    bass_pairs = (
+        (root - 24, fifth - 24),
+        (third - 24, fifth - 24),
+        (fifth - 24, root - 12),
+    )
+    left_hand = bass_pairs[inversion]
+    right_hand = tuple(root_midi + interval for interval in intervals) + (root_midi + 12,)
+    return tuple(sorted((*left_hand, *right_hand)))
+
+
+def build_piano_arpeggio(
+    root_midi: int,
+    quality: str,
+    inversion: int = 0,
+    descending: bool = False,
+) -> Tuple[int, ...]:
+    """Return a two-hand chord voicing as a playable ascending/descending run."""
+    notes = build_piano_chord_voicing(root_midi, quality, inversion)
+    if descending:
+        return tuple(reversed(notes))
+    return notes
+
+
 LEVEL_EXERCISES = {
     EarTrainingLevel.FOUNDATIONS: (
         ExerciseType.SINGLE_NOTE,
@@ -792,13 +838,9 @@ class EarTrainingQuestionGenerator:
         qualities = CHORD_QUALITIES_BY_LEVEL[level]
         quality = self.rng.choice(qualities)
 
-        root_midi = self.rng.randint(36, 83)
+        root_midi = self.rng.randint(60, 71)
         root_name = self._pitch_class_name(root_midi)
-
-        midi_notes = tuple(
-            root_midi + offset
-            for offset in CHORD_INTERVALS[quality]
-        )
+        midi_notes = build_piano_chord_voicing(root_midi, quality)
 
         return EarTrainingQuestion(
             level=level,
@@ -822,36 +864,11 @@ class EarTrainingQuestionGenerator:
             EarTrainingLevel.INTERMEDIATE
         ]
 
-        root_midi = self.rng.randint(36, 83)
+        root_midi = self.rng.randint(60, 71)
         root_name = self._pitch_class_name(root_midi)
         quality = self.rng.choice(qualities)
-
-        voicing = self.rng.choice(
-            ("Close", "Open", "Spread")
-        )
-
-        chord_offsets = CHORD_INTERVALS[quality]
-
-        if voicing == "Close":
-            voicing_offsets = chord_offsets
-
-        elif voicing == "Open":
-            voicing_offsets = (
-                chord_offsets[0],
-                *chord_offsets[2:],
-                chord_offsets[1] + 12,
-            )
-
-        else:  # Spread
-            voicing_offsets = (
-                chord_offsets[0],
-                *(offset + 12 for offset in chord_offsets[1:]),
-            )
-
-        midi_notes = tuple(
-            root_midi + offset
-            for offset in voicing_offsets
-        )
+        voicing = "Two-hand root position"
+        midi_notes = build_piano_chord_voicing(root_midi, quality)
 
         target_answer = f"{root_name} - {quality}"
 
@@ -906,20 +923,13 @@ class EarTrainingQuestionGenerator:
             "Second Inversion",
         )
 
-        root_midi = self.rng.randint(36, 83)
+        root_midi = self.rng.randint(60, 71)
         root_name = self._pitch_class_name(root_midi)
         quality = self.rng.choice(qualities)
         inversion = self.rng.randint(0, 2)
-
-        chord_tones = [
-            root_midi + offset
-            for offset in CHORD_INTERVALS[quality]
-        ]
-
-        # Move each successive chord tone into the bass.
-        for _ in range(inversion):
-            lowest_note = chord_tones.pop(0)
-            chord_tones.append(lowest_note + 12)
+        chord_tones = build_piano_chord_voicing(
+            root_midi, quality, inversion
+        )
 
         target_answer = inversion_names[inversion]
 
@@ -932,7 +942,7 @@ class EarTrainingQuestionGenerator:
                 else "Identify the chord inversion."
             ),
             target_answer=target_answer,
-            midi_notes=tuple(chord_tones),
+            midi_notes=chord_tones,
             answer_options=(
                 ()
                 if level == EarTrainingLevel.ACTIVE_RECALL
