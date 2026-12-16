@@ -34,3 +34,15 @@ permissions = ["microphone"]
 [tool.flet.app]
 path = "src"
 module = "main"
+exclude = [
+    "assets/bg.png",
+    "assets/bragi-logo-master.png",
+    "assets/bragi-master-logo.png",
+    "assets/build-icons.ps1",
+    "assets/generate_icons.py",
+    "assets/release-description.md",
+    "assets/icons/bragi-icon-32x32.png",
+    "assets/icons/bragi-icon-128x128.png",
+    "assets/icons/bragi-icon-256x256.png",
+    "assets/icons/bragi.ico",
+]
