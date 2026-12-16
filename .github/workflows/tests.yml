@@ -34,3 +34,45 @@ jobs:
 
       - name: Run test suite
         run: python -m pytest -q
+
+
+  build-windows:
+    name: Flet 1.1.4 Windows packaging smoke test
+    if: github.event_name == 'pull_request'
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install project and Flet CLI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Build Windows application
+        shell: pwsh
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+          flet build windows --yes --output build/windows --artifact Bragi --python-version 3.12 --build-version $version --build-number "${{ github.run_number }}"
+          if (-not (Test-Path "build/windows/Bragi.exe")) {
+            Get-ChildItem build/windows -Recurse | Select-Object FullName
+            throw "Expected build/windows/Bragi.exe was not produced."
+          }
+
+      - name: Verify Bragi Windows icon was packaged
+        shell: pwsh
+        run: |
+          $sourceIcon = (Get-FileHash "src/assets/icon_windows.ico" -Algorithm SHA256).Hash
+          $builtIcon = (Get-FileHash "build/flutter/windows/runner/resources/app_icon.ico" -Algorithm SHA256).Hash
+          if ($sourceIcon -ne $builtIcon) {
+            throw "The packaged Windows icon does not match src/assets/icon_windows.ico."
+          }
