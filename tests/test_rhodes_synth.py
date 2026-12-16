@@ -39,14 +39,29 @@ class TestRhodesRendering:
         hard = synth.render_notes([60], 1.0, velocity=120)
         assert np.sqrt(np.mean(hard**2)) > np.sqrt(np.mean(soft**2))
 
-    def test_higher_velocity_increases_brightness(self, synth):
+    def test_higher_velocity_increases_attack_brightness(self, synth):
         def centroid(audio):
-            spectrum = np.abs(np.fft.rfft(audio))
-            frequencies = np.fft.rfftfreq(len(audio), 1 / synth.sample_rate)
+            segment = audio[: int(0.07 * synth.sample_rate)]
+            spectrum = np.abs(np.fft.rfft(segment))
+            frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
             return np.sum(frequencies * spectrum) / np.sum(spectrum)
+
         soft = synth.render_notes([60], .8, velocity=35)
         hard = synth.render_notes([60], .8, velocity=120)
         assert centroid(hard) > centroid(soft)
+
+    def test_hammer_overtones_decay_faster_than_fundamental(self, synth):
+        audio = synth.render_notes([48], 0.8)
+        early = audio[: int(0.06 * synth.sample_rate)]
+        late = audio[int(0.20 * synth.sample_rate): int(0.50 * synth.sample_rate)]
+
+        def high_frequency_ratio(segment):
+            spectrum = np.abs(np.fft.rfft(segment * np.hanning(len(segment))))
+            frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
+            total = np.sum(spectrum)
+            return np.sum(spectrum[frequencies > 1800]) / total
+
+        assert high_frequency_ratio(early) > high_frequency_ratio(late)
 
     def test_rendering_is_deterministic(self, synth):
         np.testing.assert_array_equal(
@@ -61,7 +76,12 @@ class TestRhodesRendering:
 
     @pytest.mark.parametrize(
         "notes",
-        [[48, 52, 55], [36, 43, 48, 52, 55, 60], [21, 28, 33, 37, 40, 45]],
+        [
+            [48, 52, 55],
+            [36, 43, 48, 52, 55, 60],
+            [21, 28, 33, 37, 40, 45],
+            [84, 88, 91, 95, 98, 102],
+        ],
     )
     def test_chords_have_polyphonic_headroom(self, synth, notes):
         assert np.max(np.abs(synth.render_notes(notes, 1.2))) < 1.0
