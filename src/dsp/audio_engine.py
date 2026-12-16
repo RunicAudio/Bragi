@@ -453,15 +453,20 @@ class AudioEngine:
     def stop(self) -> None:
         self.is_running = False
 
-    # Stop audio capture before shutting down DSP processing.
-        if self.stream is not None:
+        # Stop and close independently: a failed stop must not skip close.
+        stream = self.stream
+        self.stream = None
+
+        if stream is not None:
             try:
-                self.stream.stop()
-                self.stream.close()
+                stream.stop()
             except Exception as e:
-                print(f"[AudioEngine] Stream shutdown warning: {e}")
-            finally:
-                self.stream = None
+                print(f"[AudioEngine] Stream stop warning: {e}")
+
+            try:
+                stream.close()
+            except Exception as e:
+                print(f"[AudioEngine] Stream close warning: {e}")
 
         # Allow the worker to finish processing queued audio.
         self._dsp_stop_event.set()
