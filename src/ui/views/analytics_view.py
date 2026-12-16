@@ -275,6 +275,7 @@ class AnalyticsView(ft.Container):
                     spacing=18,
                 ),
             ],
+            col={"xs": 12, "lg": 6},
         )
 
         return ft.Column(
@@ -388,10 +389,7 @@ class AnalyticsView(ft.Container):
                             activity_controls,
                             col={"xs": 12, "lg": 6},
                         ),
-                        ft.Container(
-                            content=boss_section,
-                            col={"xs": 12, "lg": 6},
-                        ),
+                        boss_section,
                     ],
                     spacing=14,
                     run_spacing=14,
