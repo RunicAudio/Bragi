@@ -190,7 +190,7 @@ Each player's Ear Training progress and attempt history are stored independently
 
 The MIDI foundation supports the full standard 88-key piano range, from A0 (MIDI 21) through C8 (MIDI 108).
 
-The current playback implementation is a procedural additive synthesizer, despite the legacy `SamplePlayer` class name. It generates MIDI notes and chords from a fundamental plus two harmonics, with a short attack and exponential decay. It is not a sampled piano or a detailed electric-piano model; higher-fidelity instrument timbres remain an audio-development goal.
+Ear Training playback uses a lightweight procedural Rhodes-style electric-piano model. It combines a register-aware, slightly inharmonic partial spectrum with independent partial decay, a short hammer transient, and velocity-dependent amplitude and brightness. Playback is deliberately dry and centered, without chorus, tremolo, saturation, or reverb, so pitch, interval, and chord structure remain easy to distinguish. No sample library or external audio assets are required.
 
 #### Analytics
 
@@ -370,6 +370,7 @@ Bragi/
 │   │   ├── audio_engine.py
 │   │   ├── chromagram.py
 │   │   ├── pitch_tracker.py
+│   │   ├── rhodes_synth.py
 │   │   └── sample_player.py
 │   ├── storage/
 │   │   ├── db_manager.py
@@ -407,6 +408,7 @@ Bragi/
 │   ├── test_note_spelling.py
 │   ├── test_pitch_tolerance.py
 │   ├── test_pitch_tracker.py
+│   ├── test_rhodes_synth.py
 │   ├── test_sample_player.py
 │   ├── test_scale_definitions.py
 │   ├── test_trainer_view.py
@@ -617,9 +619,9 @@ The following describes the implementation on `main`, rather than intended futur
 - **Continuous pitch analysis:** the pitch tracker analyzes rolling audio frames. A dedicated note-onset detector and robust idle-noise rejection are not yet implemented.
 - **Chord recognition:** strummed-chord validation checks target pitch classes. It does not identify a complete guitar voicing, inversion, string assignment, or fret position.
 - **Arpeggio recognition:** arpeggio mode checks accumulated pitch classes over a 2.5-second window. It does not yet validate note order, rhythmic accuracy, or a specific voicing.
-- **Ear-training scope:** All four levels are implemented, including foundational pitch and interval recognition, harmonic intervals, chord qualities, compound intervals, chord voicings, inversions, and typed-answer Active Recall. The curriculum is undergoing Beta usability and functional testing.
+- **Ear-training scope:** All four levels are implemented, including foundational pitch and interval recognition, harmonic intervals, chord qualities, two-hand keyboard voicings, chord inversions, ascending/descending chord arpeggios, compound intervals, and typed-answer Active Recall. The curriculum is undergoing Beta usability and functional testing.
 - **Ear-training analytics:** attempt logging, progress persistence, and aggregate analytics are implemented in the database layer. A dedicated analytics interface remains pending.
-- **Ear-training audio:** MIDI-based playback uses a basic additive synthesizer. A more expressive electric-piano timbre remains future work.
+- **Ear-training audio:** MIDI-based playback uses a dry, procedural Rhodes-style electric-piano voice. Its tonal model is intentionally simple and consistent; it is not a physical simulation of a specific vintage instrument.
 - **Tuning scope:** the tuner is chromatic. It does not currently provide automatic string-by-string tuning plans or alternate-tuning workflows.
 - **Progression streak:** the stored streak counts consecutive correct answers, not calendar days. The Analytics screen now labels this accurately.
 - **Badge progression:** 40 badge definitions are present, but unlock evaluation currently checks only a subset of badge IDs and conditions.

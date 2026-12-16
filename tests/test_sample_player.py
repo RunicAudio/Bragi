@@ -82,9 +82,11 @@ class TestAudioRendering:
         assert np.max(np.abs(audio)) <= 0.701
         assert np.any(audio != 0)
 
-    def test_renders_full_piano_range(self, player):
-        low_note = player._render_midi_notes([21], 1.0, 0.7)
-        high_note = player._render_midi_notes([108], 1.0, 0.7)
+    def test_renders_full_piano_range(self):
+        # C8 (MIDI 108) is above Nyquist at the 8 kHz fast-test rate.
+        full_range_player = SamplePlayer(sample_rate=44100)
+        low_note = full_range_player._render_midi_notes([21], 1.0, 0.7)
+        high_note = full_range_player._render_midi_notes([108], 1.0, 0.7)
 
         assert np.any(low_note != 0)
         assert np.any(high_note != 0)
