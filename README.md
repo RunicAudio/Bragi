@@ -4,9 +4,9 @@
 
 Bragi is a desktop music-practice application for guitarists and other fretted-string players. It brings live instrument input, pitch detection, note and chord exercises, ear training, music-theory explanations, configurable instrument tunings, and player-specific progress tracking into one application.
 
-Bragi is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio, NumPy, and SciPy-compatible numerical processing. Music theory, application state, and local persistence are separated into dedicated modules.
+Bragi is built with Python and Flet. Its audio pipeline uses SoundDevice/PortAudio and NumPy for live capture, pitch analysis, chord detection, and synthesized ear-training playback. Music theory, application state, and local persistence are separated into dedicated modules.
 
-> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The local regression suite has since grown to **1,087 passing tests** (November 29, 2026). No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
+> **Project status — Beta:** The current release line is **0.2.0**, and the `v0.2.0-beta.1` tag has been pushed. Its original tagged CI run passed **790 automated tests**, but Windows packaging failed because the hosted runner did not have a usable Flutter SDK and Flet could not complete its interactive setup prompt. The local regression suite has since grown to **1,167 passing tests** (December 16, 2026). No Windows installer or portable ZIP has been published yet. See the [tagged workflow run](https://github.com/RunicAudio/Bragi/actions/runs/45776811119), [GitHub Actions](https://github.com/RunicAudio/Bragi/actions), and [Releases](https://github.com/RunicAudio/Bragi/releases) for updates.
 
 ## What Bragi Does
 
@@ -31,11 +31,12 @@ It is an audio-based practice and learning tool. It does not currently identify 
 
 ### Live Instrument Trainer
 
-The Trainer provides three exercise modes:
+The Trainer provides four exercise modes:
 
 - **Single Note:** receive a note and string target, play it, and advance when the detected pitch satisfies the note and tuning checks for the configured hold duration.
 - **Strummed Chord:** strum a chord and let Bragi compare detected pitch classes with the target chord.
 - **Arpeggio Chord:** pick through a chord. Bragi accumulates detected pitch classes over a rolling 2.5-second window and checks for the required chord tones.
+- **Scale Recognition:** play each note in a generated one-octave ascending major, natural minor, major pentatonic, or minor pentatonic scale. The exercise advances note by note and records one completed attempt.
 
 The Trainer also includes:
 
@@ -189,7 +190,7 @@ Each player's Ear Training progress and attempt history are stored independently
 
 The MIDI foundation supports the full standard 88-key piano range, from A0 (MIDI 21) through C8 (MIDI 108).
 
-The current playback implementation provides MIDI note, multi-note, and melodic-interval playback through the dedicated SamplePlayer component. Natural sampled-instrument playback and additional instrument timbres are future audio-development goals.
+The current playback implementation is a procedural additive synthesizer, despite the legacy `SamplePlayer` class name. It generates MIDI notes and chords from a fundamental plus two harmonics, with a short attack and exponential decay. It is not a sampled piano or a detailed electric-piano model; higher-fidelity instrument timbres remain an audio-development goal.
 
 #### Analytics
 
@@ -201,7 +202,7 @@ The database supports Ear Training attempt history and aggregate analytics, incl
 - Response times.
 - Replay frequency.
 
-Dedicated Ear Training analytics presentation within the UI remains under development.
+The Analytics view now includes an Ear Training overview, exercise and curriculum-level breakdowns, and a weak-area summary based on recorded answers.
 
 ### Instruments and Custom Tunings
 
@@ -246,7 +247,7 @@ The Hero Boss challenge tracks consecutive note, chord, and arpeggio successes a
 
 There are 40 badge definitions across the application categories. Unlock evaluation is currently implemented for a subset of those definitions; the full catalog does not mean every badge condition is active.
 
-**Streak terminology:** the stored streak is a count of consecutive correct answers. It is not a calendar-based daily practice streak. The current Analytics screen still labels this value as “days”; that display label is inaccurate.
+**Streak terminology:** the stored streak is a count of consecutive correct answers. It is not a calendar-based daily practice streak. The Analytics view labels it “Correct-Answer Streak.”
 
 ## Supported Musical Scope
 
@@ -268,7 +269,7 @@ Bragi does not yet validate a specific fretboard position, complete guitar voici
 
 ## Platform and Release Status
 
-The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The current local regression suite has since grown to 1,087 passing tests. The CI environment must be corrected before downloadable packages are available.
+The automated release workflow is intended to build Windows x64 packages. The workflow definition is in place, but the first tagged build has not completed packaging successfully yet. The original tagged CI run passed its 790-test suite, while the Flet build stage stopped because Flutter was not available on the hosted runner and the CLI could not complete its interactive setup prompt. The current local regression suite has since grown to 1,167 passing tests (December 16, 2026). The release workflow now invokes Flet's build command in non-interactive mode so Flet can provision its required Flutter SDK in CI. A successful tagged packaging run still needs to be verified before downloadable packages can be considered available.
 
 ### Current beta distribution target
 
@@ -291,7 +292,7 @@ git push origin vX.Y.Z-beta.N
 
 Replace `X.Y.Z-beta.N` with a new version tag that matches the updated `project.version`. Do not reuse the existing `v0.2.0-beta.1` tag.
 
-The workflow uses Python 3.12 for its build environment and the project-pinned Flet 1.0.4 release.
+The workflow uses Python 3.12 for its build environment and the project-pinned Flet 1.1.4 release.
 
 ### Other platforms
 
@@ -306,9 +307,8 @@ Android and iOS packages are not currently supported. Mobile distribution requir
 | Technology | Role |
 |---|---|
 | Python 3.10+ | Application language and development runtime |
-| Flet 1.0.4 | Desktop UI and event handling |
+| Flet 1.1.4 | Desktop UI and event handling |
 | NumPy | Audio buffers and numerical analysis |
-| SciPy | Scientific-computing dependency |
 | SoundDevice / PortAudio | Audio input and generated audio playback |
 | Pydantic | Typed data models and validation |
 | SQLite | Local player profiles, practice history, and progression |
@@ -577,7 +577,7 @@ Beta access currently allows testers to select every Ear Training level. This ma
 
 Automated tests verify application logic and expected behavior, but they do not replace manual testing of the actual application. UI behavior, audio playback, usability, and real-world exercise difficulty must also be evaluated during the Beta phase.
 
-**Latest verified local regression result:** 1,087 tests passed on November 29, 2026.
+**Latest verified local regression result:** 1,167 tests passed on December 16, 2026.
 
 The test count may change as new features and fixes are introduced. The full test suite should be run after significant changes and before publishing a release.
 
@@ -605,11 +605,11 @@ The following describes the implementation on `main`, rather than intended futur
 - **Arpeggio recognition:** arpeggio mode checks accumulated pitch classes over a 2.5-second window. It does not yet validate note order, rhythmic accuracy, or a specific voicing.
 - **Ear-training scope:** All four levels are implemented, including foundational pitch and interval recognition, harmonic intervals, chord qualities, compound intervals, chord voicings, inversions, and typed-answer Active Recall. The curriculum is undergoing Beta usability and functional testing.
 - **Ear-training analytics:** attempt logging, progress persistence, and aggregate analytics are implemented in the database layer. A dedicated analytics interface remains pending.
-- **Ear-training audio:** MIDI-based playback is implemented, but the current sound-generation system has not yet been upgraded to a high-quality sampled piano instrument.
+- **Ear-training audio:** MIDI-based playback uses a basic additive synthesizer. A more expressive electric-piano timbre remains future work.
 - **Tuning scope:** the tuner is chromatic. It does not currently provide automatic string-by-string tuning plans or alternate-tuning workflows.
-- **Progression streak:** the stored streak counts consecutive correct answers, not calendar days. The Analytics screen's current “days” label is inaccurate.
+- **Progression streak:** the stored streak counts consecutive correct answers, not calendar days. The Analytics screen now labels this accurately.
 - **Badge progression:** 40 badge definitions are present, but unlock evaluation currently checks only a subset of badge IDs and conditions.
-- **Audio-device selection:** the preferred device list is Windows-specific. Generic input enumeration and selection on Linux and macOS still need work.
+- **Audio-device selection:** host-API preference is platform-aware (Windows WASAPI, macOS Core Audio, and Linux PulseAudio/ALSA). Real-device compatibility still requires hardware testing on each supported platform.
 - **Platform packages:** the current automated beta workflow publishes Windows x64 packages only. Linux/macOS packages and Android/iOS apps are not currently part of the release pipeline.
 
 These limitations should be considered when interpreting exercise results and analytics.
