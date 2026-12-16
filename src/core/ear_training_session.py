@@ -234,6 +234,13 @@ class EarTrainingSession:
                 gap_sec=0.25,
             )
 
+        elif question.exercise_type == ExerciseType.CHORD_ARPEGGIO:
+            self.sample_player.play_midi_sequence(
+                notes,
+                note_duration_sec=0.32,
+                gap_sec=0.06,
+            )
+
         elif question.exercise_type == ExerciseType.HARMONIC_INTERVAL:
             self.sample_player.play_midi_notes(
                 notes,

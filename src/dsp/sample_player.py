@@ -1,41 +1,32 @@
 """
-src/dsp/sample_player.py
-========================
-Thread-safe piano synthesizer supporting exact MIDI notes, melodic intervals,
-harmonic intervals, chord voicings, and note sequences.
+Thread-safe MIDI playback for Bragi Ear Training.
 
-Playback is asynchronous and serialized through a background worker to
-prevent overlapping sounddevice playback streams.
+The historical SamplePlayer name is retained for API compatibility. Audio is
+rendered by a lightweight procedural Rhodes-style electric-piano synthesizer.
 """
-
 import queue
 import threading
 
 import numpy as np
 import sounddevice as sd
 
-from domain.music_theory import (
-    MusicTheory,
-    PIANO_MIN_MIDI,
-    PIANO_MAX_MIDI,
-)
+from domain.music_theory import MusicTheory, PIANO_MIN_MIDI, PIANO_MAX_MIDI
+from dsp.rhodes_synth import RhodesSynthesizer
 
 
 class SamplePlayer:
-    """Synthesizes piano tones and manages serialized audio playback."""
+    """Render and serialize Rhodes-style Ear Training playback."""
 
     _audio_lock = threading.Lock()
 
     def __init__(self, sample_rate: int = 44100) -> None:
         if not isinstance(sample_rate, int) or isinstance(sample_rate, bool):
             raise ValueError("Sample rate must be an integer.")
-
         if sample_rate <= 0:
             raise ValueError("Sample rate must be positive.")
-
         self.sample_rate = sample_rate
+        self._synth = RhodesSynthesizer(sample_rate)
         self._playback_queue: queue.Queue[np.ndarray] = queue.Queue()
-
         self._worker = threading.Thread(
             target=self._playback_worker,
             daemon=True,
@@ -43,81 +34,43 @@ class SamplePlayer:
         )
         self._worker.start()
 
-    # ------------------------------------------------------------------
-    # Public playback API
-    # ------------------------------------------------------------------
-
     def play_midi_note(
-        self,
-        midi_number: int,
-        duration_sec: float = 1.0,
-        level: float = 0.70,
+        self, midi_number: int, duration_sec: float = 1.0,
+        level: float = 0.70, velocity: int = 96,
     ) -> None:
-        """Asynchronously plays one exact MIDI note."""
         self._validate_midi_notes([midi_number])
         self._validate_playback_settings(duration_sec, level)
-
-        audio = self._render_midi_notes(
-            [midi_number],
-            duration_sec,
-            level,
-        )
-        self._enqueue(audio)
+        self._enqueue(self._render_midi_notes([midi_number], duration_sec, level, velocity))
 
     def play_midi_notes(
-        self,
-        midi_numbers: list[int],
-        duration_sec: float = 1.2,
-        level: float = 0.70,
+        self, midi_numbers: list[int], duration_sec: float = 1.2,
+        level: float = 0.70, velocity: int = 96,
     ) -> None:
-        """Asynchronously plays multiple MIDI notes simultaneously."""
         notes = list(midi_numbers)
-
         if not notes:
             return
-
         self._validate_midi_notes(notes)
         self._validate_playback_settings(duration_sec, level)
-
-        audio = self._render_midi_notes(
-            notes,
-            duration_sec,
-            level,
-        )
-        self._enqueue(audio)
+        self._enqueue(self._render_midi_notes(notes, duration_sec, level, velocity))
 
     def play_melodic_interval(
-        self,
-        first_note: int,
-        second_note: int,
-        duration_sec: float = 0.65,
-        gap_sec: float = 0.20,
-        level: float = 0.70,
+        self, first_note: int, second_note: int, duration_sec: float = 0.65,
+        gap_sec: float = 0.20, level: float = 0.70, velocity: int = 96,
     ) -> None:
-        """Asynchronously plays two MIDI notes sequentially."""
         self.play_midi_sequence(
-            [first_note, second_note],
-            note_duration_sec=duration_sec,
-            gap_sec=gap_sec,
-            level=level,
+            [first_note, second_note], note_duration_sec=duration_sec,
+            gap_sec=gap_sec, level=level, velocity=velocity,
         )
 
     def play_midi_sequence(
-        self,
-        midi_numbers: list[int],
-        note_duration_sec: float = 0.65,
-        gap_sec: float = 0.15,
-        level: float = 0.70,
+        self, midi_numbers: list[int], note_duration_sec: float = 0.65,
+        gap_sec: float = 0.15, level: float = 0.70, velocity: int = 96,
     ) -> None:
-        """Asynchronously plays a sequence of individual MIDI notes."""
         notes = list(midi_numbers)
-
         if not notes:
             return
-
         self._validate_midi_notes(notes)
         self._validate_playback_settings(note_duration_sec, level)
-
         if (
             not isinstance(gap_sec, (int, float))
             or isinstance(gap_sec, bool)
@@ -125,83 +78,49 @@ class SamplePlayer:
             or gap_sec < 0
         ):
             raise ValueError("Gap duration must be a finite non-negative number.")
-
-        audio = self._render_midi_sequence(
-            notes,
-            note_duration_sec,
-            gap_sec,
-            level,
+        self._validate_velocity(velocity)
+        self._enqueue(
+            self._render_midi_sequence(
+                notes, note_duration_sec, gap_sec, level, velocity
+            )
         )
-        self._enqueue(audio)
 
-    # ------------------------------------------------------------------
-    # Backward-compatible API
-    # ------------------------------------------------------------------
-
+    # Backward-compatible interfaces.
     def play_pitch_classes(
-        self,
-        pitch_classes: set[int],
-        base_octave: int = 4,
+        self, pitch_classes: set[int], base_octave: int = 4,
         duration_sec: float = 1.2,
     ) -> None:
-        """Preserves the original pitch-class chord playback interface."""
         if not pitch_classes:
             return
-
         if not isinstance(base_octave, int) or isinstance(base_octave, bool):
             raise ValueError("Base octave must be an integer.")
-
-        midi_numbers = [
-            (base_octave + 1) * 12 + pc
-            for pc in pitch_classes
-        ]
-
-        self.play_midi_notes(
-            midi_numbers,
-            duration_sec=duration_sec,
-        )
+        notes = [(base_octave + 1) * 12 + pc for pc in pitch_classes]
+        self.play_midi_notes(notes, duration_sec=duration_sec)
 
     def play_note(
-        self,
-        note_name: str,
-        octave: int = 4,
-        duration_sec: float = 1.0,
+        self, note_name: str, octave: int = 4, duration_sec: float = 1.0,
     ) -> None:
-        """Preserves the original note-name playback interface."""
         pc = MusicTheory.note_to_pitch_class(note_name)
-
         if pc >= 0:
-            midi_number = (octave + 1) * 12 + pc
-
-            self.play_midi_note(
-                midi_number,
-                duration_sec=duration_sec,
-            )
-
-    # ------------------------------------------------------------------
-    # MIDI validation
-    # ------------------------------------------------------------------
+            self.play_midi_note((octave + 1) * 12 + pc, duration_sec=duration_sec)
 
     @staticmethod
     def _validate_midi_notes(midi_numbers: list[int]) -> None:
-        for midi_number in midi_numbers:
-            if (
-                not isinstance(midi_number, int)
-                or isinstance(midi_number, bool)
-            ):
+        for note in midi_numbers:
+            if not isinstance(note, int) or isinstance(note, bool):
                 raise ValueError("MIDI notes must be integers.")
-
-            if not PIANO_MIN_MIDI <= midi_number <= PIANO_MAX_MIDI:
+            if not PIANO_MIN_MIDI <= note <= PIANO_MAX_MIDI:
                 raise ValueError(
-                    f"MIDI note must be between "
-                    f"{PIANO_MIN_MIDI} and {PIANO_MAX_MIDI}."
+                    f"MIDI note must be between {PIANO_MIN_MIDI} and {PIANO_MAX_MIDI}."
                 )
 
     @staticmethod
-    def _validate_playback_settings(
-        duration_sec: float,
-        level: float,
-    ) -> None:
+    def _validate_velocity(velocity: int) -> None:
+        if not isinstance(velocity, int) or isinstance(velocity, bool) or not 1 <= velocity <= 127:
+            raise ValueError("Velocity must be an integer from 1 to 127.")
+
+    @classmethod
+    def _validate_playback_settings(cls, duration_sec: float, level: float) -> None:
         if (
             not isinstance(duration_sec, (int, float))
             or isinstance(duration_sec, bool)
@@ -209,7 +128,6 @@ class SamplePlayer:
             or duration_sec <= 0
         ):
             raise ValueError("Duration must be a finite positive number.")
-
         if (
             not isinstance(level, (int, float))
             or isinstance(level, bool)
@@ -218,102 +136,39 @@ class SamplePlayer:
         ):
             raise ValueError("Playback level must be greater than 0 and at most 1.")
 
-    # ------------------------------------------------------------------
-    # Audio rendering
-    # ------------------------------------------------------------------
-
     def _render_midi_notes(
-        self,
-        midi_numbers: list[int],
-        duration_sec: float,
-        level: float,
+        self, midi_numbers: list[int], duration_sec: float,
+        level: float, velocity: int = 96,
     ) -> np.ndarray:
-        """Renders simultaneous MIDI notes into one audio buffer."""
-        num_samples = int(self.sample_rate * duration_sec)
-
-        if num_samples <= 0:
-            raise ValueError("Duration is too short for the selected sample rate.")
-
-        t = np.arange(num_samples, dtype=np.float64) / self.sample_rate
-        mixed_signal = np.zeros(num_samples, dtype=np.float64)
-
-        for midi_number in midi_numbers:
-            frequency = MusicTheory.midi_number_to_frequency(midi_number)
-
-            fundamental = np.sin(2 * np.pi * frequency * t)
-            second_harmonic = 0.3 * np.sin(2 * np.pi * 2 * frequency * t)
-            third_harmonic = 0.1 * np.sin(2 * np.pi * 3 * frequency * t)
-
-            tone = (
-                fundamental
-                + second_harmonic
-                + third_harmonic
-            )
-
-            attack = np.minimum(1.0, t / 0.01)
-            decay = np.exp(-3.5 * t)
-            envelope = attack * decay
-
-            mixed_signal += tone * envelope
-
-        peak = np.max(np.abs(mixed_signal))
-
-        if peak > 0.001:
-            mixed_signal = (mixed_signal / peak) * level
-
-        return mixed_signal.astype(np.float32)
+        self._validate_velocity(velocity)
+        return self._synth.render_notes(midi_numbers, duration_sec, level, velocity)
 
     def _render_midi_sequence(
-        self,
-        midi_numbers: list[int],
-        note_duration_sec: float,
-        gap_sec: float,
-        level: float,
+        self, midi_numbers: list[int], note_duration_sec: float,
+        gap_sec: float, level: float, velocity: int = 96,
     ) -> np.ndarray:
-        """Renders individual notes separated by configurable silence."""
-        note_buffers = []
-
+        buffers = []
         gap_samples = int(self.sample_rate * gap_sec)
-
-        for index, midi_number in enumerate(midi_numbers):
-            note_buffer = self._render_midi_notes(
-                [midi_number],
-                note_duration_sec,
-                level,
+        for index, note in enumerate(midi_numbers):
+            buffers.append(
+                self._render_midi_notes([note], note_duration_sec, level, velocity)
             )
-            note_buffers.append(note_buffer)
-
             if gap_samples > 0 and index < len(midi_numbers) - 1:
-                note_buffers.append(
-                    np.zeros(gap_samples, dtype=np.float32)
-                )
-
-        return np.concatenate(note_buffers)
-
-    # ------------------------------------------------------------------
-    # Serialized playback
-    # ------------------------------------------------------------------
+                buffers.append(np.zeros(gap_samples, dtype=np.float32))
+        return np.concatenate(buffers)
 
     def _enqueue(self, audio: np.ndarray) -> None:
-        """Adds a rendered buffer to the playback queue."""
         if audio.size:
             self._playback_queue.put(audio)
 
     def _playback_worker(self) -> None:
-        """Processes queued buffers sequentially."""
         while True:
             audio = self._playback_queue.get()
-
             try:
                 with SamplePlayer._audio_lock:
-                    sd.play(
-                        audio,
-                        samplerate=self.sample_rate,
-                    )
+                    sd.play(audio, samplerate=self.sample_rate)
                     sd.wait()
-
             except Exception as err:
                 print(f"[SamplePlayer] Audio playback error: {err}")
-
             finally:
                 self._playback_queue.task_done()

@@ -32,6 +32,7 @@ class AnalyticsView(ft.Container):
         "melodic_interval": "Melodic Intervals",
         "harmonic_interval": "Harmonic Intervals",
         "chord_quality": "Chord Quality",
+        "chord_arpeggio": "Chord Arpeggios",
         "note_identification": "Note Identification",
         "interval_identification": "Interval Identification",
         "chord_identification": "Chord Identification",
