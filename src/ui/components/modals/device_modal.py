@@ -61,6 +61,7 @@ class DeviceModal(ft.AlertDialog):
                 ft.Button(content=ft.Text("Done"), on_click=lambda e: self._close(e)),
             ],
             actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            on_dismiss=self._on_dismiss,
         )
 
         self.app_state.subscribe_pitch(self._on_pitch_update)
@@ -142,6 +143,10 @@ class DeviceModal(ft.AlertDialog):
 
         if self.page:
             self.update()
+
+    def _on_dismiss(self, e: ft.ControlEvent) -> None:
+        """Release the live-pitch subscription when the dialog is dismissed."""
+        self.app_state.unsubscribe_pitch(self._on_pitch_update)
 
     def _on_pitch_update(self) -> None:
         live = self.app_state.live_pitch
