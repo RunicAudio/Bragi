@@ -71,119 +71,53 @@ class AudioEngine:
             cls._instance = cls()
         return cls._instance
 
-    def _select_input_host_api(
-        self,
-        host_apis: List[Dict[str, Any]],
-        devices: List[Dict[str, Any]],
-    ) -> Optional[int]:
-        """
-        Select one host API to avoid duplicate representations of devices.
-
-        Windows: WASAPI
-        macOS: Core Audio
-        Linux: PulseAudio, then ALSA
-        Other cases: system default input host API, then first available.
-        """
-
-        api_names = [
-            api.get("name", "")
-            for api in host_apis
-        ]
-
-        preferred_names = []
-
-        if sys.platform == "win32":
-            preferred_names = ["Windows WASAPI"]
-
-        elif sys.platform == "darwin":
-            preferred_names = ["Core Audio"]
-
-        elif sys.platform.startswith("linux"):
-            preferred_names = ["PulseAudio", "ALSA"]
-
-        # Use the preferred host API when available and it has inputs.
-        for preferred_name in preferred_names:
-            for api_index, api_name in enumerate(api_names):
-                if api_name.lower() == preferred_name.lower():
-                    if any(
-                        device.get("hostapi") == api_index
-                        and device.get("max_input_channels", 0) > 0
-                        for device in devices
-                    ):
-                        return api_index
-
-        # Fall back to the host API containing the system default input.
+    def _get_system_default_input_id(self) -> Optional[int]:
+        """Return the operating system's current default input device ID."""
         try:
-            default_input = sd.default.device[0]
+            default_device_id = sd.default.device[0]
+            if default_device_id is None:
+                return None
 
-            if default_input is not None and int(default_input) >= 0:
-                default_device = sd.query_devices(int(default_input))
-                default_api = default_device.get("hostapi")
-
-                if (
-                    default_api is not None
-                    and any(
-                        device.get("hostapi") == default_api
-                        and device.get("max_input_channels", 0) > 0
-                        for device in devices
-                    )
-                ):
-                    return int(default_api)
-
-        except Exception:
-            pass
-
-        # Last resort: first host API with an input-capable device.
-        for api_index in range(len(host_apis)):
-            if any(
-                device.get("hostapi") == api_index
-                and device.get("max_input_channels", 0) > 0
-                for device in devices
-            ):
-                return api_index
-
-        return None
+            default_device_id = int(default_device_id)
+            return default_device_id if default_device_id >= 0 else None
+        except (IndexError, TypeError, ValueError, AttributeError):
+            return None
 
     def get_input_devices(self) -> List[Dict[str, Any]]:
-        """Return input devices from one selected host API."""
+        """Return every input-capable device exposed by PortAudio.
 
+        PortAudio may expose the same physical device through multiple host
+        APIs. Keep each endpoint available because some drivers expose
+        capabilities or channels through only one of those APIs.
+        """
         input_devices = []
 
         try:
             devices = sd.query_devices()
             host_apis = sd.query_hostapis()
-
-            selected_api = self._select_input_host_api(
-                host_apis,
-                devices,
-            )
-
-            if selected_api is None:
-                print("[AudioEngine] No usable audio host API found.")
-                return []
-
-            selected_api_name = host_apis[selected_api]["name"]
-
-            default_device_id = host_apis[selected_api].get(
-                "default_input_device",
-                -1,
-            )
+            system_default_id = self._get_system_default_input_id()
 
             for device_id, device in enumerate(devices):
-                if device.get("hostapi") != selected_api:
-                    continue
-
                 channels = int(device.get("max_input_channels", 0))
-
                 if channels <= 0:
                     continue
 
+                host_api_index = device.get("hostapi")
+                if (
+                    host_api_index is not None
+                    and 0 <= int(host_api_index) < len(host_apis)
+                ):
+                    host_api_name = host_apis[int(host_api_index)].get(
+                        "name", "Unknown host API"
+                    )
+                else:
+                    host_api_name = "Unknown host API"
+
                 name = device.get("name", "Unknown input")
 
-                # This identity remains stable when PortAudio indexes change.
-                device_key = (
-                    f"{selected_api_name}|{name}|{channels}ch"
-                )
+                # Include the host API in the identity because PortAudio can
+                # expose the same device name through multiple APIs.
+                device_key = f"{host_api_name}|{name}|{channels}ch"
 
                 input_devices.append({
                     "id": device_id,
@@ -191,32 +125,40 @@ class AudioEngine:
                     "name": name,
                     "channels": channels,
                     "default_samplerate": device.get(
-                        "default_samplerate",
-                        44100,
+                        "default_samplerate", 44100
                     ),
-                    "host_api": selected_api_name,
-                    "is_default": device_id == default_device_id,
+                    "host_api": host_api_name,
+                    "is_default": device_id == system_default_id,
                 })
 
+            # Put the system default first without hiding or grouping
+            # alternate host-API endpoints.
+            input_devices.sort(
+                key=lambda device: (
+                    not device["is_default"],
+                    device["host_api"].lower(),
+                    device["name"].lower(),
+                    device["id"],
+                )
+            )
+
             print(
-                f"[AudioEngine] Using {selected_api_name}: "
-                f"{len(input_devices)} input device(s)."
+                f"[AudioEngine] Found {len(input_devices)} input device(s) "
+                "across all available host APIs."
             )
 
             for device in input_devices:
-                default_label = " [DEFAULT]" if device["is_default"] else ""
-
+                default_label = (
+                    " [SYSTEM DEFAULT]" if device["is_default"] else ""
+                )
                 print(
-                    f"[AudioEngine] {device['id']}: "
-                    f"{device['name']} "
-                    f"({device['channels']} channels)"
-                    f"{default_label}"
+                    f"[AudioEngine] {device['id']}: {device['name']} "
+                    f"({device['channels']} channels) "
+                    f"— {device['host_api']}{default_label}"
                 )
 
         except Exception as error:
-            print(
-                f"[AudioEngine] Failed to query audio devices: {error}"
-            )
+            print(f"[AudioEngine] Failed to query audio devices: {error}")
 
         return input_devices
 
