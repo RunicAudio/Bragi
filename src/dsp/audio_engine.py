@@ -10,7 +10,6 @@ import sys
 import time
 import queue
 import threading
-import asyncio
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -311,13 +310,13 @@ class AudioEngine:
         page,
         live_pitch: LivePitch,
     ) -> None:
-        """Create the pitch-update task on the page's own event loop."""
+        """Publish the pitch update on the page's own event loop."""
 
         with self._ui_page_lock:
             if self._ui_page is not page:
                 return
 
-            asyncio.create_task(self._publish_live_pitch(live_pitch))
+            self._publish_live_pitch(live_pitch)
 
     def set_device(self, device_key: str) -> None:
         """Switch input devices and persist the selected device identity."""
