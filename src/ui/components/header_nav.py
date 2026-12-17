@@ -20,7 +20,6 @@ class HeaderNav(ft.Container):
         self,
         on_open_device: Callable[[ft.ControlEvent], None],
         on_open_instrument: Callable[[ft.ControlEvent], None],
-        on_open_timing: Callable[[ft.ControlEvent], None],
     ) -> None:
         super().__init__()
 
@@ -28,7 +27,6 @@ class HeaderNav(ft.Container):
 
         self.on_open_device = on_open_device
         self.on_open_instrument = on_open_instrument
-        self.on_open_timing = on_open_timing
 
         self.padding = ft.Padding.symmetric(horizontal=16, vertical=8)
         self.bgcolor = ft.Colors.with_opacity(0.85, "#1E1E2E")
@@ -77,13 +75,6 @@ class HeaderNav(ft.Container):
             icon_color=ft.Colors.CYAN_300,
             tooltip="Audio Device & Input Setup",
             on_click=lambda e: self.on_open_device(e),
-        )
-
-        btn_timing = ft.IconButton(
-            icon=ft.Icons.TIMER,
-            icon_color=ft.Colors.GREEN_300,
-            tooltip="Timer & Auto-Advance",
-            on_click=lambda e: self.on_open_timing(e),
         )
 
         # Header layout
@@ -148,7 +139,6 @@ class HeaderNav(ft.Container):
                     controls=[
                         btn_instrument,
                         btn_audio,
-                        btn_timing,
                     ],
                     spacing=4,
                 ),
