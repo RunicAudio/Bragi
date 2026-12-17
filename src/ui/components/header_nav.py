@@ -18,7 +18,6 @@ class HeaderNav(ft.Container):
 
     def __init__(
         self,
-        on_open_filter: Callable[[ft.ControlEvent], None],
         on_open_device: Callable[[ft.ControlEvent], None],
         on_open_instrument: Callable[[ft.ControlEvent], None],
         on_open_timing: Callable[[ft.ControlEvent], None],
@@ -27,7 +26,6 @@ class HeaderNav(ft.Container):
 
         self.app_state = AppState.get_instance()
 
-        self.on_open_filter = on_open_filter
         self.on_open_device = on_open_device
         self.on_open_instrument = on_open_instrument
         self.on_open_timing = on_open_timing
@@ -67,13 +65,6 @@ class HeaderNav(ft.Container):
         )
 
         # Utility buttons
-        btn_filter = ft.IconButton(
-            icon=ft.Icons.TUNE,
-            icon_color=ft.Colors.CYAN_300,
-            tooltip="Practice Filters & Modes",
-            on_click=lambda e: self.on_open_filter(e),
-        )
-
         btn_instrument = ft.IconButton(
             icon=ft.Icons.MUSIC_NOTE,
             icon_color=ft.Colors.AMBER_300,
@@ -155,7 +146,6 @@ class HeaderNav(ft.Container):
                 # Utility controls
                 ft.Row(
                     controls=[
-                        btn_filter,
                         btn_instrument,
                         btn_audio,
                         btn_timing,
