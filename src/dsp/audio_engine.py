@@ -6,7 +6,6 @@ sample rate auto-detection, rolling PCM analysis buffer, dual DSP analysis,
 and time-windowed arpeggio accumulation.
 """
 
-import sys
 import time
 import queue
 import asyncio
