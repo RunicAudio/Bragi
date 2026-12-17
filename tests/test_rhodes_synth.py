@@ -42,9 +42,6 @@ class TestRhodesRendering:
     def test_higher_velocity_increases_attack_brightness(self, synth):
         def centroid(audio):
             segment = audio[: int(0.07 * synth.sample_rate)]
-            # Window the short attack segment to suppress FFT leakage from
-            # the segment boundaries; otherwise the centroid is dominated
-            # by spectral leakage rather than the hammer-mode balance.
             windowed = segment * np.hanning(len(segment))
             spectrum = np.abs(np.fft.rfft(windowed))
             frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
@@ -52,6 +49,18 @@ class TestRhodesRendering:
 
         soft = synth.render_notes([60], .8, velocity=35)
         hard = synth.render_notes([60], .8, velocity=120)
+        assert centroid(hard) > centroid(soft)
+
+    def test_bass_pickup_growl_increases_with_velocity(self, synth):
+        def centroid(audio):
+            segment = audio[: int(0.07 * synth.sample_rate)]
+            windowed = segment * np.hanning(len(segment))
+            spectrum = np.abs(np.fft.rfft(windowed))
+            frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
+            return np.sum(frequencies * spectrum) / np.sum(spectrum)
+
+        soft = synth.render_notes([36], .8, velocity=35)
+        hard = synth.render_notes([36], .8, velocity=120)
         assert centroid(hard) > centroid(soft)
 
     def test_hammer_overtones_decay_faster_than_fundamental(self, synth):
