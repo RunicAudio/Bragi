@@ -136,7 +136,7 @@ class FAQModal(ft.AlertDialog):
                     "Foundations — Single Pitch: hear one note and choose its name. Melodic Intervals: hear two notes one after the other and identify the distance between them. Chord Quality: listen to a chord and decide whether its sound is major, minor, or another basic type.",
                     "Intermediate — Note Identification: name the note, including its octave. Melodic Intervals: identify the distance between notes played in sequence. Harmonic Intervals: identify two notes played together. Chord Quality and Chord Arpeggios: recognize a chord's sound, first as a chord and then as notes played one by one.",
                     "Advanced — Interval Identification: identify an interval and its starting note. Compound Intervals: recognize intervals that stretch beyond one octave. Chord Identification: name a chord's root and quality. Chord Inversions: hear which chord note is at the bottom.",
-                    "Active Recall — answer without multiple-choice buttons. Type the note, interval, chord, or inversion you hear. Use the answer guide beside the answer box if you need help with the format.",
+                    "Active Recall — answer without multiple-choice buttons. Type the note, interval, chord, chord arpeggio, inversion, or compound interval you hear. Use the answer guide beside the answer box if you need help with the format.",
                     "A question plays automatically when you open the page or choose a new question. Use Replay Audio to hear it again, Submit Answer to check your response, and Next Question whenever you are ready to continue.",
                 ],
             ),
