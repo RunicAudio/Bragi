@@ -9,31 +9,33 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    name: Build Windows beta packages
-    runs-on: windows-latest
+  test:
+    name: Validate version and run tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Check out tagged source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Read and validate release version
+      - name: Validate release tag
         id: version
-        shell: pwsh
+        shell: bash
         run: |
-          $projectVersion = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
-          $tag = "${{ github.ref_name }}"
-          $tagVersion = $tag -replace '^v', '' -replace '[-+].*$', ''
-          if ($tagVersion -ne $projectVersion) {
-            throw "Tag version ($tagVersion) does not match pyproject.toml ($projectVersion)."
-          }
-          "version=$projectVersion" >> $env:GITHUB_OUTPUT
+          project_version="$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")"
+          tag_version="${GITHUB_REF_NAME#v}"
+          if [ "$tag_version" != "$project_version" ]; then
+            echo "::error::Tag version ($tag_version) does not exactly match pyproject.toml ($project_version)."
+            exit 1
+          fi
+          echo "version=$project_version" >> "$GITHUB_OUTPUT"
 
       - name: Install project and test dependencies
         run: |
@@ -41,13 +43,33 @@ jobs:
           python -m pip install -e .
           python -m pip install pytest
 
-      - name: Run test suite
+      - name: Run complete test suite
         run: python -m pytest -q
 
+  build-windows:
+    name: Build Windows installer
+    needs: test
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v6
+
       - name: Build Windows application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: windows
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ needs.test.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/windows
+          archive-output: false
+
+      - name: Verify Windows executable
         shell: pwsh
         run: |
-          flet build windows --yes --output build/windows --artifact Bragi --python-version 3.12 --build-version "${{ steps.version.outputs.version }}" --build-number "${{ github.run_number }}"
           if (-not (Test-Path "build/windows/Bragi.exe")) {
             Get-ChildItem build/windows -Recurse | Select-Object FullName
             throw "Expected build/windows/Bragi.exe was not produced."
@@ -56,29 +78,95 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer.iss
+          iscc "/DAppVersion=${{ needs.test.outputs.version }}" installer.iss
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE."
           }
 
-      - name: Create portable ZIP
-        shell: pwsh
-        run: |
-          $version = "${{ steps.version.outputs.version }}"
-          $zipPath = "build/Bragi-$version-Windows-x64.zip"
-          Compress-Archive -Path "build/windows/*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
-          if (-not (Test-Path $zipPath)) {
-            throw "Portable ZIP was not created."
+          $installer = "build/installer/Bragi-${{ needs.test.outputs.version }}-setup.exe"
+          if (-not (Test-Path $installer)) {
+            throw "Expected installer was not produced: $installer"
           }
 
-      - name: Publish GitHub Release
+      - name: Upload Windows release package
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-release
+          path: build/installer/Bragi-${{ needs.test.outputs.version }}-setup.exe
+          if-no-files-found: error
+          archive: false
+
+  build-linux:
+    name: Build Linux tar.gz
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v6
+
+      - name: Install PortAudio runtime library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2
+
+      - name: Build Linux application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: linux
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ needs.test.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/linux
+          archive-output: true
+
+      - name: Name Linux release package
+        shell: bash
+        run: |
+          package="Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz"
+          cp "${{ steps.build.outputs.archive-path }}" "$package"
+          test -s "$package"
+
+      - name: Upload Linux release package
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-release
+          path: Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
+          if-no-files-found: error
+          archive: false
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - test
+      - build-windows
+      - build-linux
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-release
+          path: release-assets/windows
+
+      - name: Download Linux package
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-release
+          path: release-assets/linux
+
+      - name: Publish Bragi release
         uses: softprops/action-gh-release@v2
         with:
-          name: Bragi ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          name: Bragi v${{ needs.test.outputs.version }}
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
-            build/installer/Bragi-${{ steps.version.outputs.version }}-setup.exe
-            build/Bragi-${{ steps.version.outputs.version }}-Windows-x64.zip
+            release-assets/windows/Bragi-${{ needs.test.outputs.version }}-setup.exe
+            release-assets/linux/Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
