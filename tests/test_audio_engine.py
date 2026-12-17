@@ -863,23 +863,18 @@ class TestDSPWorkerProcessing:
         )
         audio_engine.set_ui_page(page)
 
-        create_task = MagicMock()
-        monkeypatch.setattr(
-            "dsp.audio_engine.asyncio.create_task",
-            create_task,
-        )
+        publish = MagicMock()
+        monkeypatch.setattr(audio_engine, "_publish_live_pitch", publish)
 
         audio_engine._dispatch_live_pitch(pitch)
 
         assert loop.callback == audio_engine._schedule_live_pitch
         assert loop.args == (page, pitch)
-        create_task.assert_not_called()
+        publish.assert_not_called()
 
         loop.callback(*loop.args)
 
-        create_task.assert_called_once()
-        coroutine = create_task.call_args.args[0]
-        coroutine.close()
+        publish.assert_called_once_with(pitch)
 
     def test_detaches_page_when_event_loop_is_closed(
         self, audio_engine
@@ -936,17 +931,14 @@ class TestDSPWorkerProcessing:
         )
         audio_engine.set_ui_page(page)
 
-        create_task = MagicMock()
-        monkeypatch.setattr(
-            "dsp.audio_engine.asyncio.create_task",
-            create_task,
-        )
+        publish = MagicMock()
+        monkeypatch.setattr(audio_engine, "_publish_live_pitch", publish)
 
         audio_engine._dispatch_live_pitch(pitch)
         audio_engine.set_ui_page(None)
         loop.callback(*loop.args)
 
-        create_task.assert_not_called()
+        publish.assert_not_called()
 
     def test_throttles_ui_dispatch_to_20_hz(
         self, audio_engine, monkeypatch
