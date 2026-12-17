@@ -10,7 +10,6 @@ import flet as ft
 from core.app_state import ActiveViewMode, AppState
 from ui.components.header_nav import HeaderNav
 from ui.components.modals.device_modal import DeviceModal
-from ui.components.modals.filter_modal import FilterModal
 from ui.components.modals.timing_modal import TimingModal
 from ui.components.modals.instrument_modal import InstrumentModal
 
@@ -48,7 +47,6 @@ class AppShell(ft.Stack):
 
         # Header navigation.
         self.header_nav = HeaderNav(
-            on_open_filter=self._open_filter_modal,
             on_open_device=self._open_device_modal,
             on_open_instrument=self._open_instrument_modal,
             on_open_timing=self._open_timing_modal,
@@ -105,9 +103,6 @@ class AppShell(ft.Stack):
 
         if target_page is not None:
             target_page.show_dialog(modal)
-
-    def _open_filter_modal(self, e: ft.ControlEvent) -> None:
-        self._open_modal(FilterModal(), e)
 
     def _open_device_modal(self, e: ft.ControlEvent) -> None:
         print("[UI DEBUG] Microphone callback fired")
