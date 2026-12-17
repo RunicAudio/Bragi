@@ -46,9 +46,9 @@ class TrainerView(ft.Container):
         if self._active_mode == TrainerSubMode.SCALE_RECOGNITION:
             self._generate_scale_target()
 
-        self.txt_mode = ft.Text("", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
+        self.txt_mode = ft.Text("", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
         self.btn_select_mode = ft.Button(
-            content=ft.Text("Change Training Mode", size=19),
+            content=ft.Text("Change Training Mode", size=16),
             icon=ft.Icons.TUNE,
             width=240,
             height=48,
