@@ -20,7 +20,7 @@ class DeviceModal(ft.AlertDialog):
         self.txt_live_status = ft.Text("Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
 
         self.show_all_devices = ft.Checkbox(
-            label="Show all audio devices (including duplicates)",
+            label="Show advanced devices (including ASIO and duplicate endpoints)",
             value=False,
             on_change=self._on_device_visibility_changed,
         )
@@ -118,6 +118,20 @@ class DeviceModal(ft.AlertDialog):
 
         if current_key in available_keys:
             self.radio_group.value = current_key
+        elif current_key:
+            # The active endpoint may be ASIO, which is intentionally hidden
+            # until advanced visibility is enabled. Do not imply that another
+            # endpoint is active.
+            radios.insert(
+                0,
+                ft.Text(
+                    "The active input is an advanced device. "
+                    "Enable advanced devices to view it.",
+                    color=ft.Colors.AMBER_300,
+                    size=12,
+                ),
+            )
+            self.radio_group.value = None
         elif devices:
             default_device = next(
                 (dev for dev in devices if dev["is_default"]),
