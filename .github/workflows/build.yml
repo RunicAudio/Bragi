@@ -37,6 +37,11 @@ jobs:
           fi
           echo "version=$project_version" >> "$GITHUB_OUTPUT"
 
+      - name: Install PortAudio runtime library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2
+
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
