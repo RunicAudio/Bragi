@@ -40,6 +40,7 @@ class MotivationalFooter(ft.Container):
             color=ft.Colors.with_opacity(0.72, ft.Colors.WHITE),
             text_align=ft.TextAlign.CENTER,
             max_lines=1,
+            expand=True,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
         self.txt_attribution = ft.Text(
@@ -54,6 +55,7 @@ class MotivationalFooter(ft.Container):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=10,
         )
+        self.width = float("inf")
         self.height = 38
         self.padding = ft.Padding.symmetric(horizontal=18, vertical=4)
         self.alignment = ft.Alignment.CENTER
