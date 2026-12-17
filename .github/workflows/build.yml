@@ -144,12 +144,67 @@ jobs:
           if-no-files-found: error
           archive: false
 
+  build-macos:
+    name: Build macOS disk image
+    needs: test
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v6
+
+      - name: Install Rosetta 2 when using Apple Silicon
+        shell: bash
+        run: |
+          if [[ "$(uname -m)" == "arm64" ]]; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Build macOS application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: macos
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ needs.test.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/macos
+          archive-output: false
+
+      - name: Create macOS DMG installer
+        shell: bash
+        run: |
+          app_path="$(find build/macos -maxdepth 3 -type d -name 'Bragi.app' -print -quit)"
+          if [[ -z "$app_path" ]]; then
+            echo "::error::Bragi.app was not found in build/macos."
+            find build/macos -maxdepth 4 -print
+            exit 1
+          fi
+
+          mkdir -p build/macos-dmg
+          ditto "$app_path" build/macos-dmg/Bragi.app
+          ln -s /Applications build/macos-dmg/Applications
+
+          dmg="Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg"
+          hdiutil create -volname "Bragi" -srcfolder build/macos-dmg -ov -format UDZO "$dmg"
+          test -s "$dmg"
+
+      - name: Upload macOS release package
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-release
+          path: Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg
+          if-no-files-found: error
+          archive: false
+
   publish-release:
     name: Publish GitHub Release
     needs:
       - test
       - build-windows
       - build-linux
+      - build-macos
     runs-on: ubuntu-latest
 
     steps:
@@ -165,6 +220,12 @@ jobs:
           name: linux-release
           path: release-assets/linux
 
+      - name: Download macOS package
+        uses: actions/download-artifact@v7
+        with:
+          name: macos-release
+          path: release-assets/macos
+
       - name: Publish Bragi release
         uses: softprops/action-gh-release@v2
         with:
@@ -175,5 +236,6 @@ jobs:
           files: |
             release-assets/windows/Bragi-${{ needs.test.outputs.version }}-setup.exe
             release-assets/linux/Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
+            release-assets/macos/Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
