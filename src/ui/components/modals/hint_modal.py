@@ -366,17 +366,26 @@ class HintModal(ft.AlertDialog):
                 )
             )
 
+        first_inversion = explanation.tones[1]
+        second_inversion = explanation.tones[2]
         inversion_text = (
-            "Root position: root in the bass. First inversion: 3rd in the bass. "
-            "Second inversion: 5th in the bass."
+            "Root position: root in the bass. "
+            f"First inversion: {first_inversion.note_name} "
+            f"({first_inversion.formula_degree.replace('b', '♭')}) in the bass. "
+            f"Second inversion: {second_inversion.note_name} "
+            f"({second_inversion.formula_degree.replace('b', '♭')}) in the bass."
         )
         if len(explanation.tones) == 4:
-            inversion_text += " Third inversion: 7th in the bass."
+            seventh = explanation.tones[3]
+            inversion_text += (
+                f" Third inversion: {seventh.note_name} "
+                f"({seventh.formula_degree.replace('b', '♭')}) in the bass."
+            )
 
         arpeggio_text = (
-            "Arpeggio sequence: play the chord tones one at a time in order "
-            "(1–3–5, adding 7 for a seventh chord). Reverse the sequence, then "
-            "skip between chord tones to build intervallic patterns."
+            f"Arpeggio sequence: play the chord tones one at a time in order "
+            f"({formula}). Reverse the sequence, then skip between chord tones "
+            "to build intervallic patterns."
         )
         if self.is_arpeggio:
             practical_text = arpeggio_text + " The accumulated notes should outline the same pitch-class set as the parent chord."
