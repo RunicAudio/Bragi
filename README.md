@@ -6,7 +6,7 @@ Bragi is a desktop music-practice and ear-training application for guitarists an
 
 Bragi is built with Python and Flet. Live audio capture and playback use SoundDevice/PortAudio, while NumPy supports the digital signal-processing pipeline. Player data, practice history, settings, and progression are stored locally in SQLite.
 
-> **Project status: Bragi 1.0.0.** The application has reached its first complete-feature milestone. Automated release packaging is configured for Windows x64, Linux x64, and macOS (universal DMG). The `v1.0.0` release is not yet published: the release workflow is still being finalized. Until a release appears on the [GitHub Releases page](https://github.com/RunicAudio/Bragi/releases), installation packages are not available. Once published, the official installers for all supported desktop platforms will be attached to that page.
+> **Project status: Bragi 1.0.0 — released.** The first production release is published, with downloadable packages for Windows x64, Linux x64, and macOS (universal DMG). The release workflow validates the project version, runs the automated test suite, builds each platform package, and attaches the resulting files to the official GitHub Release. Download the current release from the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
 
 ## Contents
 
@@ -322,19 +322,17 @@ These boundaries describe the current implementation and are not claims about pl
 
 **[Download Bragi — Windows, macOS, and Linux](https://github.com/RunicAudio/Bragi/releases)**
 
-When a release is published, open the latest release and download the installer/package matching your operating system. The same release page is used for Windows, macOS, and Linux; do not download the repository's source-code ZIP files as a substitute for an installer.
+Open the latest release and download the package matching your operating system. Bragi 1.0.0 is currently available for Windows, macOS, and Linux from this page. Do not download the repository's source-code ZIP files as a substitute for an installer.
 
 Expected release asset names:
 
 | Platform | Release download |
 |---|---|
-| Windows 10/11, x64 | `Bragi-<version>-setup.exe` |
-| macOS, universal | `Bragi-<version>-macOS-universal.dmg` |
-| Linux, x64 | `Bragi-<version>-Linux-x64.tar.gz` |
+| Windows 10/11, x64 | `Bragi-1.0.0-setup.exe` |
+| macOS, universal | `Bragi-1.0.0-macOS-universal.dmg` |
+| Linux, x64 | `Bragi-1.0.0-Linux-x64.tar.gz` |
 
-Replace `<version>` with the version shown on the release page. Download only assets attached to an official Bragi release.
-
-> **Release availability:** The `v1.0.0` release workflow is still being finalized. If the Releases page does not yet show a published Bragi release with downloadable assets, wait until the release is published. The version tag by itself does not mean installers are available.
+These are the published Bragi 1.0.0 release assets. Future releases follow the same naming pattern with the updated version number. Download only files attached to an official Bragi release.
 
 ### Windows installation
 
@@ -478,7 +476,7 @@ A connected audio input device is required to use live pitch tracking, Trainer, 
 | pytest | Automated test suite |
 | setuptools | Python packaging configuration |
 | GitHub Actions | Automated testing and release builds |
-| Flet Build Action | Hosted Windows and Linux application builds |
+| Flet Build Action | Hosted Windows, Linux, and macOS application builds |
 | Inno Setup | Windows installer generation |
 
 ## Project Structure
