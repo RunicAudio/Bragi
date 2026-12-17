@@ -46,11 +46,12 @@ class TrainerView(ft.Container):
         if self._active_mode == TrainerSubMode.SCALE_RECOGNITION:
             self._generate_scale_target()
 
-        self.txt_mode = ft.Text("", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
+        self.txt_mode = ft.Text("", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
         self.btn_select_mode = ft.Button(
-            content=ft.Text("Change Training Mode"),
+            content=ft.Text("Change Training Mode", size=19),
             icon=ft.Icons.TUNE,
-            height=44,
+            width=240,
+            height=48,
             style=ft.ButtonStyle(
                 bgcolor=ft.Colors.CYAN_800,
                 color=ft.Colors.WHITE,
@@ -71,15 +72,15 @@ class TrainerView(ft.Container):
 
         self.txt_subtitle = ft.Text(
             "",
-            size=16,
+            size=19,
             color=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
             text_align=ft.TextAlign.CENTER,
         )
 
-        self.txt_live_note = ft.Text("--", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_400)
+        self.txt_live_note = ft.Text("--", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_400)
 
         self.btn_hint = ft.Button(
-            content=ft.Text("💡 Hint & Theory"),
+            content=ft.Text("💡 Hint & Theory", size=19),
             icon=ft.Icons.LIGHTBULB,
             style=ft.ButtonStyle(
                 bgcolor=ft.Colors.AMBER_700,
@@ -89,7 +90,7 @@ class TrainerView(ft.Container):
             on_click=self._open_hint_modal,
         )
         self.btn_skip = ft.Button(
-            content=ft.Text("Skip Target"),
+            content=ft.Text("Skip Target", size=19),
             style=ft.ButtonStyle(
                 color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
                 shape=ft.RoundedRectangleBorder(radius=10),
@@ -112,11 +113,15 @@ class TrainerView(ft.Container):
                     controls=[
                         ft.Column(
                             controls=[
-                                self.txt_mode,
+                                ft.Container(
+                                    content=self.txt_mode,
+                                    width=240,
+                                    alignment=ft.Alignment.CENTER,
+                                ),
                                 self.btn_select_mode,
                             ],
                             spacing=8,
-                            horizontal_alignment=ft.CrossAxisAlignment.START,
+                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                             tight=True,
                         ),
                         ft.Row(
@@ -151,7 +156,7 @@ class TrainerView(ft.Container):
                                 controls=[
                                     ft.Text(
                                         "Live Detected:",
-                                        size=14,
+                                        size=19,
                                         color=ft.Colors.with_opacity(
                                             0.7,
                                             ft.Colors.WHITE,
