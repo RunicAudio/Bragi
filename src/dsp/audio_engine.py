@@ -138,6 +138,15 @@ class AudioEngine:
                 name = device.get("name", "Unknown input")
                 device_key = f"{host_api_name}|{name}|{channels}ch"
 
+                # ASIO is an advanced, opt-in backend on Windows. Keep it
+                # out of the standard device list so WASAPI remains the
+                # ordinary selection path.
+                if (
+                    not show_all
+                    and host_api_name.casefold() == "asio"
+                ):
+                    continue
+
                 input_devices.append({
                     "id": device_id,
                     "key": device_key,
@@ -318,7 +327,9 @@ class AudioEngine:
     def set_device(self, device_key: str) -> None:
         """Switch input devices and persist the selected device identity."""
 
-        devices = self.get_input_devices()
+        # A device can only be selected from the advanced list after the
+        # user has explicitly enabled advanced endpoint visibility.
+        devices = self.get_input_devices(show_all=True)
 
         selected_device = next(
             (
