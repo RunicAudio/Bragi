@@ -9,6 +9,7 @@ import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
 from ui.components.header_nav import HeaderNav
+from ui.components.motivational_footer import MotivationalFooter
 from ui.components.modals.device_modal import DeviceModal
 from ui.components.modals.instrument_modal import InstrumentModal
 
@@ -56,6 +57,9 @@ class AppShell(ft.Stack):
             padding=16,
         )
 
+        # Shared motivational footer: its message changes only when the active view changes.
+        self.motivational_footer = MotivationalFooter()
+
         # Main application layout.
         self.controls = [
             self.background_image,
@@ -63,6 +67,7 @@ class AppShell(ft.Stack):
                 controls=[
                     self.header_nav,
                     self.view_container,
+                    self.motivational_footer,
                 ],
                 expand=True,
                 spacing=0,
