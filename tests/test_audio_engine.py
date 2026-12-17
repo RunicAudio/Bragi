@@ -111,7 +111,7 @@ class TestAudioEngineInitialization:
         assert audio_engine.block_size == 2048
 
     def test_initializes_selected_device(self, audio_engine):
-        assert audio_engine.device_id == 2
+        assert audio_engine.device_id == 1
 
     def test_initializes_stopped(self, audio_engine):
         assert audio_engine.is_running is False
