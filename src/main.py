@@ -50,7 +50,10 @@ def main(page: ft.Page) -> None:
     ear_view = EarTrainingView()
     analytics_view = AnalyticsView()
 
+    last_routed_view = None
+
     def route_view() -> None:
+        nonlocal last_routed_view
         view_mode = app_state.current_view
 
         if view_mode == ActiveViewMode.HOME:
@@ -61,8 +64,12 @@ def main(page: ft.Page) -> None:
             shell.update_active_view(tuner_view)
         elif view_mode == ActiveViewMode.EAR_TRAINING:
             shell.update_active_view(ear_view)
+            if last_routed_view != ActiveViewMode.EAR_TRAINING:
+                ear_view.on_enter()
         elif view_mode == ActiveViewMode.ANALYTICS:
             shell.update_active_view(analytics_view)
+
+        last_routed_view = view_mode
 
     app_state.subscribe_view(route_view)
     route_view()
