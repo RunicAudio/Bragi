@@ -15,14 +15,6 @@ class ScaleType(str, Enum):
     MINOR_PENTATONIC = "Minor Pentatonic"
 
 
-class SequenceDirection(str, Enum):
-    ASCENDING = "ASCENDING"
-    DESCENDING = "DESCENDING"
-    ASCENDING_DESCENDING = "ASCENDING_DESCENDING"
-    THIRD_LEAPS = "THIRD_LEAPS"
-    RANDOM = "RANDOM"
-
-
 SCALE_FORMULAS: Dict[ScaleType, List[int]] = {
     ScaleType.MAJOR: [0, 2, 4, 5, 7, 9, 11],
     ScaleType.NATURAL_MINOR: [0, 2, 3, 5, 7, 8, 10],
