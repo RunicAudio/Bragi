@@ -35,7 +35,7 @@ class MotivationalFooter(ft.Container):
         self._last_index = None
         self.txt_message = ft.Text(
             "",
-            size=12,
+            size=19,
             italic=True,
             color=ft.Colors.with_opacity(0.72, ft.Colors.WHITE),
             text_align=ft.TextAlign.CENTER,
