@@ -11,6 +11,7 @@ import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
 from ui.components.modals.player_modal import PlayerModal
+from ui.components.modals.help_modal import HelpModal
 
 
 class HeaderNav(ft.Container):
@@ -18,19 +19,15 @@ class HeaderNav(ft.Container):
 
     def __init__(
         self,
-        on_open_filter: Callable[[ft.ControlEvent], None],
         on_open_device: Callable[[ft.ControlEvent], None],
         on_open_instrument: Callable[[ft.ControlEvent], None],
-        on_open_timing: Callable[[ft.ControlEvent], None],
     ) -> None:
         super().__init__()
 
         self.app_state = AppState.get_instance()
 
-        self.on_open_filter = on_open_filter
         self.on_open_device = on_open_device
         self.on_open_instrument = on_open_instrument
-        self.on_open_timing = on_open_timing
 
         self.padding = ft.Padding.symmetric(horizontal=16, vertical=8)
         self.bgcolor = ft.Colors.with_opacity(0.85, "#1E1E2E")
@@ -54,7 +51,18 @@ class HeaderNav(ft.Container):
             ActiveViewMode.ANALYTICS,
         )
 
-        # Player management button
+        # Help and player management buttons
+        self.btn_help = ft.Button(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(ft.Icons.HELP_OUTLINE, size=18),
+                    ft.Text("Help"),
+                ],
+                spacing=6,
+            ),
+            on_click=self._open_help_modal,
+        )
+
         self.btn_players = ft.Button(
             content=ft.Row(
                 controls=[
@@ -67,13 +75,6 @@ class HeaderNav(ft.Container):
         )
 
         # Utility buttons
-        btn_filter = ft.IconButton(
-            icon=ft.Icons.TUNE,
-            icon_color=ft.Colors.CYAN_300,
-            tooltip="Practice Filters & Modes",
-            on_click=lambda e: self.on_open_filter(e),
-        )
-
         btn_instrument = ft.IconButton(
             icon=ft.Icons.MUSIC_NOTE,
             icon_color=ft.Colors.AMBER_300,
@@ -86,13 +87,6 @@ class HeaderNav(ft.Container):
             icon_color=ft.Colors.CYAN_300,
             tooltip="Audio Device & Input Setup",
             on_click=lambda e: self.on_open_device(e),
-        )
-
-        btn_timing = ft.IconButton(
-            icon=ft.Icons.TIMER,
-            icon_color=ft.Colors.GREEN_300,
-            tooltip="Timer & Auto-Advance",
-            on_click=lambda e: self.on_open_timing(e),
         )
 
         # Header layout
@@ -149,16 +143,15 @@ class HeaderNav(ft.Container):
                 # Flexible spacing
                 ft.Container(expand=True),
 
-                # Player management
+                # Help and player management
+                self.btn_help,
                 self.btn_players,
 
                 # Utility controls
                 ft.Row(
                     controls=[
-                        btn_filter,
                         btn_instrument,
                         btn_audio,
-                        btn_timing,
                     ],
                     spacing=4,
                 ),
@@ -169,6 +162,13 @@ class HeaderNav(ft.Container):
 
         self._update_button_styles()
         self.app_state.subscribe_view(self._on_view_changed)
+
+    def _open_help_modal(self, e: ft.ControlEvent) -> None:
+        """Open the beginner-friendly Bragi help guide."""
+        target_page = e.page or self.page
+
+        if target_page is not None:
+            target_page.show_dialog(HelpModal())
 
     def _open_player_modal(self, e: ft.ControlEvent) -> None:
         """Open the player management dialog."""

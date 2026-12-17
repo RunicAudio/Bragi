@@ -1,7 +1,7 @@
 """
 src/ui/components/modals/filter_modal.py
 ========================================
-Modal dropdown dialog for selecting trainer submodes and chord filters.
+Combined trainer settings dialog for practice mode and auto-advance timing.
 """
 
 import flet as ft
@@ -9,11 +9,10 @@ from core.app_state import AppState, TrainerSubMode
 
 
 class FilterModal(ft.AlertDialog):
-    """Modal popup dialog for configuring practice modes and filters."""
+    """Dialog for configuring trainer mode and auto-advance hold duration."""
 
     def __init__(self) -> None:
         self.app_state = AppState.get_instance()
-
         self.radio_mode = ft.RadioGroup(
             content=ft.Column(
                 controls=[
@@ -21,35 +20,60 @@ class FilterModal(ft.AlertDialog):
                     ft.Radio(value=TrainerSubMode.STRUMMED_CHORD.value, label="Strummed Chord Auto-Advance"),
                     ft.Radio(value=TrainerSubMode.ARPEGGIO_CHORD.value, label="Arpeggio Chord Auto-Advance"),
                     ft.Radio(value=TrainerSubMode.SCALE_RECOGNITION.value, label="Scale Recognition Auto-Advance"),
-                ]
+                ],
+                spacing=8,
+                tight=True,
             ),
             value=self.app_state.trainer_mode.value,
             on_change=self._on_mode_selected,
         )
-
+        self.slider_speed = ft.Slider(
+            min=0.2,
+            max=3.0,
+            divisions=28,
+            value=self.app_state.hold_duration_sec,
+            label="{value}s Hold",
+            on_change=self._on_slider_changed,
+        )
         super().__init__(
-            title=ft.Text("Trainer Filters & Modes", weight=ft.FontWeight.BOLD),
+            title=ft.Text("Training Settings", weight=ft.FontWeight.BOLD),
             content=ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Text("Select Practice Submode:", size=14, color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE)),
+                        ft.Text("Practice Mode", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
                         self.radio_mode,
+                        ft.Divider(height=16, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                        ft.Row(
+                            controls=[
+                                ft.Icon(ft.Icons.TIMER, color=ft.Colors.GREEN_300),
+                                ft.Text("Auto-Advance Timing", size=16, weight=ft.FontWeight.BOLD),
+                            ],
+                            spacing=8,
+                        ),
+                        ft.Text(
+                            "In-Tune Hold Duration (Seconds):",
+                            size=14,
+                            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                        ),
+                        self.slider_speed,
                     ],
                     tight=True,
                     spacing=12,
                 ),
-                width=360,
+                width=400,
                 padding=12,
             ),
             actions=[
-                ft.Button(content=ft.Text("Close"), on_click=lambda e: self._close(e)),
+                ft.Button(content=ft.Text("Done"), on_click=lambda e: self._close(e)),
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
 
     def _on_mode_selected(self, e: ft.ControlEvent) -> None:
-        selected_mode = TrainerSubMode(e.control.value)
-        self.app_state.set_trainer_mode(selected_mode)
+        self.app_state.set_trainer_mode(TrainerSubMode(e.control.value))
+
+    def _on_slider_changed(self, e: ft.ControlEvent) -> None:
+        self.app_state.set_hold_duration(float(e.control.value))
 
     def _close(self, e: ft.ControlEvent) -> None:
         target_page = e.page or self.page

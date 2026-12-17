@@ -55,6 +55,8 @@ class EarTrainingSession:
         self.selected_exercise: Optional[ExerciseType] = None
         self.replay_count = 0
         self.is_answered = False
+        self.question_generation = 0
+        self._question_started_at: Optional[float] = None
 
         self._loaded_player_id = self.app_state.active_player_id
 
@@ -187,8 +189,8 @@ class EarTrainingSession:
 
         self.replay_count = 0
         self.is_answered = False
-
-        self.app_state.reset_target_timer()
+        self.question_generation += 1
+        self._question_started_at = None
 
         return self.current_question
 
@@ -196,8 +198,8 @@ class EarTrainingSession:
     # Audio playback
     # ------------------------------------------------------------------
 
-    def replay(self) -> None:
-        """Replay the current question using its exercise-specific format."""
+    def play_question(self) -> None:
+        """Play the current question without counting it as a manual replay."""
 
         if self.refresh_player():
             raise RuntimeError(
@@ -210,8 +212,48 @@ class EarTrainingSession:
         if self.is_answered:
             raise RuntimeError("The current question has already been answered.")
 
+        generation = self.question_generation
+
+        def playback_completed() -> None:
+            if (
+                generation == self.question_generation
+                and not self.is_answered
+            ):
+                self._question_started_at = time.time()
+                self.app_state.reset_target_timer()
+
+        self._play_current_question(on_complete=playback_completed)
+
+    def replay(self) -> None:
+        """Replay the current question and count a manual replay."""
+
+        if self.refresh_player():
+            raise RuntimeError(
+                "The active player changed. Review the new question before continuing."
+            )
+
+        if self.current_question is None:
+            raise RuntimeError("There is no active question.")
+
+        if self.is_answered:
+            raise RuntimeError("The current question has already been answered.")
+
+        self._play_current_question()
+        self.replay_count += 1
+
+    def _play_current_question(self, on_complete=None) -> None:
+        """Queue the exercise-specific audio for the active question."""
+
         question = self.current_question
+        if question is None:
+            raise RuntimeError("There is no active question.")
+
         notes = list(question.midi_notes)
+        completion_options = (
+            {"on_complete": on_complete}
+            if on_complete is not None
+            else {}
+        )
 
         if question.exercise_type in (
             ExerciseType.SINGLE_NOTE,
@@ -220,6 +262,7 @@ class EarTrainingSession:
             self.sample_player.play_midi_note(
                 notes[0],
                 duration_sec=1.2,
+                **completion_options,
             )
 
         elif question.exercise_type in (
@@ -232,6 +275,7 @@ class EarTrainingSession:
                 notes[1],
                 duration_sec=0.65,
                 gap_sec=0.25,
+                **completion_options,
             )
 
         elif question.exercise_type == ExerciseType.CHORD_ARPEGGIO:
@@ -239,12 +283,14 @@ class EarTrainingSession:
                 notes,
                 note_duration_sec=0.32,
                 gap_sec=0.06,
+                **completion_options,
             )
 
         elif question.exercise_type == ExerciseType.HARMONIC_INTERVAL:
             self.sample_player.play_midi_notes(
                 notes,
                 duration_sec=1.2,
+                **completion_options,
             )
 
         elif question.exercise_type in (
@@ -255,14 +301,13 @@ class EarTrainingSession:
             self.sample_player.play_midi_notes(
                 notes,
                 duration_sec=1.5,
+                **completion_options,
             )
 
         else:
             raise ValueError(
                 f"Unsupported exercise type: {question.exercise_type}"
             )
-
-        self.replay_count += 1
 
     # ------------------------------------------------------------------
     # Answer submission
@@ -292,9 +337,10 @@ class EarTrainingSession:
             submitted_answer,
         )
 
-        response_time = max(
-            0.1,
-            time.time() - self.app_state.target_start_time,
+        response_time = (
+            max(0.1, time.time() - self._question_started_at)
+            if self._question_started_at is not None
+            else 0.1
         )
 
         # Ensure general practice history records the correct view.
@@ -313,6 +359,9 @@ class EarTrainingSession:
             replay_count=self.replay_count,
             player_id=self._loaded_player_id,
         )
+
+        if self._question_started_at is None:
+            self.app_state.reset_target_timer()
 
         xp_earned = self.app_state.record_attempt(
             is_correct=is_correct,

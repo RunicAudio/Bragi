@@ -7,9 +7,11 @@ Question generation, playback, validation, attempt logging, and progression
 are delegated to EarTrainingSession.
 """
 
+import asyncio
+
 import flet as ft
 
-from core.app_state import AppState
+from core.app_state import ActiveViewMode, AppState
 from core.ear_training_session import EarTrainingSession
 from domain.ear_training_engine import (
     EarTrainingLevel,
@@ -67,6 +69,35 @@ class EarTrainingView(ft.Container):
         )
 
         self.content = self._build_content()
+
+    def on_enter(self) -> None:
+        """Schedule the initial question playback when this view is entered."""
+        self._schedule_auto_play()
+
+    def _schedule_auto_play(self) -> None:
+        if self.page is None:
+            return
+
+        question_generation = self.session.question_generation
+        self.page.run_task(self._delayed_auto_play, question_generation)
+
+    async def _delayed_auto_play(self, question_generation: int) -> None:
+        await asyncio.sleep(1.0)
+
+        if (
+            self.page is None
+            or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
+            or question_generation != self.session.question_generation
+            or self.session.is_answered
+        ):
+            return
+
+        try:
+            self.session.play_question()
+        except (RuntimeError, ValueError) as exc:
+            self.feedback_message = str(exc)
+            self.feedback_color = ft.Colors.AMBER_400
+            self._refresh_view()
 
     # ------------------------------------------------------------------
     # Display helpers
@@ -235,6 +266,7 @@ class EarTrainingView(ft.Container):
             self.feedback_color = ft.Colors.RED_400
 
         self._refresh_view()
+        self._schedule_auto_play()
 
     def _select_exercise(self, exercise: ExerciseType) -> None:
         try:
@@ -250,6 +282,7 @@ class EarTrainingView(ft.Container):
             self.feedback_color = ft.Colors.RED_400
 
         self._refresh_view()
+        self._schedule_auto_play()
 
     def _replay_audio(self) -> None:
         try:
@@ -323,6 +356,7 @@ class EarTrainingView(ft.Container):
         self.feedback_color = ft.Colors.WHITE
 
         self._refresh_view()
+        self._schedule_auto_play()
 
     def _refresh_view(self) -> None:
         self.content = self._build_content()
@@ -467,7 +501,7 @@ class EarTrainingView(ft.Container):
                             ),
                             ft.Button(
                                 content=ft.Text("Next Question"),
-                                disabled=not self.session.is_answered,
+                                disabled=False,
                                 on_click=lambda _: self._next_question(),
                                 style=ft.ButtonStyle(
                                     bgcolor=ft.Colors.CYAN_800,

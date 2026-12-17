@@ -6,6 +6,7 @@ rendered by a lightweight procedural Rhodes-style electric-piano synthesizer.
 """
 import queue
 import threading
+from typing import Callable
 
 import numpy as np
 import sounddevice as sd
@@ -26,7 +27,7 @@ class SamplePlayer:
             raise ValueError("Sample rate must be positive.")
         self.sample_rate = sample_rate
         self._synth = RhodesSynthesizer(sample_rate)
-        self._playback_queue: queue.Queue[np.ndarray] = queue.Queue()
+        self._playback_queue: queue.Queue[tuple[np.ndarray, Callable[[], None] | None]] = queue.Queue()
         self._worker = threading.Thread(
             target=self._playback_worker,
             daemon=True,
@@ -37,34 +38,45 @@ class SamplePlayer:
     def play_midi_note(
         self, midi_number: int, duration_sec: float = 1.0,
         level: float = 0.70, velocity: int = 96,
+        on_complete: Callable[[], None] | None = None,
     ) -> None:
         self._validate_midi_notes([midi_number])
         self._validate_playback_settings(duration_sec, level)
-        self._enqueue(self._render_midi_notes([midi_number], duration_sec, level, velocity))
+        self._enqueue(
+            self._render_midi_notes([midi_number], duration_sec, level, velocity),
+            on_complete=on_complete,
+        )
 
     def play_midi_notes(
         self, midi_numbers: list[int], duration_sec: float = 1.2,
         level: float = 0.70, velocity: int = 96,
+        on_complete=None,
     ) -> None:
         notes = list(midi_numbers)
         if not notes:
             return
         self._validate_midi_notes(notes)
         self._validate_playback_settings(duration_sec, level)
-        self._enqueue(self._render_midi_notes(notes, duration_sec, level, velocity))
+        self._enqueue(
+            self._render_midi_notes(notes, duration_sec, level, velocity),
+            on_complete=on_complete,
+        )
 
     def play_melodic_interval(
         self, first_note: int, second_note: int, duration_sec: float = 0.65,
         gap_sec: float = 0.20, level: float = 0.70, velocity: int = 96,
+        on_complete=None,
     ) -> None:
         self.play_midi_sequence(
             [first_note, second_note], note_duration_sec=duration_sec,
             gap_sec=gap_sec, level=level, velocity=velocity,
+            on_complete=on_complete,
         )
 
     def play_midi_sequence(
         self, midi_numbers: list[int], note_duration_sec: float = 0.65,
         gap_sec: float = 0.15, level: float = 0.70, velocity: int = 96,
+        on_complete=None,
     ) -> None:
         notes = list(midi_numbers)
         if not notes:
@@ -82,7 +94,8 @@ class SamplePlayer:
         self._enqueue(
             self._render_midi_sequence(
                 notes, note_duration_sec, gap_sec, level, velocity
-            )
+            ),
+            on_complete=on_complete,
         )
 
     # Backward-compatible interfaces.
@@ -157,18 +170,29 @@ class SamplePlayer:
                 buffers.append(np.zeros(gap_samples, dtype=np.float32))
         return np.concatenate(buffers)
 
-    def _enqueue(self, audio: np.ndarray) -> None:
+    def _enqueue(
+        self,
+        audio: np.ndarray,
+        on_complete: Callable[[], None] | None = None,
+    ) -> None:
         if audio.size:
-            self._playback_queue.put(audio)
+            self._playback_queue.put((audio, on_complete))
 
     def _playback_worker(self) -> None:
         while True:
-            audio = self._playback_queue.get()
+            audio, on_complete = self._playback_queue.get()
+            playback_succeeded = False
             try:
                 with SamplePlayer._audio_lock:
                     sd.play(audio, samplerate=self.sample_rate)
                     sd.wait()
+                playback_succeeded = True
             except Exception as err:
                 print(f"[SamplePlayer] Audio playback error: {err}")
             finally:
+                if playback_succeeded and on_complete is not None:
+                    try:
+                        on_complete()
+                    except Exception as err:
+                        print(f"[SamplePlayer] Playback completion callback error: {err}")
                 self._playback_queue.task_done()

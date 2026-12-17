@@ -252,6 +252,41 @@ def test_higher_levels_keep_full_interval_options(
     assert len(question.answer_options) > 4
     assert question.target_answer in question.answer_options
 
+def test_automatic_question_playback_starts_timer_on_completion(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+
+    session.select_exercise(ExerciseType.SINGLE_NOTE)
+    session.play_question()
+
+    callback = sample_player.calls[-1][2]["on_complete"]
+
+    assert callable(callback)
+    assert session._question_started_at is None
+    assert session.replay_count == 0
+
+    callback()
+
+    assert session._question_started_at is not None
+    assert session.replay_count == 0
+
+
+def test_stale_playback_completion_does_not_start_new_question_timer(
+    session_context,
+):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+
+    session.select_exercise(ExerciseType.SINGLE_NOTE)
+    session.play_question()
+    stale_callback = sample_player.calls[-1][2]["on_complete"]
+
+    session.new_question()
+    stale_callback()
+
+    assert session._question_started_at is None
+
+
 def test_replay_uses_melodic_interval_playback(session_context):
     session = session_context["session"]
     sample_player = session_context["sample_player"]

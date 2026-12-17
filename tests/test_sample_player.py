@@ -179,6 +179,40 @@ class TestPlaybackAPI:
 
         enqueue.assert_called_once()
 
+    def test_playback_completion_callback_runs_after_audio_finishes(
+        self, player, monkeypatch
+    ):
+        completed = []
+        monkeypatch.setattr("dsp.sample_player.sd.play", lambda *args, **kwargs: None)
+        monkeypatch.setattr("dsp.sample_player.sd.wait", lambda: None)
+
+        player._enqueue(
+            np.ones(64, dtype=np.float32),
+            on_complete=lambda: completed.append(True),
+        )
+        player._playback_queue.join()
+
+        assert completed == [True]
+
+    def test_playback_completion_callback_is_not_run_after_audio_error(
+        self, player, monkeypatch
+    ):
+        completed = []
+
+        def fail_playback(*args, **kwargs):
+            raise RuntimeError("simulated playback failure")
+
+        monkeypatch.setattr("dsp.sample_player.sd.play", fail_playback)
+
+        player._enqueue(
+            np.ones(64, dtype=np.float32),
+            on_complete=lambda: completed.append(True),
+        )
+        player._playback_queue.join()
+
+        assert completed == []
+
+
     def test_empty_chord_does_not_enqueue_audio(self, player, monkeypatch):
         enqueue = MagicMock()
         monkeypatch.setattr(player, "_enqueue", enqueue)
