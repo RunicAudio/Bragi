@@ -9,6 +9,7 @@ and time-windowed arpeggio accumulation.
 import sys
 import time
 import queue
+import asyncio
 import threading
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -316,7 +317,17 @@ class AudioEngine:
             if self._ui_page is not page:
                 return
 
-            self._publish_live_pitch(live_pitch)
+        # This callback is already executing on the Flet event loop.
+        # _publish_live_pitch is async, so schedule its coroutine here rather
+        # than creating it on the DSP thread.
+        coroutine = self._publish_live_pitch(live_pitch)
+        try:
+            asyncio.create_task(coroutine)
+        except RuntimeError:
+            coroutine.close()
+            with self._ui_page_lock:
+                if self._ui_page is page:
+                    self._ui_page = None
 
     def set_device(self, device_key: str) -> None:
         """Switch input devices and persist the selected device identity."""
