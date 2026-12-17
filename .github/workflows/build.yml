@@ -208,23 +208,23 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download Windows package
-        uses: actions/download-artifact@v7
-        with:
-          name: windows-release
-          path: release-assets/windows
+    - name: Download Windows package
+      uses: actions/download-artifact@v7
+      with:
+        name: Bragi-${{ needs.test.outputs.version }}-setup.exe
+        path: release-assets/windows
 
-      - name: Download Linux package
-        uses: actions/download-artifact@v7
-        with:
-          name: linux-release
-          path: release-assets/linux
+    - name: Download Linux package
+      uses: actions/download-artifact@v7
+      with:
+        name: Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
+        path: release-assets/linux
 
-      - name: Download macOS package
-        uses: actions/download-artifact@v7
-        with:
-          name: macos-release
-          path: release-assets/macos
+    - name: Download macOS package
+      uses: actions/download-artifact@v7
+      with:
+        name: Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg
+        path: release-assets/macos
 
       - name: Publish Bragi release
         uses: softprops/action-gh-release@v2
