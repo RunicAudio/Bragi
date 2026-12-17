@@ -803,9 +803,8 @@ class TestDSPWorkerProcessing:
 
         assert audio_engine.get_accumulated_arpeggio_pcs() == {0}
 
-    def test_dispatches_pitch_to_ui_page(self, audio_engine, monkeypatch):
+    def test_dispatches_pitch_to_ui_page(self, audio_engine):
         from types import SimpleNamespace
-        from unittest.mock import MagicMock
 
         mock_pitch = LivePitch(
             note_name="E",
@@ -814,15 +813,24 @@ class TestDSPWorkerProcessing:
             is_silent=False,
             is_in_tune=True,
         )
-        page = SimpleNamespace(run_task=MagicMock())
+
+        class FakeLoop:
+            def call_soon_threadsafe(self, callback, *args):
+                self.callback = callback
+                self.args = args
+
+        loop = FakeLoop()
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=loop)
+            )
+        )
         audio_engine.set_ui_page(page)
 
         audio_engine._dispatch_live_pitch(mock_pitch)
 
-        page.run_task.assert_called_once_with(
-            audio_engine._publish_live_pitch,
-            mock_pitch,
-        )
+        assert loop.callback == audio_engine._schedule_live_pitch
+        assert loop.args == (page, mock_pitch)
 
     def test_dispatch_queues_callback_before_creating_coroutine(
         self, audio_engine, monkeypatch
@@ -1067,14 +1075,17 @@ class TestDSPWorkerProcessing:
         assert audio_engine._ui_page is None
 
     def test_detaches_page_when_task_scheduling_fails(
-        self, audio_engine, monkeypatch
+        self, audio_engine
     ):
         from types import SimpleNamespace
-        from unittest.mock import MagicMock
+
+        class FailingLoop:
+            def call_soon_threadsafe(self, _callback, *_args):
+                raise RuntimeError("Page is closing.")
 
         page = SimpleNamespace(
-            run_task=MagicMock(
-                side_effect=RuntimeError("Page is closing.")
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=FailingLoop())
             )
         )
         audio_engine.set_ui_page(page)
@@ -1089,7 +1100,6 @@ class TestDSPWorkerProcessing:
             )
         )
 
-        page.run_task.assert_called_once()
         assert audio_engine._ui_page is None
 
     def test_publish_live_pitch_updates_app_state(self, audio_engine):
