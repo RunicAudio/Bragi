@@ -5,7 +5,7 @@ Gamification rules governing XP rewards, 40 total view badges across 3 tiers,
 and the Level 4 'Hero Level' Final Boss Challenge requirement.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 import math
 from typing import List, Tuple

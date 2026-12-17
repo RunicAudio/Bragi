@@ -44,5 +44,5 @@ exclude = [
     "assets/icons/bragi-icon-32x32.png",
     "assets/icons/bragi-icon-128x128.png",
     "assets/icons/bragi-icon-256x256.png",
-    "assets/icons/bragi.ico",
+    "assets/icons/icon_windows.ico",
 ]

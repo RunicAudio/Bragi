@@ -932,7 +932,7 @@ class TestDSPWorkerProcessing:
         self, audio_engine, monkeypatch
     ):
         class DestroyedPage:
-            def run_task(self, handler, *args):
+            def run_task(self, _handler, *args):
                 raise RuntimeError("The Flet page is already closed.")
 
         page = DestroyedPage()

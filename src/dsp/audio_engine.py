@@ -474,7 +474,7 @@ class AudioEngine:
             if not self._dsp_thread.is_alive():
                 self._dsp_thread = None
 
-    def _audio_callback(self, indata: np.ndarray, frames: int, time_info, status) -> None:
+    def _audio_callback(self, indata: np.ndarray, _frames: int, _time_info, _status) -> None:
         """Capture audio and enqueue it for background DSP processing."""
         if not self.is_running:
             return

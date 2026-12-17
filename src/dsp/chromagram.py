@@ -9,7 +9,7 @@ from collections import deque
 from typing import Set, Tuple
 import numpy as np
 
-from dsp.pitch_tracker import A440_HZ, NOTE_NAMES_12
+from dsp.pitch_tracker import A440_HZ
 
 
 class ChromagramAnalyzer:
