@@ -79,11 +79,6 @@ def audio_engine(monkeypatch):
     )
 
     monkeypatch.setattr(
-        "dsp.audio_engine.sys.platform",
-        "win32",
-    )
-
-    monkeypatch.setattr(
         "dsp.audio_engine.sd.query_devices",
         lambda *args, **kwargs: (
             devices if not args else devices[args[0]]
