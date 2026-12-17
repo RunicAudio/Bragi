@@ -109,6 +109,7 @@ class AudioEngine:
             host_apis = sd.query_hostapis()
             system_default_id = self._get_system_default_input_id()
             preferred_api = self._preferred_input_host_api()
+            saved_key = self.db.get_setting("audio_input_device")
 
             for device_id, device in enumerate(devices):
                 channels = int(device.get("max_input_channels", 0))
@@ -150,15 +151,17 @@ class AudioEngine:
                     existing = selected_by_name.get(identity)
 
                     def priority(candidate):
-                        if candidate["is_default"]:
+                        if candidate["key"] == saved_key:
                             return 0
+                        if candidate["is_default"]:
+                            return 1
                         if (
                             preferred_api
                             and candidate["host_api"].casefold()
                             == preferred_api
                         ):
-                            return 1
-                        return 2
+                            return 2
+                        return 3
 
                     if existing is None or priority(device) < priority(existing):
                         selected_by_name[identity] = device

@@ -204,6 +204,10 @@ class TestAudioDeviceDiscovery:
             lambda *args, **kwargs: devices,
         )
         monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
+        )
+        monkeypatch.setattr(
             "dsp.audio_engine.sd.default.device",
             [-1, -1],
         )
@@ -212,6 +216,43 @@ class TestAudioDeviceDiscovery:
 
         assert len(visible) == 1
         assert visible[0]["host_api"] == "Windows WASAPI"
+
+    def test_keeps_saved_alternate_host_api_visible(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Shared Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
+        )
+        saved_key = "MME|Shared Microphone|2ch"
+        audio_engine.db.set_setting("audio_input_device", saved_key)
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["key"] == saved_key
 
     def test_keeps_system_default_even_when_it_is_not_preferred_api(
         self, audio_engine, monkeypatch
@@ -233,6 +274,10 @@ class TestAudioDeviceDiscovery:
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
             lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
         )
         monkeypatch.setattr(
             "dsp.audio_engine.sd.default.device",
