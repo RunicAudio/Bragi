@@ -8,10 +8,6 @@
   #define AppVersion "1.0.0"
 #endif
 
-#if !FileExists(AddBackslash(SourcePath) + "build\windows\{#AppExe}")
-  #error Bragi.exe was not found in build\windows. Run the Flet Windows build first.
-#endif
-
 [Setup]
 AppId={#AppId}
 AppName={#AppName}
