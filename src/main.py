@@ -26,6 +26,7 @@ from ui.views.home_view import HomeView
 
 def main(page: ft.Page) -> None:
     page.title = "Bragi - Fretboard Mastery"
+    page.window.icon = str(SRC_DIR / "assets" / "icon_windows.ico")
     page.window.width = 1440
     page.window.height = 900
     page.window.min_width = 1100
