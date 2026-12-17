@@ -59,8 +59,8 @@ class TrainerView(ft.Container):
             ),
             on_click=self._open_mode_selector,
         )
-        self.txt_xp = ft.Text(f"XP: {self.app_state.user_profile.total_xp} (Lvl {self.app_state.user_profile.user_level})", size=14, color=ft.Colors.GREEN_400)
-        self.txt_streak = ft.Text(f"Streak: {self.app_state.user_profile.current_streak}", size=14, color=ft.Colors.AMBER_400)
+        self.txt_xp = ft.Text(f"XP: {self.app_state.user_profile.total_xp} (Lvl {self.app_state.user_profile.user_level})", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.GREEN_400)
+        self.txt_streak = ft.Text(f"Streak: {self.app_state.user_profile.current_streak}", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_400)
         self.txt_target = ft.Text(
             "",
             size=48,
@@ -110,10 +110,14 @@ class TrainerView(ft.Container):
                 # Top status row — preserve existing layout.
                 ft.Row(
                     controls=[
-                        ft.Row(
-                            controls=[self.txt_mode, self.btn_select_mode],
-                            spacing=16,
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ft.Column(
+                            controls=[
+                                self.txt_mode,
+                                self.btn_select_mode,
+                            ],
+                            spacing=8,
+                            horizontal_alignment=ft.CrossAxisAlignment.START,
+                            tight=True,
                         ),
                         ft.Row(
                             controls=[self.txt_xp, self.txt_streak],
