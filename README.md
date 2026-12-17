@@ -6,7 +6,7 @@ Bragi is a desktop music-practice and ear-training application for guitarists an
 
 Bragi is built with Python and Flet. Live audio capture and playback use SoundDevice/PortAudio, while NumPy supports the digital signal-processing pipeline. Player data, practice history, settings, and progression are stored locally in SQLite.
 
-> **Project status: Bragi 1.0.0 development release.** The project version is set to `1.0.0`. The application is at its first complete-feature milestone; future releases are intended to improve and refine the existing product. The GitHub Actions release workflow is configured to test the project and build Windows and Linux packages when a matching version tag is pushed. The first complete tagged packaging run still needs to be verified before downloadable release packages can be considered available.
+> **Project status: Bragi 1.0.0.** The application has reached its first complete-feature milestone. Automated release packaging is configured for Windows x64, Linux x64, and macOS (universal DMG). The `v1.0.0` release is not yet published: the release workflow is still being finalized. Until a release appears on the [GitHub Releases page](https://github.com/RunicAudio/Bragi/releases), installation packages are not available. Once published, the official installers for all supported desktop platforms will be attached to that page.
 
 ## Contents
 
@@ -309,36 +309,104 @@ Current limitations include:
 - Arpeggio recognition checks accumulated chord tones; it does not validate the exact picking sequence or rhythm.
 - Scale Recognition guides note-by-note pitch matching; it is not a general polyphonic scale-transcription system.
 - The live pitch tracker is monophonic. Chord analysis is handled separately by the chromagram.
-- The audio-device selection and preferred-device discovery have primarily been developed and tested in a Windows environment. Linux packaging is configured, but Linux audio-device compatibility and the complete end-user workflow still require validation.
-- macOS, Android, and iOS packages are not currently configured as release targets.
+- The audio-device selection and preferred-device discovery have primarily been developed and tested in a Windows environment. Linux and macOS packaging are configured, but complete end-user audio-device compatibility still needs validation on those operating systems.
+- Android and iOS packages are not currently configured as release targets.
 
 These boundaries describe the current implementation and are not claims about planned features.
 
 ## Installation and Releases
 
-The project version is maintained in `pyproject.toml`. The release workflow is triggered by pushing a version tag beginning with `v`. It:
+### Download Bragi
 
-1. Checks that the tag version exactly matches `project.version`.
-2. Installs the project and test dependencies.
-3. Runs the complete pytest suite.
-4. Builds the Windows application and creates an Inno Setup installer.
-5. Builds the Linux application archive.
-6. Publishes both packages as assets on the GitHub Release if all required jobs succeed.
+**Use the official GitHub Releases page for every platform:**
 
-Expected release asset names for version 1.0.0:
+**[Download Bragi — Windows, macOS, and Linux](https://github.com/RunicAudio/Bragi/releases)**
 
-| Platform | Package |
+When a release is published, open the latest release and download the installer/package matching your operating system. The same release page is used for Windows, macOS, and Linux; do not download the repository's source-code ZIP files as a substitute for an installer.
+
+Expected release asset names:
+
+| Platform | Release download |
 |---|---|
-| Windows x64 | `Bragi-1.0.0-setup.exe` |
-| Linux x64 | `Bragi-1.0.0-Linux-x64.tar.gz` |
+| Windows 10/11, x64 | `Bragi-<version>-setup.exe` |
+| macOS, universal | `Bragi-<version>-macOS-universal.dmg` |
+| Linux, x64 | `Bragi-<version>-Linux-x64.tar.gz` |
 
-The first tagged packaging run must complete successfully before these packages are considered published and ready for users. Check the [GitHub Actions workflows](https://github.com/RunicAudio/Bragi/actions) and [Releases](https://github.com/RunicAudio/Bragi/releases) for build status and published downloads.
+Replace `<version>` with the version shown on the release page. Download only assets attached to an official Bragi release.
 
-The Windows installer is built with Inno Setup and includes application shortcuts and an uninstaller. The Linux package is produced as a compressed archive. Linux systems need a compatible audio backend and PortAudio runtime library; on Debian/Ubuntu distributions, install PortAudio with:
+> **Release availability:** The `v1.0.0` release workflow is still being finalized. If the Releases page does not yet show a published Bragi release with downloadable assets, wait until the release is published. The version tag by itself does not mean installers are available.
+
+### Windows installation
+
+1. Open the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
+2. Under the latest release, download `Bragi-<version>-setup.exe`.
+3. Double-click the downloaded installer.
+4. Follow the Inno Setup installation prompts.
+5. Launch **Bragi** from the Start menu or the desktop shortcut, if selected during installation.
+
+If Windows SmartScreen displays a warning, verify that the installer came from the official Bragi Releases page. If you choose to proceed, select **More info**, then **Run anyway**.
+
+The Windows installer includes the application, shortcuts, and an uninstaller.
+
+### macOS installation
+
+1. Open the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
+2. Download `Bragi-<version>-macOS-universal.dmg`.
+3. Open the downloaded disk image.
+4. Drag **Bragi.app** into the **Applications** folder shown in the disk-image window.
+5. Eject the Bragi disk image, then launch Bragi from Applications.
+
+**macOS security notice:** The current DMG build is not signed and notarized with an Apple Developer ID. macOS may display a security warning or prevent the first launch. Only proceed if you downloaded the DMG from the official Bragi Releases page and are comfortable overriding that warning. Depending on your macOS version, you may need to Control-click **Bragi.app**, choose **Open**, and confirm **Open** again. The exact security prompt can vary by macOS version.
+
+The release workflow creates a universal macOS disk image, but the complete application and audio-device workflow still needs validation on supported Mac hardware.
+
+### Linux installation
+
+1. Open the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
+2. Download `Bragi-<version>-Linux-x64.tar.gz`.
+3. Extract the archive using your desktop archive utility, or use a terminal:
+
+   ```bash
+   mkdir -p ~/Applications/Bragi
+   tar -xzf ~/Downloads/Bragi-<version>-Linux-x64.tar.gz -C ~/Applications/Bragi
+   ```
+
+4. Open the extracted folder and locate the Bragi application executable.
+5. If necessary, make the executable runnable:
+
+   ```bash
+   chmod +x ./<Bragi-executable>
+   ```
+
+6. Launch it from the file manager or terminal:
+
+   ```bash
+   ./<Bragi-executable>
+   ```
+
+Replace `<version>` with the release version and `<Bragi-executable>` with the executable present in the extracted package.
+
+Bragi uses PortAudio for live audio input. On Debian/Ubuntu-based distributions, install the PortAudio runtime if it is not already present:
 
 ```bash
+sudo apt update
 sudo apt install libportaudio2
 ```
+
+A working audio backend and permission to access the microphone/input device are also required for live Trainer and Tuner features. Ear Training uses Bragi's built-in synthesizer and does not require a connected instrument.
+
+### Release process
+
+The project version is maintained in `pyproject.toml`. A version tag beginning with `v` triggers the release workflow. The workflow:
+
+1. Checks that the tag version matches `project.version`.
+2. Installs dependencies and runs the complete automated test suite.
+3. Builds the Windows application and Inno Setup installer.
+4. Builds the Linux x64 archive.
+5. Builds the macOS universal application and creates a DMG.
+6. Publishes all three packages as assets on the GitHub Release if every required job succeeds.
+
+Check [GitHub Actions](https://github.com/RunicAudio/Bragi/actions) for build status and the [GitHub Releases page](https://github.com/RunicAudio/Bragi/releases) for official downloads. A failed or incomplete workflow does not produce a complete public release.
 
 ## Development Setup
 
