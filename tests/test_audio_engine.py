@@ -141,6 +141,110 @@ class TestAudioDeviceDiscovery:
         }
         assert all(device["channels"] > 0 for device in devices)
 
+    def test_hides_duplicate_host_api_aliases_by_default(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Microphone Array",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Microphone Array",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "HeadRush Line 3/4",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+
+        visible = audio_engine.get_input_devices()
+        all_devices = audio_engine.get_input_devices(show_all=True)
+
+        assert len(visible) == 2
+        assert len(all_devices) == 3
+        assert {
+            (device["name"], device["host_api"])
+            for device in visible
+        } == {
+            ("Microphone Array", "Windows WASAPI"),
+            ("HeadRush Line 3/4", "Windows WASAPI"),
+        }
+
+    def test_prefers_platform_native_api_for_duplicate_names(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Shared Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["host_api"] == "Windows WASAPI"
+
+    def test_keeps_system_default_even_when_it_is_not_preferred_api(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Shared Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [0, -1],
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["id"] == 0
+        assert visible[0]["is_default"] is True
+
     def test_system_default_is_selected_first(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
