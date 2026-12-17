@@ -37,10 +37,12 @@ jobs:
           fi
           echo "version=$project_version" >> "$GITHUB_OUTPUT"
 
-      - name: Install PortAudio runtime library
+      - name: Install PortAudio and PulseAudio
         run: |
           sudo apt-get update
-          sudo apt-get install -y libportaudio2
+          sudo apt-get install -y libportaudio2 pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
 
       - name: Install project and test dependencies
         run: |
