@@ -17,6 +17,7 @@ from domain.chord_definitions import (
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 from domain.scale_definitions import ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
+from ui.components.modals.filter_modal import FilterModal
 from ui.components.modals.hint_modal import HintModal
 from domain.pitch_tolerance import is_trainer_note_acceptable
 
@@ -46,6 +47,18 @@ class TrainerView(ft.Container):
             self._generate_scale_target()
 
         self.txt_mode = ft.Text("", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
+        self.btn_select_mode = ft.Button(
+            content=ft.Text("Change Training Mode"),
+            icon=ft.Icons.TUNE,
+            height=44,
+            style=ft.ButtonStyle(
+                bgcolor=ft.Colors.CYAN_800,
+                color=ft.Colors.WHITE,
+                shape=ft.RoundedRectangleBorder(radius=10),
+                padding=ft.Padding.symmetric(horizontal=18, vertical=10),
+            ),
+            on_click=self._open_mode_selector,
+        )
         self.txt_xp = ft.Text(f"XP: {self.app_state.user_profile.total_xp} (Lvl {self.app_state.user_profile.user_level})", size=14, color=ft.Colors.GREEN_400)
         self.txt_streak = ft.Text(f"Streak: {self.app_state.user_profile.current_streak}", size=14, color=ft.Colors.AMBER_400)
         self.txt_target = ft.Text(
@@ -97,7 +110,11 @@ class TrainerView(ft.Container):
                 # Top status row — preserve existing layout.
                 ft.Row(
                     controls=[
-                        self.txt_mode,
+                        ft.Row(
+                            controls=[self.txt_mode, self.btn_select_mode],
+                            spacing=16,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
                         ft.Row(
                             controls=[self.txt_xp, self.txt_streak],
                             spacing=16,
@@ -403,6 +420,13 @@ class TrainerView(ft.Container):
     def _reset_recognition_timer(self) -> None:
         """Clear held-note timing whenever the active target changes."""
         self.in_tune_start_time = 0.0
+
+    def _open_mode_selector(self, e: ft.ControlEvent) -> None:
+        """Open the existing trainer mode-selection dialog."""
+        target_page = e.page or self.page
+
+        if target_page is not None:
+            target_page.show_dialog(FilterModal())
 
     def _open_hint_modal(self, e: ft.ControlEvent) -> None:
         modal = HintModal()
