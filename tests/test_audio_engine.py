@@ -832,11 +832,12 @@ class TestDSPWorkerProcessing:
         assert loop.callback == audio_engine._schedule_live_pitch
         assert loop.args == (page, mock_pitch)
 
-    def test_dispatch_queues_callback_before_creating_coroutine(
+    def test_dispatch_queues_async_pitch_publication_on_event_loop(
         self, audio_engine, monkeypatch
     ):
+        import asyncio
         from types import SimpleNamespace
-        from unittest.mock import MagicMock
+        from unittest.mock import AsyncMock, MagicMock
 
         pitch = LivePitch(
             note_name="E",
@@ -863,18 +864,28 @@ class TestDSPWorkerProcessing:
         )
         audio_engine.set_ui_page(page)
 
-        publish = MagicMock()
+        publish = AsyncMock()
         monkeypatch.setattr(audio_engine, "_publish_live_pitch", publish)
+
+        scheduled = []
+        monkeypatch.setattr(
+            "dsp.audio_engine.asyncio.create_task",
+            lambda coroutine: scheduled.append(coroutine),
+        )
 
         audio_engine._dispatch_live_pitch(pitch)
 
         assert loop.callback == audio_engine._schedule_live_pitch
         assert loop.args == (page, pitch)
         publish.assert_not_called()
+        assert scheduled == []
 
         loop.callback(*loop.args)
 
         publish.assert_called_once_with(pitch)
+        assert len(scheduled) == 1
+        asyncio.run(scheduled[0])
+        publish.assert_awaited_once_with(pitch)
 
     def test_detaches_page_when_event_loop_is_closed(
         self, audio_engine
