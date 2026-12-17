@@ -211,19 +211,19 @@ jobs:
       - name: Download Windows package
         uses: actions/download-artifact@v8
         with:
-          name: Bragi-${{ needs.test.outputs.version }}-setup.exe
+          name: windows-release
           path: release-assets/windows
 
       - name: Download Linux package
         uses: actions/download-artifact@v8
         with:
-          name: Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
+          name: linux-release
           path: release-assets/linux
 
       - name: Download macOS package
         uses: actions/download-artifact@v8
         with:
-          name: Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg
+          name: macos-release
           path: release-assets/macos
 
       - name: Publish Bragi release
