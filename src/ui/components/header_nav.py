@@ -230,4 +230,3 @@ class HeaderNav(ft.Container):
                 self.update()
             except Exception:
                 pass
-}
