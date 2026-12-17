@@ -249,6 +249,11 @@ class EarTrainingSession:
             raise RuntimeError("There is no active question.")
 
         notes = list(question.midi_notes)
+        completion_options = (
+            {"on_complete": on_complete}
+            if on_complete is not None
+            else {}
+        )
 
         if question.exercise_type in (
             ExerciseType.SINGLE_NOTE,
@@ -257,7 +262,7 @@ class EarTrainingSession:
             self.sample_player.play_midi_note(
                 notes[0],
                 duration_sec=1.2,
-                on_complete=on_complete,
+                **completion_options,
             )
 
         elif question.exercise_type in (
@@ -270,7 +275,7 @@ class EarTrainingSession:
                 notes[1],
                 duration_sec=0.65,
                 gap_sec=0.25,
-                on_complete=on_complete,
+                **completion_options,
             )
 
         elif question.exercise_type == ExerciseType.CHORD_ARPEGGIO:
@@ -278,14 +283,14 @@ class EarTrainingSession:
                 notes,
                 note_duration_sec=0.32,
                 gap_sec=0.06,
-                on_complete=on_complete,
+                **completion_options,
             )
 
         elif question.exercise_type == ExerciseType.HARMONIC_INTERVAL:
             self.sample_player.play_midi_notes(
                 notes,
                 duration_sec=1.2,
-                on_complete=on_complete,
+                **completion_options,
             )
 
         elif question.exercise_type in (
@@ -296,7 +301,7 @@ class EarTrainingSession:
             self.sample_player.play_midi_notes(
                 notes,
                 duration_sec=1.5,
-                on_complete=on_complete,
+                **completion_options,
             )
 
         else:
