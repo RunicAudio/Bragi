@@ -11,6 +11,7 @@ import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
 from ui.components.modals.player_modal import PlayerModal
+from ui.components.modals.faq_modal import FAQModal
 
 
 class HeaderNav(ft.Container):
@@ -50,7 +51,18 @@ class HeaderNav(ft.Container):
             ActiveViewMode.ANALYTICS,
         )
 
-        # Player management button
+        # Help and player management buttons
+        self.btn_faq = ft.Button(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(ft.Icons.HELP_OUTLINE, size=18),
+                    ft.Text("FAQ"),
+                ],
+                spacing=6,
+            ),
+            on_click=self._open_faq_modal,
+        )
+
         self.btn_players = ft.Button(
             content=ft.Row(
                 controls=[
@@ -131,7 +143,8 @@ class HeaderNav(ft.Container):
                 # Flexible spacing
                 ft.Container(expand=True),
 
-                # Player management
+                # Help and player management
+                self.btn_faq,
                 self.btn_players,
 
                 # Utility controls
@@ -149,6 +162,13 @@ class HeaderNav(ft.Container):
 
         self._update_button_styles()
         self.app_state.subscribe_view(self._on_view_changed)
+
+    def _open_faq_modal(self, e: ft.ControlEvent) -> None:
+        """Open the beginner-friendly Bragi help guide."""
+        target_page = e.page or self.page
+
+        if target_page is not None:
+            target_page.show_dialog(FAQModal())
 
     def _open_player_modal(self, e: ft.ControlEvent) -> None:
         """Open the player management dialog."""
