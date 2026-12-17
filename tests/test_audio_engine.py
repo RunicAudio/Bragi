@@ -824,6 +824,122 @@ class TestDSPWorkerProcessing:
             mock_pitch,
         )
 
+    def test_dispatch_queues_callback_before_creating_coroutine(
+        self, audio_engine, monkeypatch
+    ):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+
+        pitch = LivePitch(
+            note_name="E",
+            pitch_class=4,
+            frequency=329.63,
+            is_silent=False,
+            is_in_tune=True,
+        )
+
+        class FakeLoop:
+            def __init__(self):
+                self.callback = None
+                self.args = None
+
+            def call_soon_threadsafe(self, callback, *args):
+                self.callback = callback
+                self.args = args
+
+        loop = FakeLoop()
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=loop)
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        create_task = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.asyncio.create_task",
+            create_task,
+        )
+
+        audio_engine._dispatch_live_pitch(pitch)
+
+        assert loop.callback == audio_engine._schedule_live_pitch
+        assert loop.args == (page, pitch)
+        create_task.assert_not_called()
+
+        loop.callback(*loop.args)
+
+        create_task.assert_called_once()
+        coroutine = create_task.call_args.args[0]
+        coroutine.close()
+
+    def test_detaches_page_when_event_loop_is_closed(
+        self, audio_engine
+    ):
+        from types import SimpleNamespace
+
+        class ClosedLoop:
+            def call_soon_threadsafe(self, _callback, *_args):
+                raise RuntimeError("Event loop is closed")
+
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=ClosedLoop())
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        audio_engine._dispatch_live_pitch(
+            LivePitch(
+                note_name="E",
+                pitch_class=4,
+                frequency=329.63,
+                is_silent=False,
+                is_in_tune=True,
+            )
+        )
+
+        assert audio_engine._ui_page is None
+
+    def test_skips_queued_pitch_update_after_page_detaches(
+        self, audio_engine, monkeypatch
+    ):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+
+        pitch = LivePitch(
+            note_name="E",
+            pitch_class=4,
+            frequency=329.63,
+            is_silent=False,
+            is_in_tune=True,
+        )
+
+        class FakeLoop:
+            def call_soon_threadsafe(self, callback, *args):
+                self.callback = callback
+                self.args = args
+
+        loop = FakeLoop()
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=loop)
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        create_task = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.asyncio.create_task",
+            create_task,
+        )
+
+        audio_engine._dispatch_live_pitch(pitch)
+        audio_engine.set_ui_page(None)
+        loop.callback(*loop.args)
+
+        create_task.assert_not_called()
+
     def test_throttles_ui_dispatch_to_20_hz(
         self, audio_engine, monkeypatch
     ):
