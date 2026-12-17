@@ -10,6 +10,7 @@ import sys
 import time
 import queue
 import threading
+import asyncio
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -278,22 +279,45 @@ class AudioEngine:
             self._ui_page = page
 
     def _dispatch_live_pitch(self, live_pitch: LivePitch) -> None:
-        """Publish pitch updates through Flet's thread-safe Page.run_task API."""
+        """Queue a UI update without creating a coroutine on the DSP thread.
+
+        Flet's Page.run_task creates the coroutine before submitting it to the
+        event loop. If that loop has closed, submission can fail and leave the
+        coroutine unawaited. Queue a plain callback instead; the coroutine is
+        created only after that callback is running on the event loop.
+        """
 
         with self._ui_page_lock:
             page = self._ui_page
 
-        if page is None:
-            return
+            if page is None:
+                return
 
-        try:
-            # Page.run_task is explicitly supported from worker threads and
-            # schedules the coroutine on this page's event loop.
-            page.run_task(self._publish_live_pitch, live_pitch)
-        except RuntimeError:
-            with self._ui_page_lock:
+            try:
+                loop = page.session.connection.loop
+                loop.call_soon_threadsafe(
+                    self._schedule_live_pitch,
+                    page,
+                    live_pitch,
+                )
+            except (AttributeError, RuntimeError):
+                # The page/session may already be tearing down. No coroutine
+                # has been created at this point, so this path cannot leak one.
                 if self._ui_page is page:
                     self._ui_page = None
+
+    def _schedule_live_pitch(
+        self,
+        page,
+        live_pitch: LivePitch,
+    ) -> None:
+        """Create the pitch-update task on the page's own event loop."""
+
+        with self._ui_page_lock:
+            if self._ui_page is not page:
+                return
+
+            asyncio.create_task(self._publish_live_pitch(live_pitch))
 
     def set_device(self, device_key: str) -> None:
         """Switch input devices and persist the selected device identity."""
