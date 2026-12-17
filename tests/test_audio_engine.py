@@ -49,6 +49,12 @@ def audio_engine(monkeypatch):
             "default_samplerate": 48000,
             "hostapi": 1,
         },
+        {
+            "name": "Alternate API Input",
+            "max_input_channels": 2,
+            "default_samplerate": 48000,
+            "hostapi": 0,
+        },
     ]
 
     host_apis = [
@@ -130,82 +136,25 @@ class TestAudioEngineInitialization:
 
 class TestAudioDeviceDiscovery:
 
-    def test_selects_windows_wasapi(self, audio_engine):
-        assert audio_engine.device_id == 2
-        assert audio_engine.device_key is not None
-        assert "Windows WASAPI" in audio_engine.device_key
-
-    def test_selects_macos_core_audio(self, audio_engine, monkeypatch):
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "darwin",
-        )
-
-        host_apis = [
-            {"name": "MME", "default_input_device": -1},
-            {"name": "Core Audio", "default_input_device": 2},
-        ]
-
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_hostapis",
-            lambda: host_apis,
-        )
-
-        assert audio_engine._select_input_host_api(
-            host_apis,
-            [
-                {"hostapi": 0, "max_input_channels": 2},
-                {"hostapi": 1, "max_input_channels": 2},
-            ],
-        ) == 1
-
-    def test_prefers_linux_pulseaudio(self, audio_engine, monkeypatch):
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "linux",
-        )
-
-        host_apis = [
-            {"name": "ALSA", "default_input_device": 1},
-            {"name": "PulseAudio", "default_input_device": 2},
-        ]
-
-        assert audio_engine._select_input_host_api(
-            host_apis,
-            [
-                {"hostapi": 0, "max_input_channels": 2},
-                {"hostapi": 1, "max_input_channels": 2},
-            ],
-        ) == 1
-
-    def test_falls_back_to_linux_alsa(self, audio_engine, monkeypatch):
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "linux",
-        )
-
-        host_apis = [
-            {"name": "ALSA", "default_input_device": 1},
-            {"name": "JACK", "default_input_device": -1},
-        ]
-
-        assert audio_engine._select_input_host_api(
-            host_apis,
-            [
-                {"hostapi": 0, "max_input_channels": 2},
-                {"hostapi": 1, "max_input_channels": 2},
-            ],
-        ) == 0
-
-    def test_excludes_output_only_devices(self, audio_engine):
+    def test_discovers_input_devices_across_all_host_apis(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
+        assert len(devices) == 3
+        assert {device["host_api"] for device in devices} == {
+            "MME",
+            "Windows WASAPI",
+        }
         assert all(device["channels"] > 0 for device in devices)
-        assert all(device["host_api"] == "Windows WASAPI" for device in devices)
 
-        assert len(devices) == 2
+    def test_system_default_is_selected_first(self, audio_engine):
+        devices = audio_engine.get_input_devices()
 
-    def test_marks_host_api_default_input(self, audio_engine):
+        assert devices[0]["id"] == 1
+        assert devices[0]["is_default"] is True
+        assert audio_engine.device_id == 1
+        assert "Windows WASAPI" in audio_engine.device_key
+
+    def test_marks_only_the_system_default_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
         default_devices = [
@@ -214,11 +163,28 @@ class TestAudioDeviceDiscovery:
         ]
 
         assert len(default_devices) == 1
-        assert default_devices[0]["id"] == 2
+        assert default_devices[0]["id"] == 1
+
+    def test_uses_first_input_when_system_default_is_unavailable(
+        self, audio_engine, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+
+        devices = audio_engine.get_input_devices()
+        audio_engine.db.settings.clear()
+        audio_engine._initialize_input_device()
+
+        assert devices
+        assert audio_engine.device_id == devices[0]["id"]
 
     def test_restores_saved_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
-        saved_device = devices[0]
+        saved_device = next(
+            device for device in devices if device["id"] == 2
+        )
 
         audio_engine.db.set_setting(
             "audio_input_device",
@@ -230,7 +196,9 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.device_key == saved_device["key"]
         assert audio_engine.device_id == saved_device["id"]
 
-    def test_falls_back_when_saved_device_is_missing(self, audio_engine):
+    def test_falls_back_to_system_default_when_saved_device_is_missing(
+        self, audio_engine
+    ):
         audio_engine.db.set_setting(
             "audio_input_device",
             "Missing API|Disconnected Device|2ch",
@@ -238,12 +206,14 @@ class TestAudioDeviceDiscovery:
 
         audio_engine._initialize_input_device()
 
-        assert audio_engine.device_id == 2
+        assert audio_engine.device_id == 1
         assert audio_engine.device_key is not None
 
     def test_persists_selected_device(self, audio_engine, monkeypatch):
         devices = audio_engine.get_input_devices()
-        selected_device = devices[0]
+        selected_device = next(
+            device for device in devices if device["id"] == 2
+        )
 
         mock_stop = MagicMock()
         mock_start = MagicMock()
