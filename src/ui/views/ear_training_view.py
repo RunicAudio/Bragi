@@ -356,6 +356,7 @@ class EarTrainingView(ft.Container):
         self.feedback_color = ft.Colors.WHITE
 
         self._refresh_view()
+        self._schedule_auto_play()
 
     def _refresh_view(self) -> None:
         self.content = self._build_content()
@@ -500,7 +501,7 @@ class EarTrainingView(ft.Container):
                             ),
                             ft.Button(
                                 content=ft.Text("Next Question"),
-                                disabled=not self.session.is_answered,
+                                disabled=False,
                                 on_click=lambda _: self._next_question(),
                                 style=ft.ButtonStyle(
                                     bgcolor=ft.Colors.CYAN_800,
