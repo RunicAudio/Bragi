@@ -85,7 +85,7 @@ class DeviceModal(ft.AlertDialog):
             )
 
             if dev["is_default"]:
-                label += " [Default]"
+                label += " [System Default]"
 
             radios.append(
                 ft.Radio(
