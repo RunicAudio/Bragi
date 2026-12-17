@@ -6,6 +6,7 @@ rendered by a lightweight procedural Rhodes-style electric-piano synthesizer.
 """
 import queue
 import threading
+from typing import Callable
 
 import numpy as np
 import sounddevice as sd
@@ -26,7 +27,7 @@ class SamplePlayer:
             raise ValueError("Sample rate must be positive.")
         self.sample_rate = sample_rate
         self._synth = RhodesSynthesizer(sample_rate)
-        self._playback_queue: queue.Queue[tuple[np.ndarray, object | None]] = queue.Queue()
+        self._playback_queue: queue.Queue[tuple[np.ndarray, Callable[[], None] | None]] = queue.Queue()
         self._worker = threading.Thread(
             target=self._playback_worker,
             daemon=True,
@@ -37,7 +38,7 @@ class SamplePlayer:
     def play_midi_note(
         self, midi_number: int, duration_sec: float = 1.0,
         level: float = 0.70, velocity: int = 96,
-        on_complete=None,
+        on_complete: Callable[[], None] | None = None,
     ) -> None:
         self._validate_midi_notes([midi_number])
         self._validate_playback_settings(duration_sec, level)
@@ -169,7 +170,11 @@ class SamplePlayer:
                 buffers.append(np.zeros(gap_samples, dtype=np.float32))
         return np.concatenate(buffers)
 
-    def _enqueue(self, audio: np.ndarray, on_complete=None) -> None:
+    def _enqueue(
+        self,
+        audio: np.ndarray,
+        on_complete: Callable[[], None] | None = None,
+    ) -> None:
         if audio.size:
             self._playback_queue.put((audio, on_complete))
 
