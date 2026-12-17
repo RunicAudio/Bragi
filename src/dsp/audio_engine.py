@@ -10,6 +10,7 @@ import time
 import queue
 import asyncio
 import threading
+import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -82,12 +83,24 @@ class AudioEngine:
         except (IndexError, TypeError, ValueError, AttributeError):
             return None
 
-    def get_input_devices(self) -> List[Dict[str, Any]]:
-        """Return every input-capable device exposed by PortAudio.
+    def _preferred_input_host_api(self) -> str:
+        """Return the native host API preferred for the current platform."""
+        if sys.platform == "win32":
+            return "windows wasapi"
+        if sys.platform == "darwin":
+            return "core audio"
+        if sys.platform.startswith("linux"):
+            return "alsa"
+        return ""
 
-        PortAudio may expose the same physical device through multiple host
-        APIs. Keep each endpoint available because some drivers expose
-        capabilities or channels through only one of those APIs.
+    def get_input_devices(
+        self, show_all: bool = False
+    ) -> List[Dict[str, Any]]:
+        """Return input endpoints, hiding duplicate host-API aliases by default.
+
+        PortAudio often exposes one physical input through several host APIs.
+        The normal list keeps the OS default endpoint and otherwise prefers
+        the platform's native host API. show_all exposes every endpoint.
         """
         input_devices = []
 
@@ -95,6 +108,7 @@ class AudioEngine:
             devices = sd.query_devices()
             host_apis = sd.query_hostapis()
             system_default_id = self._get_system_default_input_id()
+            preferred_api = self._preferred_input_host_api()
 
             for device_id, device in enumerate(devices):
                 channels = int(device.get("max_input_channels", 0))
@@ -113,9 +127,6 @@ class AudioEngine:
                     host_api_name = "Unknown host API"
 
                 name = device.get("name", "Unknown input")
-
-                # Include the host API in the identity because PortAudio can
-                # expose the same device name through multiple APIs.
                 device_key = f"{host_api_name}|{name}|{channels}ch"
 
                 input_devices.append({
@@ -130,8 +141,30 @@ class AudioEngine:
                     "is_default": device_id == system_default_id,
                 })
 
-            # Put the system default first without hiding or grouping
-            # alternate host-API endpoints.
+            if not show_all:
+                # Keep the system default when available; otherwise prefer
+                # the native host API for duplicate device names.
+                selected_by_name = {}
+                for device in input_devices:
+                    identity = " ".join(device["name"].casefold().split())
+                    existing = selected_by_name.get(identity)
+
+                    def priority(candidate):
+                        if candidate["is_default"]:
+                            return 0
+                        if (
+                            preferred_api
+                            and candidate["host_api"].casefold()
+                            == preferred_api
+                        ):
+                            return 1
+                        return 2
+
+                    if existing is None or priority(device) < priority(existing):
+                        selected_by_name[identity] = device
+
+                input_devices = list(selected_by_name.values())
+
             input_devices.sort(
                 key=lambda device: (
                     not device["is_default"],
@@ -141,9 +174,10 @@ class AudioEngine:
                 )
             )
 
+            mode = "all endpoints" if show_all else "deduplicated endpoints"
             print(
                 f"[AudioEngine] Found {len(input_devices)} input device(s) "
-                "across all available host APIs."
+                f"({mode})."
             )
 
             for device in input_devices:
