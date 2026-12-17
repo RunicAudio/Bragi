@@ -6,6 +6,7 @@ sample rate auto-detection, rolling PCM analysis buffer, dual DSP analysis,
 and time-windowed arpeggio accumulation.
 """
 
+import os
 import time
 import queue
 import asyncio
@@ -14,6 +15,13 @@ import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
+
+# sounddevice selects its ASIO-capable PortAudio DLL at import time.
+# Enable that backend on Windows while leaving other platforms unchanged.
+# setdefault preserves an explicit user override (for example, "0").
+if sys.platform == "win32":
+    os.environ.setdefault("SD_ENABLE_ASIO", "1")
+
 import sounddevice as sd
 
 from core.app_state import AppState, LivePitch
