@@ -168,6 +168,12 @@ class TestAudioDeviceDiscovery:
             "dsp.audio_engine.sd.query_devices",
             lambda *args, **kwargs: devices,
         )
+        # Isolate native-host-API preference from the machine's real default.
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
 
         visible = audio_engine.get_input_devices()
         all_devices = audio_engine.get_input_devices(show_all=True)
