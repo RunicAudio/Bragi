@@ -19,6 +19,12 @@ class DeviceModal(ft.AlertDialog):
         self.pb_level = ft.ProgressBar(value=0.0, width=320, color=ft.Colors.GREEN_400)
         self.txt_live_status = ft.Text("Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
 
+        self.show_all_devices = ft.Checkbox(
+            label="Show all audio devices (including duplicates)",
+            value=False,
+            on_change=self._on_device_visibility_changed,
+        )
+
         self.radio_group = ft.RadioGroup(
             content=ft.Column(controls=[], spacing=8, scroll=ft.ScrollMode.AUTO),
             on_change=self._on_radio_changed,
@@ -38,6 +44,7 @@ class DeviceModal(ft.AlertDialog):
                 content=ft.Column(
                     controls=[
                         ft.Text("Select Active Input Source:", size=13, color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE)),
+                        self.show_all_devices,
                         ft.Container(
                             content=self.radio_group,
                             height=180,
@@ -70,7 +77,9 @@ class DeviceModal(ft.AlertDialog):
         # Prevent initialization from triggering device changes.
         self.radio_group.on_change = None
 
-        devices = self.audio_engine.get_input_devices()
+        devices = self.audio_engine.get_input_devices(
+            show_all=bool(self.show_all_devices.value)
+        )
         current_key = self.audio_engine.device_key
 
         radios = []
@@ -120,6 +129,12 @@ class DeviceModal(ft.AlertDialog):
 
         # Enable device switching after initialization.
         self.radio_group.on_change = self._on_radio_changed
+
+    def _on_device_visibility_changed(self, e: ft.ControlEvent) -> None:
+        """Refresh the list when advanced endpoint visibility changes."""
+        self._populate_devices()
+        if self.page:
+            self.update()
 
     def _on_radio_changed(self, e: ft.ControlEvent) -> None:
         device_key = e.control.value
