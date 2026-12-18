@@ -102,14 +102,19 @@ class AudioEngine:
         return ""
 
     def get_input_devices(
-        self, show_all: bool = False
+        self,
+        show_all: bool = False,
+        include_technical: bool = False,
     ) -> List[Dict[str, Any]]:
-        """Return input endpoints, hiding duplicate host-API aliases by default.
+        """Return a curated set of distinct inputs, not every PortAudio alias.
 
-        PortAudio often exposes one physical input through several host APIs.
-        The normal list keeps the OS default endpoint and otherwise prefers
-        the platform's native host API. show_all exposes every endpoint.
+        Standard mode shows up to six useful devices. Advanced mode adds
+        ASIO and other supported APIs while still suppressing low-level
+        DirectSound/WDM-KS aliases. include_technical is reserved for
+        diagnostics and exposes every PortAudio endpoint.
         """
+        import re
+
         input_devices = []
 
         try:
@@ -135,18 +140,33 @@ class AudioEngine:
                 else:
                     host_api_name = "Unknown host API"
 
-                name = device.get("name", "Unknown input")
+                name = str(device.get("name", "Unknown input")).strip()
+                is_default = device_id == system_default_id
+
+                if not include_technical:
+                    api = host_api_name.casefold()
+                    if api in {"windows directsound", "windows wdm-ks"}:
+                        continue
+                    if not show_all and api == "asio":
+                        continue
+                    # In standard mode, keep the OS default even when it
+                    # uses a non-native API; otherwise use the native API.
+                    if (
+                        not show_all
+                        and not is_default
+                        and preferred_api
+                        and api != preferred_api
+                    ):
+                        continue
+
+                # Strip driver/vendor annotations so the same logical input
+                # is not listed once per Windows host API.
+                identity_name = re.sub(r"\\([^)]*\\)", "", name)
+                identity_name = " ".join(identity_name.casefold().split())
+                if not identity_name:
+                    identity_name = name.casefold()
+
                 device_key = f"{host_api_name}|{name}|{channels}ch"
-
-                # ASIO is an advanced, opt-in backend on Windows. Keep it
-                # out of the standard device list so WASAPI remains the
-                # ordinary selection path.
-                if (
-                    not show_all
-                    and host_api_name.casefold() == "asio"
-                ):
-                    continue
-
                 input_devices.append({
                     "id": device_id,
                     "key": device_key,
@@ -156,45 +176,85 @@ class AudioEngine:
                         "default_samplerate", 44100
                     ),
                     "host_api": host_api_name,
-                    "is_default": device_id == system_default_id,
+                    "is_default": is_default,
+                    "_identity": identity_name,
                 })
 
-            if not show_all:
-                # Keep the system default when available; otherwise prefer
-                # the native host API for duplicate device names.
-                selected_by_name = {}
-                for device in input_devices:
-                    identity = " ".join(device["name"].casefold().split())
-                    existing = selected_by_name.get(identity)
+            # Prefer saved endpoint, then OS default, then the platform's
+            # native API. This picks one usable backend per logical input.
+            selected_by_name = {}
 
-                    def priority(candidate):
-                        if candidate["key"] == saved_key:
-                            return 0
-                        if candidate["is_default"]:
-                            return 1
-                        if (
-                            preferred_api
-                            and candidate["host_api"].casefold()
-                            == preferred_api
-                        ):
-                            return 2
-                        return 3
+            def backend_priority(candidate):
+                if candidate["key"] == saved_key:
+                    return 0
+                if candidate["is_default"]:
+                    return 1
+                if (
+                    preferred_api
+                    and candidate["host_api"].casefold() == preferred_api
+                ):
+                    return 2
+                if candidate["host_api"].casefold() == "asio":
+                    return 3
+                return 4
 
-                    if existing is None or priority(device) < priority(existing):
-                        selected_by_name[identity] = device
+            for device in input_devices:
+                identity = device["_identity"]
+                existing = selected_by_name.get(identity)
+                if (
+                    existing is None
+                    or backend_priority(device) < backend_priority(existing)
+                ):
+                    selected_by_name[identity] = device
 
-                input_devices = list(selected_by_name.values())
+            input_devices = list(selected_by_name.values())
 
-            input_devices.sort(
-                key=lambda device: (
-                    not device["is_default"],
-                    device["host_api"].lower(),
-                    device["name"].lower(),
-                    device["id"],
+            if not include_technical and not show_all:
+                # Keep the list useful: physical interfaces and microphones
+                # rank ahead of virtual routing endpoints.
+                def display_priority(device):
+                    name = device["name"].casefold()
+                    score = 0 if device["is_default"] else 10
+                    if any(token in name for token in (
+                        "headrush", "focusrite", "scarlett", "usb audio",
+                        "microphone", "headset", "input",
+                    )):
+                        score -= 4
+                    if any(token in name for token in (
+                        "voicemeeter", "virtual", "reaper", "rearoute",
+                    )):
+                        score += 8
+                    if (
+                        preferred_api
+                        and device["host_api"].casefold() == preferred_api
+                    ):
+                        score -= 1
+                    return (
+                        score,
+                        device["name"].casefold(),
+                        device["id"],
+                    )
+
+                input_devices.sort(key=display_priority)
+                input_devices = input_devices[:6]
+            else:
+                input_devices.sort(
+                    key=lambda device: (
+                        not device["is_default"],
+                        device["name"].casefold(),
+                        device["host_api"].casefold(),
+                        device["id"],
+                    )
                 )
-            )
 
-            mode = "all endpoints" if show_all else "deduplicated endpoints"
+            for device in input_devices:
+                device.pop("_identity", None)
+
+            mode = (
+                "technical endpoints" if include_technical
+                else "advanced devices" if show_all
+                else "curated devices"
+            )
             print(
                 f"[AudioEngine] Found {len(input_devices)} input device(s) "
                 f"({mode})."
@@ -218,7 +278,7 @@ class AudioEngine:
     def _initialize_input_device(self) -> None:
         """Restore the saved input device or use the host API default."""
 
-        devices = self.get_input_devices()
+        devices = self.get_input_devices(show_all=True)
 
         if not devices:
             self.device_id = None
@@ -325,17 +385,11 @@ class AudioEngine:
                     self._ui_page = None
 
     def set_device(self, device_key: str) -> None:
-        """Switch input devices and persist the selected device identity."""
+        """Switch inputs only when the requested stream starts successfully."""
 
-        # A device can only be selected from the advanced list after the
-        # user has explicitly enabled advanced endpoint visibility.
         devices = self.get_input_devices(show_all=True)
-
         selected_device = next(
-            (
-                device for device in devices
-                if device["key"] == device_key
-            ),
+            (device for device in devices if device["key"] == device_key),
             None,
         )
 
@@ -349,19 +403,34 @@ class AudioEngine:
         if self.device_key == device_key and self.is_running:
             return
 
+        previous_id = self.device_id
+        previous_key = self.device_key
+        was_running = self.is_running
+
+        self.stop()
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
 
-        self.db.set_setting("audio_input_device", self.device_key)
-
         print(
             f"[AudioEngine] Switching input to "
-            f"{selected_device['name']} "
-            f"({selected_device['host_api']})"
+            f"{selected_device['name']} ({selected_device['host_api']})"
         )
 
-        self.stop()
-        self.start()
+        if was_running:
+            self.start()
+
+            if not self.is_running:
+                print(
+                    "[AudioEngine] Selected input failed. "
+                    "Restoring the previous working input."
+                )
+                self.device_id = previous_id
+                self.device_key = previous_key
+                if previous_id is not None:
+                    self.start()
+                return
+
+        self.db.set_setting("audio_input_device", self.device_key)
 
     def start(self) -> None:
         if self.is_running:
