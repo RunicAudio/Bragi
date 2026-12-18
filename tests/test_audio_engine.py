@@ -194,6 +194,38 @@ class TestAudioDeviceDiscovery:
             ("HeadRush Line 3/4", "Windows WASAPI"),
         }
 
+    def test_deduplicates_driver_names_with_truncated_annotations(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Voicemeeter Out B3 (VB-Audio Vo",
+                "hostapi": 0,
+                "max_input_channels": 8,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Voicemeeter Out B3 (VB-Audio Voicemeeter VAIO)",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
+
+        visible = audio_engine.get_input_devices(show_all=True)
+
+        assert len(visible) == 1
+        assert visible[0]["host_api"] == "Windows WASAPI"
+
     def test_prefers_platform_native_api_for_duplicate_names(
         self, audio_engine, monkeypatch
     ):
