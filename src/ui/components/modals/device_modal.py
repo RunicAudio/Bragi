@@ -24,6 +24,30 @@ class DeviceModal(ft.AlertDialog):
             value=False,
             on_change=self._on_device_visibility_changed,
         )
+        self.asio_mode_label = ft.Text(
+            "HEADRUSH ASIO INPUT", size=11, weight=ft.FontWeight.BOLD,
+            color=ft.Colors.CYAN_300,
+        )
+        self.asio_mode_group = ft.RadioGroup(
+            content=ft.Column(
+                controls=[
+                    ft.Radio(value="processed_stereo", label="Processed Stereo (3–4)"),
+                    ft.Radio(value="processed_left", label="Processed Left (3)"),
+                    ft.Radio(value="processed_right", label="Processed Right (4)"),
+                    ft.Radio(value="dry_guitar", label="Dry Guitar (5)"),
+                ],
+                spacing=2,
+            ),
+            value=self.audio_engine.asio_input_mode,
+            on_change=self._on_asio_mode_changed,
+        )
+        self.asio_mode_container = ft.Container(
+            content=ft.Column(
+                controls=[self.asio_mode_label, self.asio_mode_group],
+                spacing=4,
+            ),
+            visible=False,
+        )
         self.txt_device_notice = ft.Text(
             "Up to six recommended inputs are shown. Advanced mode adds "
             "other distinct devices without listing driver duplicates.",
@@ -57,6 +81,7 @@ class DeviceModal(ft.AlertDialog):
                         ),
                         self.show_all_devices,
                         self.txt_device_notice,
+                        self.asio_mode_container,
                         ft.Container(
                             content=self.radio_group,
                             height=190,
@@ -131,6 +156,18 @@ class DeviceModal(ft.AlertDialog):
         self.radio_group.content.controls = radios
 
         available_keys = {dev["key"] for dev in devices}
+        active_device = next(
+            (dev for dev in self.audio_engine.get_input_devices(show_all=True)
+             if dev["key"] == current_key),
+            None,
+        )
+        is_headrush_asio = bool(
+            active_device
+            and active_device["host_api"].casefold() == "asio"
+            and "headrush core" in active_device["name"].casefold()
+        )
+        self.asio_mode_container.visible = is_headrush_asio
+        self.asio_mode_group.value = self.audio_engine.asio_input_mode
         self.txt_device_notice.visible = False
 
         if current_key in available_keys:
@@ -184,6 +221,15 @@ class DeviceModal(ft.AlertDialog):
         # set_device can reject a device whose stream cannot be opened.
         # Re-read engine state so the selector always reflects the real input.
         self._populate_devices()
+        if self.page:
+            self.update()
+
+    def _on_asio_mode_changed(self, e: ft.ControlEvent) -> None:
+        mode = e.control.value
+        if not mode:
+            return
+        if not self.audio_engine.set_asio_input_mode(mode):
+            self.asio_mode_group.value = self.audio_engine.asio_input_mode
         if self.page:
             self.update()
 
