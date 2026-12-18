@@ -156,12 +156,13 @@ class AudioEngine:
                         and not is_default
                         and preferred_api
                         and api != preferred_api
+                        and f"{host_api_name}|{name}|{channels}ch" != saved_key
                     ):
                         continue
 
                 # Strip driver/vendor annotations so the same logical input
                 # is not listed once per Windows host API.
-                identity_name = re.sub(r"\\([^)]*\\)", "", name)
+                identity_name = re.sub(r"\([^)]*\)", "", name)
                 identity_name = " ".join(identity_name.casefold().split())
                 if not identity_name:
                     identity_name = name.casefold()
@@ -198,16 +199,21 @@ class AudioEngine:
                     return 3
                 return 4
 
-            for device in input_devices:
-                identity = device["_identity"]
-                existing = selected_by_name.get(identity)
-                if (
-                    existing is None
-                    or backend_priority(device) < backend_priority(existing)
-                ):
-                    selected_by_name[identity] = device
+            if not include_technical:
+                for device in input_devices:
+                    identity = device["_identity"]
+                    existing = selected_by_name.get(identity)
+                    if (
+                        existing is None
+                        or backend_priority(device) < backend_priority(existing)
+                    ):
+                        selected_by_name[identity] = device
 
-            input_devices = list(selected_by_name.values())
+            if include_technical:
+                # Diagnostic mode intentionally preserves every raw endpoint.
+                pass
+            else:
+                input_devices = list(selected_by_name.values())
 
             if not include_technical and not show_all:
                 # Keep the list useful: physical interfaces and microphones
