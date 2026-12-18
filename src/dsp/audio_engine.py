@@ -466,6 +466,9 @@ class AudioEngine:
             self._dsp_thread = None
 
         # Determine the selected device's native audio capabilities.
+        # HeadRush Core exposes its processed stereo signal on physical ASIO
+        # inputs 3-4. PortAudio's ASIO selectors are zero-based.
+        asio_channel_selectors = None
         try:
             if self.device_id is not None:
                 dev_info = sd.query_devices(self.device_id, "input")
@@ -478,6 +481,25 @@ class AudioEngine:
                 int(dev_info.get("max_input_channels", 1)),
             )
 
+            host_api_index = int(dev_info.get("hostapi", -1))
+            host_apis = sd.query_hostapis()
+            host_api_name = (
+                str(host_apis[host_api_index].get("name", ""))
+                if 0 <= host_api_index < len(host_apis)
+                else ""
+            )
+            device_name = str(dev_info.get("name", ""))
+
+            if (
+                host_api_name.casefold() == "asio"
+                and "headrush core" in device_name.casefold()
+            ):
+                asio_channel_selectors = [2, 3]
+                print(
+                    "[AudioEngine] HeadRush Core ASIO: selecting "
+                    "processed stereo inputs 3-4."
+                )
+
         except Exception as e:
             print(f"[AudioEngine] Query device info warning: {e}")
             native_sr = self.sample_rate
@@ -489,8 +511,27 @@ class AudioEngine:
             48000 if native_sr != 48000 else 44100,
         ]
 
-        # Try the lowest channel count first.
-        channel_counts = list(range(1, max_channels + 1))
+        # HeadRush ASIO requires explicit physical-channel selection.
+        # Other ASIO endpoints and all non-ASIO devices retain generic setup.
+        if asio_channel_selectors is not None:
+            try:
+                channel_configs = [(
+                    len(asio_channel_selectors),
+                    sd.AsioSettings(
+                        channel_selectors=asio_channel_selectors
+                    ),
+                )]
+            except Exception as e:
+                print(
+                    "[AudioEngine] Could not configure HeadRush ASIO "
+                    f"input channels: {e}"
+                )
+                return
+        else:
+            channel_configs = [
+                (channels, None)
+                for channels in range(1, max_channels + 1)
+            ]
 
         # Prepare the DSP worker.
         self._dsp_stop_event.clear()
@@ -518,7 +559,7 @@ class AudioEngine:
         self.is_running = True
 
         for sample_rate in sample_rates:
-            for channels in channel_counts:
+            for channels, extra_settings in channel_configs:
                 self.stream = None
 
                 try:
@@ -526,13 +567,17 @@ class AudioEngine:
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
 
-                    self.stream = sd.InputStream(
-                        device=self.device_id,
-                        samplerate=sample_rate,
-                        blocksize=self.block_size,
-                        channels=channels,
-                        callback=self._audio_callback,
-                    )
+                    stream_kwargs = {
+                        "device": self.device_id,
+                        "samplerate": sample_rate,
+                        "blocksize": self.block_size,
+                        "channels": channels,
+                        "callback": self._audio_callback,
+                    }
+                    if extra_settings is not None:
+                        stream_kwargs["extra_settings"] = extra_settings
+
+                    self.stream = sd.InputStream(**stream_kwargs)
 
                     self.stream.start()
 
