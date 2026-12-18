@@ -51,6 +51,13 @@ class AudioEngine:
 
         # Persistent application-wide audio input preference.
         self.db = DatabaseManager.get_instance()
+        self.asio_input_mode = self.db.get_setting(
+            "headrush_asio_input_mode", "processed_stereo"
+        )
+        if self.asio_input_mode not in {
+            "processed_stereo", "processed_left", "processed_right", "dry_guitar"
+        }:
+            self.asio_input_mode = "processed_stereo"
 
         # Runtime device index and persistent device identity.
         self.device_id: Optional[int] = None
@@ -447,6 +454,35 @@ class AudioEngine:
 
         self.db.set_setting("audio_input_device", self.device_key)
 
+    def set_asio_input_mode(self, mode: str) -> bool:
+        """Persist the HeadRush ASIO source and restart its stream if active."""
+        selectors_by_mode = {
+            "processed_stereo": [2, 3],
+            "processed_left": [2],
+            "processed_right": [3],
+            "dry_guitar": [4],
+        }
+        if mode not in selectors_by_mode:
+            raise ValueError(f"Unsupported HeadRush ASIO input mode: {mode}")
+
+        if mode == self.asio_input_mode:
+            return True
+
+        previous_mode = self.asio_input_mode
+        was_running = self.is_running
+        self.stop()
+        self.asio_input_mode = mode
+
+        if was_running:
+            self.start()
+            if not self.is_running:
+                self.asio_input_mode = previous_mode
+                self.start()
+                return False
+
+        self.db.set_setting("headrush_asio_input_mode", mode)
+        return True
+
     def start(self) -> None:
         if self.is_running:
             return
@@ -494,10 +530,19 @@ class AudioEngine:
                 host_api_name.casefold() == "asio"
                 and "headrush core" in device_name.casefold()
             ):
-                asio_channel_selectors = [2, 3]
+                selectors_by_mode = {
+                    "processed_stereo": [2, 3],
+                    "processed_left": [2],
+                    "processed_right": [3],
+                    "dry_guitar": [4],
+                }
+                asio_channel_selectors = selectors_by_mode[
+                    self.asio_input_mode
+                ]
                 print(
                     "[AudioEngine] HeadRush Core ASIO: selecting "
-                    "processed stereo inputs 3-4."
+                    f"{self.asio_input_mode} input(s) "
+                    f"{[selector + 1 for selector in asio_channel_selectors]}."
                 )
 
         except Exception as e:
