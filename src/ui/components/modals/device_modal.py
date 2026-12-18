@@ -20,9 +20,15 @@ class DeviceModal(ft.AlertDialog):
         self.txt_live_status = ft.Text("Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
 
         self.show_all_devices = ft.Checkbox(
-            label="Show advanced devices (including ASIO and duplicate endpoints)",
+            label="Show advanced devices",
             value=False,
             on_change=self._on_device_visibility_changed,
+        )
+        self.txt_device_notice = ft.Text(
+            "Up to six recommended inputs are shown. Advanced mode adds "
+            "other distinct devices without listing driver duplicates.",
+            size=11,
+            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
         )
 
         self.radio_group = ft.RadioGroup(
@@ -43,24 +49,38 @@ class DeviceModal(ft.AlertDialog):
             content=ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Text("Select Active Input Source:", size=13, color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE)),
+                        ft.Text(
+                            "INPUT DEVICE",
+                            size=11,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                        ),
                         self.show_all_devices,
+                        self.txt_device_notice,
                         ft.Container(
                             content=self.radio_group,
-                            height=180,
-                            border=ft.Border.all(1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                            height=190,
+                            width=390,
+                            border=ft.Border.all(
+                                1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
+                            ),
                             border_radius=8,
                             padding=8,
                         ),
-                        ft.Divider(height=16, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
-                        ft.Text("Live Input Test:", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                        ft.Divider(height=12, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                        ft.Text(
+                            "LIVE INPUT TEST",
+                            size=11,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.CYAN_300,
+                        ),
                         self.pb_level,
                         self.txt_live_status,
                     ],
                     tight=True,
                     spacing=10,
                 ),
-                width=380,
+                width=410,
                 padding=12,
             ),
             actions=[
@@ -74,27 +94,32 @@ class DeviceModal(ft.AlertDialog):
         self.app_state.subscribe_pitch(self._on_pitch_update)
 
     def _populate_devices(self) -> None:
-        # Prevent initialization from triggering device changes.
+        """Render a compact, readable list without changing the active input."""
         self.radio_group.on_change = None
 
         devices = self.audio_engine.get_input_devices(
             show_all=bool(self.show_all_devices.value)
         )
         current_key = self.audio_engine.device_key
-
         radios = []
 
         for dev in devices:
             device_key = dev["key"]
+            name = " ".join(str(dev["name"]).split())
+            if len(name) > 38:
+                name = name[:35].rstrip() + "..."
 
-            label = (
-                f"{dev['name']} "
-                f"({dev['channels']} ch) "
-                f"— {dev['host_api']}"
-            )
+            api = str(dev["host_api"])
+            if api.casefold() == "windows wasapi":
+                api = "WASAPI"
+            elif api.casefold() == "windows directsound":
+                api = "DirectSound"
+            elif api.casefold() == "windows wdm-ks":
+                api = "WDM-KS"
 
+            label = f"{name} · {api}"
             if dev["is_default"]:
-                label += " [System Default]"
+                label += " · Default"
 
             radios.append(
                 ft.Radio(
@@ -103,34 +128,30 @@ class DeviceModal(ft.AlertDialog):
                 )
             )
 
-        if not radios:
-            radios.append(
-                ft.Text(
-                    "No audio input devices detected.",
-                    color=ft.Colors.RED_300,
-                    size=13,
-                )
-            )
-
         self.radio_group.content.controls = radios
 
         available_keys = {dev["key"] for dev in devices}
+        self.txt_device_notice.visible = False
 
         if current_key in available_keys:
             self.radio_group.value = current_key
         elif current_key:
-            # The active endpoint may be ASIO, which is intentionally hidden
-            # until advanced visibility is enabled. Do not imply that another
-            # endpoint is active.
-            radios.insert(
-                0,
-                ft.Text(
-                    "The active input is an advanced device. "
-                    "Enable advanced devices to view it.",
-                    color=ft.Colors.AMBER_300,
-                    size=12,
+            active = next(
+                (
+                    dev for dev in self.audio_engine.get_input_devices(
+                        show_all=True
+                    )
+                    if dev["key"] == current_key
                 ),
+                None,
             )
+            active_name = active["name"] if active else "the active input"
+            self.txt_device_notice.value = (
+                f"Currently active: {active_name}. "
+                "Enable advanced devices to select it."
+            )
+            self.txt_device_notice.color = ft.Colors.AMBER_300
+            self.txt_device_notice.visible = True
             self.radio_group.value = None
         elif devices:
             default_device = next(
@@ -139,9 +160,11 @@ class DeviceModal(ft.AlertDialog):
             )
             self.radio_group.value = default_device["key"]
         else:
+            self.txt_device_notice.value = "No compatible input devices found."
+            self.txt_device_notice.color = ft.Colors.RED_300
+            self.txt_device_notice.visible = True
             self.radio_group.value = None
 
-        # Enable device switching after initialization.
         self.radio_group.on_change = self._on_radio_changed
 
     def _on_device_visibility_changed(self, e: ft.ControlEvent) -> None:
@@ -153,13 +176,16 @@ class DeviceModal(ft.AlertDialog):
     def _on_radio_changed(self, e: ft.ControlEvent) -> None:
         device_key = e.control.value
 
-        if not device_key:
-            return
-
-        if device_key == self.audio_engine.device_key:
+        if not device_key or device_key == self.audio_engine.device_key:
             return
 
         self.audio_engine.set_device(device_key)
+
+        # set_device can reject a device whose stream cannot be opened.
+        # Re-read engine state so the selector always reflects the real input.
+        self._populate_devices()
+        if self.page:
+            self.update()
 
     def _refresh_devices(self, e: ft.ControlEvent) -> None:
         self.audio_engine.stop()
