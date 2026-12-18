@@ -106,8 +106,8 @@ class DeviceModal(ft.AlertDialog):
         for dev in devices:
             device_key = dev["key"]
             name = " ".join(str(dev["name"]).split())
-            if len(name) > 38:
-                name = name[:35].rstrip() + "..."
+            if len(name) > 30:
+                name = name[:27].rstrip() + "..."
 
             api = str(dev["host_api"])
             if api.casefold() == "windows wasapi":
