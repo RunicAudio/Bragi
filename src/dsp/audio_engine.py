@@ -322,7 +322,16 @@ class AudioEngine:
                     device for device in devices
                     if device["is_default"]
                 ),
-                devices[0],
+                None,
+            )
+
+        if selected_device is None:
+            # With no OS default, use the curated list's ordering rather than
+            # the alphabetical advanced list (which may start with a virtual
+            # or lower-priority backend).
+            curated_devices = self.get_input_devices()
+            selected_device = (
+                curated_devices[0] if curated_devices else devices[0]
             )
 
         self.device_id = selected_device["id"]
