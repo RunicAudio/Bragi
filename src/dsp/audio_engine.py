@@ -679,13 +679,45 @@ class AudioEngine:
             if not self._dsp_thread.is_alive():
                 self._dsp_thread = None
 
+    @staticmethod
+    def _convert_to_mono(indata: np.ndarray) -> np.ndarray:
+        """Convert captured audio to mono for pitch and chroma analysis.
+
+        Stereo channels are averaged to preserve a centered mono signal. If
+        the channels are strongly phase-canceling, use the stronger channel
+        instead so the downmix does not erase the instrument fundamental.
+        """
+        samples = np.asarray(indata, dtype=np.float32)
+
+        if samples.ndim == 1:
+            return samples.copy()
+
+        if samples.ndim != 2 or samples.shape[1] == 0:
+            raise ValueError("Audio input must contain one or more channels.")
+
+        if samples.shape[1] == 1:
+            return samples[:, 0].copy()
+
+        mono = np.mean(samples, axis=1, dtype=np.float32)
+        channel_rms = np.sqrt(np.mean(samples * samples, axis=0))
+        strongest_channel = int(np.argmax(channel_rms))
+        strongest_rms = float(channel_rms[strongest_channel])
+        mono_rms = float(np.sqrt(np.mean(mono * mono)))
+
+        # Protect pitch detection from near-total cancellation in anti-phase
+        # stereo signals while retaining normal stereo averaging otherwise.
+        if strongest_rms > 1e-8 and mono_rms < strongest_rms * 0.25:
+            return samples[:, strongest_channel].copy()
+
+        return mono.astype(np.float32, copy=False)
+
     def _audio_callback(self, indata: np.ndarray, _frames: int, _time_info, _status) -> None:
-        """Capture audio and enqueue it for background DSP processing."""
+        """Capture audio, downmix it to mono, and enqueue it for DSP."""
         if not self.is_running:
             return
 
         try:
-            audio_samples = indata[:, 0].copy()
+            audio_samples = self._convert_to_mono(indata)
 
             try:
                 self._audio_queue.put_nowait(audio_samples)
