@@ -645,6 +645,111 @@ class TestAudioStreamLifecycle:
         finally:
             audio_engine.stop()
 
+    def test_headrush_asio_uses_processed_stereo_physical_inputs(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "HeadRush Core ASIO",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+
+        asio_settings = MagicMock(name="HeadRushAsioSettings")
+        asio_settings_factory = MagicMock(return_value=asio_settings)
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            asio_settings_factory,
+        )
+
+        mock_stream = MagicMock()
+        stream_factory = MagicMock(return_value=mock_stream)
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            stream_factory,
+        )
+
+        audio_engine.device_id = 12
+        audio_engine.start()
+
+        try:
+            asio_settings_factory.assert_called_once_with(
+                channel_selectors=[2, 3]
+            )
+            stream_factory.assert_called_once()
+            stream_kwargs = stream_factory.call_args.kwargs
+            assert stream_kwargs["device"] == 12
+            assert stream_kwargs["samplerate"] == 48000
+            assert stream_kwargs["channels"] == 2
+            assert stream_kwargs["extra_settings"] is asio_settings
+            mock_stream.start.assert_called_once()
+        finally:
+            audio_engine.stop()
+
+    def test_other_asio_devices_keep_generic_channel_setup(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "ReaRoute ASIO (x64)",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 2,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+
+        asio_settings_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            asio_settings_factory,
+        )
+
+        stream_attempts = []
+
+        def create_stream(**kwargs):
+            stream_attempts.append(kwargs)
+            if kwargs["channels"] == 1:
+                raise RuntimeError("Mono unavailable")
+            return MagicMock()
+
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            create_stream,
+        )
+
+        audio_engine.device_id = 13
+        audio_engine.start()
+
+        try:
+            assert [item["channels"] for item in stream_attempts] == [1, 2]
+            assert all("extra_settings" not in item for item in stream_attempts)
+            asio_settings_factory.assert_not_called()
+            assert audio_engine.is_running is True
+        finally:
+            audio_engine.stop()
+
     def test_retries_with_more_channels_when_mono_is_unsupported(
         self, audio_engine, monkeypatch
     ):
