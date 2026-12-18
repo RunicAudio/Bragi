@@ -162,7 +162,7 @@ class AudioEngine:
 
                 # Strip driver/vendor annotations so the same logical input
                 # is not listed once per Windows host API.
-                identity_name = re.split(r"\\s+\\(", name, maxsplit=1)[0]
+                identity_name = re.split(r"\s+\(", name, maxsplit=1)[0]
                 identity_name = " ".join(identity_name.casefold().split())
                 if not identity_name:
                     identity_name = name.casefold()
