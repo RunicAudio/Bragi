@@ -698,6 +698,68 @@ class TestAudioStreamLifecycle:
         finally:
             audio_engine.stop()
 
+    @pytest.mark.parametrize(
+        ("mode", "selectors"),
+        [
+            ("processed_left", [2]),
+            ("processed_right", [3]),
+            ("dry_guitar", [4]),
+        ],
+    )
+    def test_headrush_asio_modes_select_expected_physical_inputs(
+        self, audio_engine, monkeypatch, mode, selectors
+    ):
+        device_info = {
+            "name": "HeadRush Core ASIO",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        settings_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings", settings_factory
+        )
+        mock_stream = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            MagicMock(return_value=mock_stream),
+        )
+
+        audio_engine.device_id = 12
+        assert audio_engine.set_asio_input_mode(mode) is True
+        audio_engine.start()
+        try:
+            settings_factory.assert_called_once_with(
+                channel_selectors=selectors
+            )
+            assert mock_stream.start.called
+        finally:
+            audio_engine.stop()
+
+    def test_asio_input_mode_is_persisted_and_invalid_mode_rejected(
+        self, audio_engine
+    ):
+        assert audio_engine.asio_input_mode == "processed_stereo"
+        assert audio_engine.set_asio_input_mode("dry_guitar") is True
+        assert audio_engine.db.get_setting(
+            "headrush_asio_input_mode"
+        ) == "dry_guitar"
+        assert audio_engine.asio_input_mode == "dry_guitar"
+        with pytest.raises(ValueError):
+            audio_engine.set_asio_input_mode("unsupported")
+
     def test_other_asio_devices_keep_generic_channel_setup(
         self, audio_engine, monkeypatch
     ):
