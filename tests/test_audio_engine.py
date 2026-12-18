@@ -134,12 +134,18 @@ class TestAudioDeviceDiscovery:
     def test_discovers_input_devices_across_all_host_apis(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
-        assert len(devices) == 3
+        assert len(devices) == 2
         assert {device["host_api"] for device in devices} == {
-            "MME",
             "Windows WASAPI",
         }
         assert all(device["channels"] > 0 for device in devices)
+
+        advanced = audio_engine.get_input_devices(show_all=True)
+        assert len(advanced) == 3
+        assert {device["host_api"] for device in advanced} == {
+            "MME",
+            "Windows WASAPI",
+        }
 
     def test_hides_duplicate_host_api_aliases_by_default(
         self, audio_engine, monkeypatch
@@ -179,7 +185,7 @@ class TestAudioDeviceDiscovery:
         all_devices = audio_engine.get_input_devices(show_all=True)
 
         assert len(visible) == 2
-        assert len(all_devices) == 3
+        assert len(all_devices) == 2
         assert {
             (device["name"], device["host_api"])
             for device in visible
@@ -295,6 +301,120 @@ class TestAudioDeviceDiscovery:
         assert len(visible) == 1
         assert visible[0]["id"] == 0
         assert visible[0]["is_default"] is True
+
+    def test_standard_list_is_limited_to_six_relevant_inputs(
+        self, audio_engine, monkeypatch
+    ):
+        devices = []
+        names = [
+            "Default Virtual Input",
+            "USB Microphone",
+            "Headset Microphone",
+            "Microphone Array",
+            "Voicemeeter Out A1",
+            "Voicemeeter Out A2",
+            "Voicemeeter Out A3",
+            "Voicemeeter Out A4",
+            "Voicemeeter Out A5",
+        ]
+        for name in names:
+            devices.append({
+                "name": name,
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            })
+
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: 0,
+        )
+
+        visible = audio_engine.get_input_devices()
+        assert len(visible) == 6
+        assert visible[0]["is_default"] is True
+        assert any("USB Microphone" in device["name"] for device in visible)
+        assert any("Headset Microphone" in device["name"] for device in visible)
+
+    def test_advanced_list_hides_low_level_driver_aliases(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Main Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Main Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "WDM Microphone",
+                "hostapi": 2,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "Windows WDM-KS"},
+            ],
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
+
+        advanced = audio_engine.get_input_devices(show_all=True)
+        technical = audio_engine.get_input_devices(include_technical=True)
+
+        assert len(advanced) == 1
+        assert advanced[0]["host_api"] == "Windows WASAPI"
+        assert len(technical) == 3
+
+    def test_failed_device_switch_restores_previous_input(
+        self, audio_engine, monkeypatch
+    ):
+        devices = audio_engine.get_input_devices(show_all=True)
+        previous = next(device for device in devices if device["id"] == 1)
+        requested = next(device for device in devices if device["id"] == 2)
+
+        audio_engine.device_id = previous["id"]
+        audio_engine.device_key = previous["key"]
+        audio_engine.is_running = True
+
+        def fake_stop():
+            audio_engine.is_running = False
+
+        def fake_start():
+            audio_engine.is_running = audio_engine.device_id == previous["id"]
+
+        monkeypatch.setattr(audio_engine, "stop", fake_stop)
+        monkeypatch.setattr(audio_engine, "start", fake_start)
+
+        audio_engine.set_device(requested["key"])
+
+        assert audio_engine.device_id == previous["id"]
+        assert audio_engine.device_key == previous["key"]
+        assert audio_engine.is_running is True
+        assert audio_engine.db.get_setting("audio_input_device") is None
 
     def test_system_default_is_selected_first(self, audio_engine):
         devices = audio_engine.get_input_devices()
