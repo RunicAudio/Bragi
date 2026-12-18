@@ -522,6 +522,7 @@ class TestAudioDeviceDiscovery:
 
         monkeypatch.setattr(audio_engine, "stop", mock_stop)
         monkeypatch.setattr(audio_engine, "start", mock_start)
+        audio_engine.is_running = True
 
         audio_engine.set_device(selected_device["key"])
 
