@@ -1,0 +1,4 @@
+# Install Bragi's runtime dependencies from the project metadata.
+# Run this from the repository root after creating a virtual environment:
+#   python -m pip install -r requirements.txt
+-e .
