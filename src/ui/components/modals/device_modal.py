@@ -174,11 +174,12 @@ class DeviceModal(ft.AlertDialog):
             None,
         )
         if active_device is None and current_key:
-            all_devices = self.audio_engine.get_input_devices(show_all=True)
-            active_device = next(
-                (dev for dev in all_devices if dev["key"] == current_key),
-                None,
-            )
+            key_parts = current_key.split("|", 2)
+            if len(key_parts) == 3:
+                active_device = {
+                    "host_api": key_parts[0],
+                    "name": key_parts[1],
+                }
         is_headrush_asio = bool(
             active_device
             and active_device["host_api"].casefold() == "asio"
