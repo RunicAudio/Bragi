@@ -18,6 +18,7 @@ if str(SRC_DIR) not in sys.path:
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
+from core.app_logging import configure_logging
 from dsp.audio_engine import AudioEngine
 from ui.app_shell import AppShell
 from ui.views.analytics_view import AnalyticsView
@@ -28,6 +29,7 @@ from ui.views.home_view import HomeView
 
 
 def main(page: ft.Page) -> None:
+    configure_logging()
     page.title = "Bragi - Fretboard Mastery"
     page.window.icon = str(SRC_DIR / "assets" / "icon_windows.ico")
     page.window.width = 1440
