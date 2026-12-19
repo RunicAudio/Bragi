@@ -274,8 +274,8 @@ class AudioEngine:
             )
 
         if selected_device is None:
-            # If there is no operating system default, use the preferred device order.
-            # The advanced list may put virtual devices first alphabetically.
+            # Without an OS default, choose a non-ASIO endpoint first.
+            # ASIO remains available as an explicit user choice or final fallback.
             curated_devices = self.get_input_devices()
             # Prefer a non-ASIO input when the OS has no default. ASIO is
             # highlighted in the chooser, but must not silently take over
