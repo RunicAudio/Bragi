@@ -78,7 +78,7 @@ class DeviceModal(ft.AlertDialog):
             title=ft.Row(
                 controls=[
                     ft.Icon(ft.Icons.MIC, color=ft.Colors.AMBER_300),
-                    ft.Text("Audio Input Setup", weight=ft.FontWeight.BOLD),
+                    ft.Text("Audio Input", weight=ft.FontWeight.BOLD),
                 ],
                 spacing=8,
             ),
