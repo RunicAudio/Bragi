@@ -164,8 +164,8 @@ class AudioEngine:
                         continue
                     if not show_all and api == "asio":
                         continue
-                    # In standard mode, keep the OS default even when it
-                    # uses a non-native API; otherwise use the native API.
+                    # Standard mode keeps the operating system's default input when available.
+                    # Otherwise, it uses the preferred audio API for this platform.
                     if (
                         not show_all
                         and not is_default
@@ -175,8 +175,7 @@ class AudioEngine:
                     ):
                         continue
 
-                # Strip driver/vendor annotations so the same logical input
-                # is not listed once per Windows host API.
+                # Remove driver labels so one physical input is not shown multiple times.
                 identity_name = re.split(r"\s+\(", name, maxsplit=1)[0]
                 identity_name = " ".join(identity_name.casefold().split())
                 if not identity_name:
@@ -196,8 +195,8 @@ class AudioEngine:
                     "_identity": identity_name,
                 })
 
-            # Prefer saved endpoint, then OS default, then the platform's
-            # native API. This picks one usable backend per logical input.
+            # Try the saved input first, then the operating system default,
+            # and finally the preferred audio API for this platform.
             selected_by_name = {}
 
             def backend_priority(candidate):
@@ -231,8 +230,7 @@ class AudioEngine:
                 input_devices = list(selected_by_name.values())
 
             if not include_technical and not show_all:
-                # Keep the list useful: physical interfaces and microphones
-                # rank ahead of virtual routing endpoints.
+                # Show physical interfaces and microphones before virtual audio devices.
                 def display_priority(device):
                     name = device["name"].casefold()
                     score = 0 if device["is_default"] else 10
@@ -341,9 +339,8 @@ class AudioEngine:
             )
 
         if selected_device is None:
-            # With no OS default, use the curated list's ordering rather than
-            # the alphabetical advanced list (which may start with a virtual
-            # or lower-priority backend).
+            # If there is no operating system default, use the preferred device order.
+            # The advanced list may put virtual devices first alphabetically.
             curated_devices = self.get_input_devices()
             selected_device = (
                 curated_devices[0] if curated_devices else devices[0]
@@ -386,8 +383,8 @@ class AudioEngine:
                     live_pitch,
                 )
             except (AttributeError, RuntimeError):
-                # The page/session may already be tearing down. No coroutine
-                # has been created at this point, so this path cannot leak one.
+                # The page may already be closing. No coroutine has been created,
+                # so there is nothing left to clean up.
                 if self._ui_page is page:
                     self._ui_page = None
 
@@ -402,9 +399,8 @@ class AudioEngine:
             if self._ui_page is not page:
                 return
 
-        # This callback is already executing on the Flet event loop.
-        # _publish_live_pitch is async, so schedule its coroutine here rather
-        # than creating it on the DSP thread.
+        # This callback runs on Flet's event loop. Schedule the async update here
+        # instead of creating its coroutine on the audio processing thread.
         coroutine = self._publish_live_pitch(live_pitch)
         try:
             asyncio.create_task(coroutine)
@@ -495,7 +491,7 @@ class AudioEngine:
         if self.is_running:
             return
 
-        # Never replace a worker that failed to finish during stop().
+        # Do not start a replacement worker if the previous worker is still running.
         if self._dsp_thread is not None:
             if self._dsp_thread.is_alive():
                 self._dsp_thread.join(timeout=3.0)
@@ -509,9 +505,9 @@ class AudioEngine:
 
             self._dsp_thread = None
 
-        # Determine the selected device's native audio capabilities.
-        # HeadRush Core exposes its processed stereo signal on physical ASIO
-        # inputs 3-4. PortAudio's ASIO selectors are zero-based.
+        # Check which audio formats the selected device supports.
+        # The HeadRush Core processed stereo signal uses physical ASIO inputs 3 and 4.
+        # PortAudio numbers these channel selections starting at zero.
         asio_channel_selectors = None
         try:
             if self.device_id is not None:
@@ -558,14 +554,14 @@ class AudioEngine:
             native_sr = self.sample_rate
             max_channels = 1
 
-        # Try the native sample rate before the alternate common rate.
+        # Try the device's preferred sample rate before using a common fallback rate.
         sample_rates = [
             native_sr,
             48000 if native_sr != 48000 else 44100,
         ]
 
-        # HeadRush ASIO requires explicit physical-channel selection.
-        # Other ASIO endpoints and all non-ASIO devices retain generic setup.
+        # The HeadRush ASIO driver needs specific physical channel selections.
+        # Other ASIO devices and other audio systems use the standard setup.
         if asio_channel_selectors is not None:
             try:
                 channel_configs = [(
@@ -586,7 +582,7 @@ class AudioEngine:
                 for channels in range(1, max_channels + 1)
             ]
 
-        # Prepare the DSP worker.
+        # Prepare the background audio processing thread.
         self._dsp_stop_event.clear()
 
         while not self._audio_queue.empty():
@@ -598,8 +594,8 @@ class AudioEngine:
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
         self._last_ui_notify_time = 0.0
 
-        # A restarted or switched input must not inherit notes from the
-        # previous stream's chromagram or arpeggio accumulation windows.
+        # Clear pitch and chord history when the input changes so the new stream
+        # does not use audio captured from the previous device.
         self.clear_arpeggio_buffer()
 
         self._dsp_thread = threading.Thread(
@@ -662,7 +658,7 @@ class AudioEngine:
     def stop(self) -> None:
         self.is_running = False
 
-        # Stop and close independently: a failed stop must not skip close.
+        # Try to stop and close the stream separately so one failure does not skip the other.
         stream = self.stream
         self.stream = None
 
@@ -677,7 +673,7 @@ class AudioEngine:
             except Exception as e:
                 print(f"[AudioEngine] Stream close warning: {e}")
 
-        # Allow the worker to finish processing queued audio.
+        # Give the audio processing thread time to finish its queued work.
         self._dsp_stop_event.set()
 
         if self._dsp_thread is not None:
@@ -695,9 +691,9 @@ class AudioEngine:
         the channels are strongly phase-canceling, use the stronger channel
         instead so the downmix does not erase the instrument fundamental.
         """
-        # PortAudio supplies a 2D frame-by-channel array. Slice it before
-        # conversion so callback failures raised by the input object remain
-        # visible to the callback's existing error handler.
+        # PortAudio provides audio as frames with one column per channel.
+        # Select the channels before converting the data so input errors
+        # are handled by the callback's existing error handler.
         if isinstance(indata, np.ndarray) and indata.ndim == 1:
             return indata.astype(np.float32, copy=True)
 
@@ -715,8 +711,8 @@ class AudioEngine:
         strongest_rms = float(channel_rms[strongest_channel])
         mono_rms = float(np.sqrt(np.mean(mono * mono)))
 
-        # Protect pitch detection from near-total cancellation in anti-phase
-        # stereo signals while retaining normal stereo averaging otherwise.
+        # If the stereo channels cancel each other, use the stronger channel.
+        # Otherwise, combine both channels into one signal.
         if strongest_rms > 1e-8 and mono_rms < strongest_rms * 0.25:
             return samples[:, strongest_channel].copy()
 
@@ -733,7 +729,7 @@ class AudioEngine:
             try:
                 self._audio_queue.put_nowait(audio_samples)
             except queue.Full:
-                # Discard the oldest block to prioritize recent audio.
+                # Drop the oldest audio block when the queue is full so recent audio is processed.
                 try:
                     self._audio_queue.get_nowait()
                 except queue.Empty:
@@ -759,7 +755,7 @@ class AudioEngine:
             try:
                 n_samples = len(audio_samples)
 
-                # Maintain the rolling 4096-sample analysis buffer.
+                # Keep the rolling buffer filled with the most recent audio samples.
                 if n_samples >= 4096:
                     self._pcm_buffer = audio_samples[-4096:].astype(np.float32)
                 elif n_samples > 0:
@@ -768,10 +764,10 @@ class AudioEngine:
 
                 now = time.time()
 
-                #Monophonic fundamental tracking.
+                # Track the main note being played.
                 live_pitch = self.pitch_tracker.process_frame(self._pcm_buffer)
 
-                #Update shared chord detection state safely
+                # Update shared chord detection data safely.
                 with self._analysis_lock:
                     active_strum_pcs, chrome_vec = self.chroma_analyzer.process_frame(
                         self._pcm_buffer
@@ -793,7 +789,7 @@ class AudioEngine:
                         if now - timestamp <= 2.5
                     ]
 
-                # Throttle pitch notifications to approximately 20 Hz.
+                # Limit UI pitch updates to about 20 times per second.
                 if now - self._last_ui_notify_time >= 0.05:
                     self._last_ui_notify_time = now
 

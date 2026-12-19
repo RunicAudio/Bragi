@@ -42,7 +42,7 @@ class ChromagramAnalyzer:
         if signal is None or signal.size < 1024:
             return set(), np.zeros(12, dtype=np.float32)
 
-        # Apply Hann windowing to minimize spectral leakage
+        # Apply a Hann window to reduce unwanted frequencies caused by the analysis window.
         windowed = signal * np.hanning(signal.size)
         fft_mags = np.abs(np.fft.rfft(windowed))
         fft_freqs = np.fft.rfftfreq(signal.size, d=1.0 / self.sample_rate)
@@ -55,7 +55,7 @@ class ChromagramAnalyzer:
                 pc = int(round(midi_exact)) % 12
                 chroma[pc] += mag
 
-        # Multi-frame strum integration
+        # Combine several audio frames when analyzing a strum.
         self._history.append(chroma)
         integrated = np.max(np.array(self._history), axis=0)
 
@@ -65,7 +65,7 @@ class ChromagramAnalyzer:
         else:
             return set(), integrated
 
-        # Overtone Suppression: Attenuate artificial 3rd (+7 semitones) and 5th (+4 semitones) harmonics
+        # Reduce harmonic peaks that can be mistaken for separate chord notes.
         filtered = integrated.copy()
         for pc in range(12):
             if integrated[pc] > 0.60:

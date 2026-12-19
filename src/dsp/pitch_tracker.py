@@ -59,7 +59,7 @@ class PitchTracker:
         if r[0] == 0:
             return LivePitch(is_silent=True, rms_level=rms)
 
-        # Compensate for decreasing sample overlap at longer lags.
+        # Adjust the result because longer delays have fewer overlapping samples.
         lags = np.arange(n)
         r_norm = r / (n - lags)
         r_norm /= r_norm[0]
@@ -69,24 +69,24 @@ class PitchTracker:
         if len(search_region) < 3:
             return LivePitch(is_silent=True, rms_level=rms)
 
-        # Find local autocorrelation maxima.
+        # Find the strongest repeating patterns in the audio signal.
         local_peaks = np.where(
             (search_region[1:-1] >= search_region[:-2]) &
             (search_region[1:-1] > search_region[2:])
         )[0] + 1
 
-        # Keep peaks above the confidence threshold.
+        # Ignore peaks that do not meet the confidence threshold.
         valid_peaks = local_peaks[search_region[local_peaks] >= 0.25]
 
         if len(valid_peaks) == 0:
             return LivePitch(is_silent=True, rms_level=rms)
 
-        # Find the strongest autocorrelation peak.
+        # Find the strongest repeating pattern.
         peak_values = search_region[valid_peaks]
         strongest_value = np.max(peak_values)
 
-        # Treat peaks within 0.02 of the strongest peak as equivalent.
-        # Select the earliest to favor the fundamental frequency.
+        # Treat very similar peaks as equally strong and choose the earliest one.
+        # This helps favor the note's fundamental frequency.
         near_best_peaks = valid_peaks[
             peak_values >= strongest_value - 0.02
         ]
@@ -94,7 +94,7 @@ class PitchTracker:
         peak_idx = int(near_best_peaks[0] + self.min_period)
         peak_val = r_norm[peak_idx]
 
-        # Quadratic / parabolic interpolation
+        # Refine the frequency estimate between nearby samples.
         peak_idx_rel = peak_idx - self.min_period
 
         if 0 < peak_idx_rel < len(search_region) - 1:
