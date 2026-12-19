@@ -151,6 +151,7 @@ class AudioEngine:
 
                 name = str(device.get("name", "Unknown input")).strip()
                 is_default = device_id == system_default_id
+                device_key = f"{host_api_name}|{name}|{channels}ch"
                 logger.debug(
                     "Detected input endpoint %s: %s (%s channels, %s)%s",
                     device_id,
@@ -162,7 +163,6 @@ class AudioEngine:
 
                 if not include_technical:
                     api = host_api_name.casefold()
-                    device_key = f"{host_api_name}|{name}|{channels}ch"
                     if (
                         api in {"windows directsound", "windows wdm-ks"}
                         and not is_default
