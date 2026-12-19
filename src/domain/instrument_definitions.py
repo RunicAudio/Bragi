@@ -27,9 +27,7 @@ from typing import Any
 from domain.note_spelling import parse_note
 
 
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
+# Shared instrument and tuning values.
 
 A4_FREQUENCY = 440.0
 A4_MIDI_NUMBER = 69
@@ -38,9 +36,7 @@ MIN_STRING_COUNT = 1
 MAX_STRING_COUNT = 12
 
 
-# ---------------------------------------------------------------------------
-# Instrument types
-# ---------------------------------------------------------------------------
+# Supported instrument types.
 
 class InstrumentType(str, Enum):
     GUITAR = "Guitar"
@@ -50,9 +46,7 @@ class InstrumentType(str, Enum):
     BANJO = "Banjo"
 
 
-# ---------------------------------------------------------------------------
-# Note and frequency utilities
-# ---------------------------------------------------------------------------
+# Convert notes and frequencies.
 
 def note_to_midi_number(note: str, octave: int) -> int:
     """
@@ -83,9 +77,7 @@ def note_to_frequency(note: str, octave: int) -> float:
     )
 
 
-# ---------------------------------------------------------------------------
-# Individual string configuration
-# ---------------------------------------------------------------------------
+# Store the tuning of one instrument string.
 
 @dataclass(frozen=True)
 class TuningString:
@@ -119,7 +111,7 @@ class TuningString:
         if not isinstance(self.is_short, bool):
             raise TypeError("is_short must be a boolean.")
 
-        # Validate the note spelling immediately.
+        # Check the note name when the string is created.
         parse_note(self.note)
 
     @property
@@ -141,9 +133,7 @@ class TuningString:
         return note_to_frequency(self.note, self.octave)
 
 
-# ---------------------------------------------------------------------------
-# Complete instrument configuration
-# ---------------------------------------------------------------------------
+# Store the full instrument configuration.
 
 @dataclass(frozen=True)
 class InstrumentConfiguration:
@@ -163,7 +153,7 @@ class InstrumentConfiguration:
     fret_count: int = 22
 
     def __post_init__(self) -> None:
-        # Allow construction using either an enum or its string value.
+        # Accept either an instrument type or its text value.
         try:
             instrument_type = InstrumentType(self.instrument_type)
         except ValueError as exc:
@@ -195,7 +185,7 @@ class InstrumentConfiguration:
         if not isinstance(self.tuning_name, str) or not self.tuning_name.strip():
             raise ValueError("Tuning name cannot be empty.")
 
-        # Normalize strings to an immutable tuple.
+        # Store the strings as a fixed tuple.
         normalized_strings = tuple(self.strings)
 
         if not all(isinstance(s, TuningString) for s in normalized_strings):
@@ -217,7 +207,7 @@ class InstrumentConfiguration:
                 f"from 1 through {self.string_count}, without duplicates."
             )
 
-        # Always store strings in physical order: highest number first.
+        # Keep strings in physical order, starting with the highest string number.
         normalized_strings = tuple(
             sorted(
                 normalized_strings,
@@ -312,9 +302,7 @@ class InstrumentConfiguration:
         )
 
 
-# ---------------------------------------------------------------------------
-# Standard instrument tunings
-# ---------------------------------------------------------------------------
+# Define the standard tunings for each instrument.
 
 STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
 
@@ -383,9 +371,7 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Public configuration helpers
-# ---------------------------------------------------------------------------
+# Functions used by the rest of the application.
 
 def get_standard_configuration(
     instrument_type: InstrumentType | str,

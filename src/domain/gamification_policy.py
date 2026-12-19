@@ -63,9 +63,9 @@ class HeroBossProgress:
         return self.notes_completed and self.chords_completed and self.arpeggios_completed
 
 
-# 10 Badges per View across 3 Tiers (30 standard badges + 10 analytics/hero badges)
+# Each main view has badges across three levels of difficulty.
 SYSTEM_BADGES: List[BadgeDefinition] = [
-    # Trainer View Badges
+    # Badges earned through Trainer practice.
     BadgeDefinition("tr_b1", "First Note", "Match 1 note target", "TRAINER", MasteryTier.BEGINNER, "MUSIC_NOTE"),
     BadgeDefinition("tr_b2", "Note Novice", "Match 10 notes under 3s", "TRAINER", MasteryTier.BEGINNER, "TIMER"),
     BadgeDefinition("tr_b3", "Strum Starter", "Match 5 strummed chords", "TRAINER", MasteryTier.BEGINNER, "TUNE"),
@@ -77,7 +77,7 @@ SYSTEM_BADGES: List[BadgeDefinition] = [
     BadgeDefinition("tr_a3", "CAGED Expert", "Complete 30 CAGED chord voicings", "TRAINER", MasteryTier.ADVANCED, "GRID_ON", available=False),
     BadgeDefinition("tr_a4", "Streak Legend", "Reach a 25-note consecutive correct streak", "TRAINER", MasteryTier.ADVANCED, "LOCAL_FIRE_DEPARTMENT"),
 
-    # Tuner View Badges
+    # Badges earned through Tuner use.
     BadgeDefinition("tn_b1", "Pitch Conscious", "Open Tuner view for first time", "TUNER", MasteryTier.BEGINNER, "TUNE", available=False),
     BadgeDefinition("tn_b2", "In Tune Standard", "Tune Low E string perfectly", "TUNER", MasteryTier.BEGINNER, "CHECK_CIRCLE", available=False),
     BadgeDefinition("tn_b3", "String Setter", "Tune all 6 strings in standard tuning", "TUNER", MasteryTier.BEGINNER, "SETTINGS_VOICE", available=False),
@@ -89,7 +89,7 @@ SYSTEM_BADGES: List[BadgeDefinition] = [
     BadgeDefinition("tn_a3", "Ear Tuner", "Tune string without reference visual aid", "TUNER", MasteryTier.ADVANCED, "HEARING", available=False),
     BadgeDefinition("tn_a4", "Perfect Pitch Lock", "Maintain zero-cents lock for 5s", "TUNER", MasteryTier.ADVANCED, "LOCK", available=False),
 
-    # Ear Training View Badges
+    # Badges earned through Ear Training.
     BadgeDefinition("et_b1", "Listener", "Complete 1 ear training exercise", "EAR_TRAINING", MasteryTier.BEGINNER, "HEARING"),
     BadgeDefinition("et_b2", "Thirds Listener", "Identify Major 3rd interval", "EAR_TRAINING", MasteryTier.BEGINNER, "MUSIC_NOTE"),
     BadgeDefinition("et_b3", "Triad Ear", "Distinguish Major vs Minor chord", "EAR_TRAINING", MasteryTier.BEGINNER, "GRAPHIC_EQ"),
@@ -101,7 +101,7 @@ SYSTEM_BADGES: List[BadgeDefinition] = [
     BadgeDefinition("et_a3", "Prodigy Hearing", "Complete 50 ear exercises", "EAR_TRAINING", MasteryTier.ADVANCED, "EMOJI_EVENTS"),
     BadgeDefinition("et_a4", "Chromatic Ear Master", "Identify all 12 intervals without error", "EAR_TRAINING", MasteryTier.ADVANCED, "AUTO_AWESOME"),
 
-    # Analytics View & Hero Boss Badges
+    # Badges earned through analytics and the Hero Boss challenge.
     BadgeDefinition("an_b1", "Data Tracker", "View Analytics dashboard", "ANALYTICS", MasteryTier.BEGINNER, "BAR_CHART"),
     BadgeDefinition("an_b2", "XP Collector", "Earn your first 100 XP", "ANALYTICS", MasteryTier.BEGINNER, "ADD_REACTION"),
     BadgeDefinition("an_b3", "Consistency", "Maintain a 3-answer correct streak", "ANALYTICS", MasteryTier.BEGINNER, "DATE_RANGE"),
