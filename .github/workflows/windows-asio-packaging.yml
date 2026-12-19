@@ -1,3 +1,10 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This workflow checks that the Windows build includes ASIO-capable audio support.
+# Public repository access is for student testing only. Bragi is not open-source.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 name: Windows ASIO Packaging Check
 
 on:

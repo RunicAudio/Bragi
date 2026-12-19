@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/main.py
-===========
-Application entry point launching Flet UI via ft.run(),
-initializing Central DSP, and managing thread-safe lifecycle hooks.
-"""
+"""Start Bragi and connect the application views to the audio engine."""
 
 from pathlib import Path
 import sys
@@ -39,20 +34,19 @@ def main(page: ft.Page) -> None:
     page.window.height = 900
     page.window.min_width = 1100
     page.window.min_height = 750
-    # Flet 1.1 defaults to neutral Material surfaces. Keep Bragi's
-    # previous tinted dark-control styling while using the newer runtime.
+    # Keep the dark theme consistent with the rest of Bragi.
     page.dark_theme = ft.Theme(
         surfaces=ft.ThemeSurfaces.TONAL,
     )
     page.theme_mode = ft.ThemeMode.DARK
     page.padding = 0
 
-    # Initialize State Store and Shell
+    # Create the shared application state and the main page layout.
     app_state = AppState.get_instance()
     shell = AppShell(page)
     page.add(shell)
 
-    # Subviews
+    # Create each view once so switching pages does not rebuild it.
     home_view = HomeView()
     trainer_view = TrainerView()
     tuner_view = TunerView()
@@ -80,15 +74,16 @@ def main(page: ft.Page) -> None:
 
         last_routed_view = view_mode
 
+    # Change the visible page whenever the selected view changes.
     app_state.subscribe_view(route_view)
     route_view()
 
-    # Start audio stream
+    # Start audio input after the page and its views are ready.
     audio_engine = AudioEngine.get_instance()
     audio_engine.set_ui_page(page)
     audio_engine.start()
 
-    # Shutdown handlers to prevent background thread crashes on exit
+    # Stop audio once when the window closes or the page disconnects.
     cleaned_up = False
 
     def cleanup():
@@ -99,7 +94,7 @@ def main(page: ft.Page) -> None:
 
         cleaned_up = True
 
-        # Prevent further UI updates before shutting down audio.
+        # Detach the page before stopping audio so no updates reach a closed UI.
         audio_engine.set_ui_page(None)
         audio_engine.stop()
 
@@ -117,5 +112,3 @@ if __name__ == "__main__":
         main,
         assets_dir=str(SRC_DIR / "assets"),
     )
-
-

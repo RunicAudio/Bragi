@@ -1,4 +1,12 @@
-# Install Bragi's runtime dependencies from the project metadata.
-# Run this from the repository root after creating a virtual environment:
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly for student testing only.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+#
+# Install the project and its dependencies from the repository root:
 #   python -m pip install -r requirements.txt
 -e .
