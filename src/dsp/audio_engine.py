@@ -113,9 +113,9 @@ class AudioEngine:
         always retained and displayed first; ASIO is prioritized immediately
         after it without hiding or replacing other devices.
 
-        show_all remains for compatibility with the device dialog. Both
-        normal and advanced lists expose all distinct selectable endpoints.
-        include_technical preserves every raw endpoint for diagnostics.
+        Normal mode collapses duplicate labels within each host API.
+        show_all exposes those otherwise-collapsed endpoints in the advanced
+        device list. include_technical preserves every raw endpoint for diagnostics.
         """
         import re
 
