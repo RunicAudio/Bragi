@@ -15,9 +15,7 @@ from domain.scale_definitions import (
     ScaleDefinition,
 )
 
-# ============================================================
-# SCALE FORMULAS
-# ============================================================
+# Test scale formulas.
 
 class TestScaleFormulas:
 
@@ -47,9 +45,7 @@ class TestScaleFormulas:
         assert len(SCALE_FORMULAS[ScaleType.MAJOR_PENTATONIC]) == 5
         assert len(SCALE_FORMULAS[ScaleType.MINOR_PENTATONIC]) == 5
 
-# ============================================================
-# SCALE DEFINITIONS
-# ============================================================
+# Test scale definitions.
 
 class TestScaleDefinition:
 
@@ -133,9 +129,7 @@ class TestScaleDefinition:
                     scale.ordered_pitch_classes
                 )
 
-# ============================================================
-# MIDI SCALE SEQUENCES
-# ============================================================
+# Test MIDI note sequences.
 
 class TestScaleMidiSequence:
 

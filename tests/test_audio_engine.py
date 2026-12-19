@@ -182,7 +182,7 @@ class TestAudioDeviceDiscovery:
             "dsp.audio_engine.sd.query_devices",
             lambda *args, **kwargs: devices,
         )
-        # Isolate native-host-API preference from the machine's real default.
+# Test the preferred audio API without relying on the computer's actual default device.
         monkeypatch.setattr(
             audio_engine,
             "_get_system_default_input_id",

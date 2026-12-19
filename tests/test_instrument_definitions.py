@@ -21,9 +21,7 @@ from domain.instrument_definitions import (
 )
 
 
-# ---------------------------------------------------------------------------
-# Standard instrument configurations
-# ---------------------------------------------------------------------------
+# Test standard instrument configurations.
 
 @pytest.mark.parametrize(
     "instrument, expected_count, expected_tuning",
@@ -62,9 +60,7 @@ def test_available_instruments_returns_all_instrument_names():
     }
 
 
-# ---------------------------------------------------------------------------
-# Guitar tuning
-# ---------------------------------------------------------------------------
+# Test guitar tunings.
 
 def test_standard_guitar_tuning():
     config = get_standard_configuration(InstrumentType.GUITAR)
@@ -104,9 +100,7 @@ def test_guitar_string_frequencies():
         )
 
 
-# ---------------------------------------------------------------------------
-# Bass tuning
-# ---------------------------------------------------------------------------
+# Test bass tunings.
 
 def test_standard_four_string_bass_tuning():
     config = get_standard_configuration(InstrumentType.BASS)
@@ -133,9 +127,7 @@ def test_bass_low_e_frequency():
     )
 
 
-# ---------------------------------------------------------------------------
-# Ukulele tuning
-# ---------------------------------------------------------------------------
+# Test ukulele tunings.
 
 def test_standard_ukulele_is_reentrant():
     config = get_standard_configuration(InstrumentType.UKULELE)
@@ -172,9 +164,7 @@ def test_standard_baritone_ukulele_tuning():
         assert (string.note, string.octave) == (note, octave)
 
 
-# ---------------------------------------------------------------------------
-# Banjo tuning
-# ---------------------------------------------------------------------------
+# Test banjo tunings.
 
 def test_standard_banjo_open_g_tuning():
     config = get_standard_configuration(InstrumentType.BANJO)
@@ -203,9 +193,7 @@ def test_banjo_fifth_string_is_marked_short():
             assert string.is_short is False
 
 
-# ---------------------------------------------------------------------------
-# Note and frequency calculations
-# ---------------------------------------------------------------------------
+# Test note and frequency calculations.
 
 @pytest.mark.parametrize(
     "note, octave, expected_midi",
@@ -244,9 +232,7 @@ def test_double_accidentals_are_supported():
     assert note_to_midi_number("Ebb", 4) == 62
 
 
-# ---------------------------------------------------------------------------
-# Custom configurations
-# ---------------------------------------------------------------------------
+# Test custom instrument configurations.
 
 def test_create_custom_guitar_tuning():
     config = create_custom_configuration(
@@ -312,9 +298,7 @@ def test_custom_configuration_can_use_flat_spellings():
     assert config.get_string(1).note_name == "Eb4"
 
 
-# ---------------------------------------------------------------------------
-# Configuration validation
-# ---------------------------------------------------------------------------
+# Test instrument configuration validation.
 
 def test_invalid_note_is_rejected():
     with pytest.raises(ValueError):
@@ -408,9 +392,7 @@ def test_invalid_instrument_is_rejected():
         get_standard_configuration("Mandolin")
 
 
-# ---------------------------------------------------------------------------
-# Serialization
-# ---------------------------------------------------------------------------
+# Test saving and loading instrument settings.
 
 @pytest.mark.parametrize(
     "instrument",
@@ -458,9 +440,7 @@ def test_from_dict_rejects_missing_fields():
             "string_count": 6,
         })
 
-# ---------------------------------------------------------------------------
-# Fret count
-# ---------------------------------------------------------------------------
+# Test instrument fret counts.
 
 def test_standard_instruments_default_to_22_frets():
     for instrument in InstrumentType:
