@@ -1,451 +1,516 @@
 # Bragi
 
-**Train your ear. Understand every chord. Build a stronger fretboard.**
+**Fretboard training, pitch accuracy, and ear development in one application.**
 
-Bragi is a desktop music-practice and ear-training application for guitarists and other fretted-string players. It combines live instrument input, chromatic tuning, pitch and chord analysis, guided Trainer exercises, a structured Ear Training curriculum, contextual music-theory explanations, player profiles, and practice analytics.
+Bragi is a desktop music-practice application I built to help musicians develop the skills behind confident playing: knowing the fretboard, hearing and recognizing musical relationships, playing in tune, and understanding how notes, intervals, scales, and chords fit together.
 
-Bragi is built with Python and Flet. Live audio capture and playback use SoundDevice/PortAudio, while NumPy supports the digital signal-processing pipeline. Player data, practice history, settings, and progression are stored locally in SQLite.
+It brings several practice tools into one place:
 
-> **Project status: Bragi 1.0.0 — released.** The first production release is published, with downloadable packages for Windows x64, Linux x64, and macOS (universal DMG). The release workflow validates the project version, runs the automated test suite, builds each platform package, and attaches the resulting files to the official GitHub Release. Download the current release from the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
+- A live Trainer for practicing notes, chords, arpeggios, and scales.
+- A chromatic Tuner for checking the pitch of an instrument.
+- A structured Ear Training program for recognizing notes, intervals, and chords by listening.
+- Music-theory explanations connected to the exercises.
+- Player profiles, practice records, achievements, and performance analytics.
+
+Bragi is designed primarily for guitar and other fretted-string instruments. Its ear-training and theory tools can also be useful to musicians who play other instruments.
+
+I wanted Bragi to be more than a tuner or a collection of unrelated exercises. The different sections are intended to support one another: practice finding notes on your instrument, learn how those notes form musical structures, train your ear to recognize those structures, and use your results to identify what needs more work.
+
+Bragi is developed in Python using Flet. Its audio system uses SoundDevice and PortAudio to communicate with audio devices. NumPy supports the audio analysis, and SQLite stores application settings and player progress locally.
+
+**Current project version: 1.0.1**
+
+- [Download Bragi from GitHub Releases](https://github.com/RunicAudio/Bragi/releases)
+- [Report a problem or request a feature](https://github.com/RunicAudio/Bragi/issues)
+- [View the source repository](https://github.com/RunicAudio/Bragi)
+
+---
 
 ## Contents
 
-- [Application Overview](#application-overview)
-- [Features](#features)
-  - [Home and Navigation](#home-and-navigation)
-  - [Live Instrument Trainer](#live-instrument-trainer)
-  - [Training Settings](#training-settings)
-  - [Hint and Music Theory](#hint-and-music-theory)
-  - [Chromatic Tuner](#chromatic-tuner)
+- [Getting Started](#getting-started)
+- [Understanding the Main Views](#understanding-the-main-views)
+  - [Home](#home)
+  - [Trainer](#trainer)
+  - [Tuner](#tuner)
   - [Ear Training](#ear-training)
-  - [Analytics and Gamification](#analytics-and-gamification)
-  - [Players and Instrument Configuration](#players-and-instrument-configuration)
-  - [Motivational Footer](#motivational-footer)
-- [Supported Instruments](#supported-instruments)
-- [Audio and Signal Processing](#audio-and-signal-processing)
-- [Current Scope and Limitations](#current-scope-and-limitations)
-- [Installation and Releases](#installation-and-releases)
-- [Development Setup](#development-setup)
+  - [Analytics](#analytics)
+- [Players and Instruments](#players-and-instruments)
+- [Audio Setup](#audio-setup)
+- [How Bragi Works](#how-bragi-works)
 - [Technology](#technology)
+- [Installation](#installation)
+- [Development and Testing](#development-and-testing)
 - [Project Structure](#project-structure)
+- [Current Limitations](#current-limitations)
+- [Project Use and License](#project-use-and-license)
 
-## Project Use
+---
 
-Bragi is shared publicly so students can help test it. It is proprietary software, not open-source software. Public access to this repository is for testing only. Copying, modifying, selling, redistributing, or using Bragi for other purposes requires written permission from Arthur Bélanger, the creator and owner. All rights reserved.
+## Getting Started
 
-## Application Overview
+### First launch
 
-Bragi is organized around five primary views:
+When you first open Bragi:
 
-| View | Purpose |
-|---|---|
-| **Home** | Central navigation to the main practice tools |
-| **Trainer** | Play generated note, chord, arpeggio, and scale targets using a connected instrument |
-| **Tuner** | Monitor live pitch and tune individual strings |
-| **Ear Training** | Develop pitch, interval, and chord recognition through generated listening exercises |
-| **Analytics** | Review practice performance, progress, achievements, and areas for improvement |
+1. Select or create a player profile.
+2. Open the audio-device settings and choose the input connected to your instrument.
+3. Select the instrument and check its tuning.
+4. Open the Trainer to work on notes, chords, arpeggios, or scales.
+5. Use Ear Training separately to practice recognizing sounds without relying on your instrument.
+6. Check Analytics periodically to see how your accuracy and consistency are developing.
 
-The application uses a dark visual theme, Bragi branding, dedicated view backgrounds, persistent navigation, and player-specific practice data.
+You do not need an instrument connected to use Ear Training. The questions are generated and played by Bragi itself. A working audio input is required for the live Trainer and Tuner.
 
-## Features
+### A practical way to use Bragi
 
-### Home and Navigation
+A useful practice session could look like this:
 
-- Central Bragi home hub with navigation to Trainer, Tuner, Ear Training, and Analytics.
-- Persistent navigation between the five primary views.
-- Player selection and access to instrument and audio-device settings.
-- Dedicated visual backgrounds for the main views.
+1. **Tune first.** Use the Tuner to make sure your instrument is in tune.
+2. **Work on the fretboard.** Use Single Note Recognition to locate notes accurately.
+3. **Apply the notes musically.** Move to chord, arpeggio, or scale exercises.
+4. **Train your ear.** Complete a short Ear Training session without looking at your instrument.
+5. **Review your results.** Use Analytics to find areas that need more attention.
 
-### Live Instrument Trainer
+The goal is consistent, deliberate practice. Accuracy is more important than rushing through targets.
 
-The Trainer generates musical targets and evaluates live input from the selected audio device. It supports four practice modes:
+---
 
-#### Single Note Recognition
+## Understanding the Main Views
 
-- Generates a note and string target using the active instrument configuration.
-- Displays the target note and string information.
-- Tracks live pitch and checks the detected note against the target.
-- Uses a configurable pitch tolerance and hold duration before accepting a match.
+Bragi has five main sections: Home, Trainer, Tuner, Ear Training, and Analytics.
 
-#### Strummed Chords
+### Home
 
-- Generates a chord target.
-- Analyzes incoming audio with an FFT-based chromagram to estimate active pitch classes.
-- Compares detected pitch classes with the target chord's pitch-class set.
+Home is the central navigation screen. It provides access to the main practice sections and the application settings.
 
-#### Arpeggiated Chords
+Use it to move between the Trainer, Tuner, Ear Training, and Analytics, select a player, and access instrument or audio configuration.
 
-- Generates a chord target to be played one note at a time.
-- Accumulates detected pitch classes over a rolling 2.5-second window.
-- Evaluates the accumulated notes against the target chord.
+### Trainer
 
-#### Scale Recognition
+The Trainer listens to your instrument through the selected audio input. It generates a musical target and checks whether you play the correct note or notes.
 
-- Generates a one-octave scale target.
-- Guides the player through the scale one note at a time.
-- Supports major, natural minor, major pentatonic, and minor pentatonic scale material.
-- Records the completed scale exercise as a practice attempt.
+There are four training modes.
 
-Additional Trainer functions:
+#### 1. Single Note Recognition
+
+Bragi gives you a note target and a string location based on your selected instrument and tuning.
+
+Your job is to find and play that note. Bragi listens to the incoming signal, estimates its pitch, and checks it against the target.
+
+The Trainer provides live note and pitch feedback. A target is accepted when the detected pitch is within the configured tolerance for the required hold duration. The current pitch tolerance is 12 cents in either direction.
+
+This mode is useful for learning the notes across the fretboard rather than relying on memorized shapes or familiar positions.
+
+#### 2. Strummed Chords
+
+Bragi gives you a chord target to play. It analyzes the incoming sound and estimates which of the twelve musical pitch classes are present.
+
+It then compares those detected pitch classes with the notes that make up the target chord.
+
+This is intended for checking whether the chord tones are present. It does not determine the exact fingering or string-by-string voicing.
+
+#### 3. Arpeggiated Chords
+
+This mode gives you a chord target to play one note at a time.
+
+Because the notes are not played simultaneously, Bragi keeps a short rolling history of detected pitch classes and compares the accumulated notes with the target chord.
+
+This is useful for practicing chord tones individually and hearing how they relate to the full chord.
+
+#### 4. Scale Recognition
+
+Bragi generates a scale target and guides you through it one note at a time.
+
+The current scale material includes:
+
+- Major
+- Natural minor
+- Major pentatonic
+- Minor pentatonic
+
+Play each note as prompted. Bragi checks the pitch and records the completed exercise.
+
+#### Trainer controls and feedback
+
+Depending on the current mode, the Trainer includes:
 
 - Live note and pitch feedback.
-- Automatic target evaluation and progression.
-- Skip Target control.
-- XP and consecutive-correct-answer streak display.
-- Instrument-aware string numbering and tuning.
-- Contextual Hint & Theory access.
-- Practice attempts and results saved to the active player profile.
+- Automatic target checking and progression.
+- A control to skip the current target.
+- Configurable hold duration and auto-advance behavior.
+- XP and consecutive-correct-answer streak information.
+- Instrument-aware string and tuning information.
+- A contextual **Hint & Theory** section.
+- Saved practice attempts for the active player.
 
-### Training Settings
+#### Hint & Theory
 
-The **Change Training Mode** button opens a consolidated Training Settings dialog. It contains:
+Hint & Theory connects the exercise to the music behind it. The information changes depending on whether the current target is a note, scale, or chord.
 
-- Practice mode selection: Single Note, Strummed Chord, Arpeggio Chord, or Scale Recognition.
-- Auto-Advance Timing control.
-- Adjustable hold duration from 0.2 to 3.0 seconds.
+For note targets, it can show note names, enharmonic spellings, MIDI and pitch-class information, fretboard positions, and interval relationships.
 
-The Trainer advances after the target has met the relevant recognition conditions for the configured duration.
+For scale targets, it explains the scale formula, scale degrees, note spelling, and the role of the current note.
 
-### Hint and Music Theory
+For chord targets, it can explain the root, chord quality, chord formula, intervals, inversions, and chord tones. The **Guide Me** option reveals information progressively, while **Show Me the Answer** displays the full explanation.
 
-The contextual **Hint & Theory** dialog adapts to the current Trainer target.
+Use these explanations to understand why a target is correct, not simply to get through the exercise.
 
-For single-note targets it can explain:
+### Tuner
 
-- Note name, MIDI number, and pitch class.
-- Enharmonic spelling.
-- The current string and fret location, plus other available fretboard positions.
-- Interval relationship to C.
-- Practical musical application and suggested practice.
+The Tuner listens to your selected audio input and displays the nearest detected note.
 
-For scale targets it can explain:
+It shows:
 
-- Scale formula and scale degrees.
-- Correctly spelled notes in the scale.
-- The characteristic sound and practical musical uses.
-- The relationship of the current target note to the scale.
+- The detected note name.
+- The estimated frequency in hertz.
+- How far the pitch is above or below the nearest equal-tempered note, measured in cents.
+- A visual tuning indicator and in-tune feedback.
 
-For chord targets it provides progressive guidance:
+The displayed pitch is smoothed to make the indicator easier to read and reduce rapid visual movement.
 
-- **Guide Me** reveals clues progressively.
-- **Show Me the Answer** reveals the full chord explanation.
-- Chord root and quality.
-- Chord formula and correctly spelled chord tones.
-- Interval names and semitone distances.
-- Inversion and bass-note explanations.
-- Arpeggio sequence guidance and practical voice-leading suggestions.
+The Tuner is chromatic, so it can display the notes between the strings' standard tuning pitches as well. It does not require you to use a particular tuning.
 
-The theory system distinguishes diatonic spelling from chromatic semitone distance and supports enharmonic note spellings.
-
-### Chromatic Tuner
-
-The Tuner provides a live chromatic tuning display:
-
-- Detected note name.
-- Estimated frequency in hertz.
-- Cents deviation from the nearest equal-tempered pitch.
-- Animated visual tuning indicator.
-- In-tune status feedback.
-- Smoothed pitch display to reduce visual jitter.
-
-The Tuner and Single Note Trainer use the shared live pitch state from the audio engine.
+For the clearest reading, play one string at a time and let the note ring without other strings sounding.
 
 ### Ear Training
 
-Bragi includes a session-based Ear Training curriculum with four levels. Questions are generated independently of live instrument input and played through Bragi's built-in procedural Rhodes-style electric-piano synthesizer.
+Ear Training is separate from the live instrument input. Bragi generates musical examples and plays them through its built-in Rhodes-style electric-piano synthesizer.
+
+The purpose is to develop recognition by listening. Try to identify the sound before looking at the answer or using an instrument to check it.
+
+There are four curriculum levels.
 
 #### Level 1 — Foundations
 
-Introduces basic listening and recognition skills:
+Introduces the basic listening skills:
 
-- **Single Pitch:** identify the pitch class of a played note.
-- **Melodic Intervals:** identify basic intervals played sequentially, ascending or descending.
+- **Single Pitch:** recognize the pitch class of a note.
+- **Melodic Intervals:** recognize basic intervals played one after another, ascending or descending.
 - **Chord Quality:** distinguish foundational triad qualities.
 
-The introductory Single Pitch and Melodic Intervals exercises begin with four answer choices. After 25 completed questions in an exercise, the full answer set becomes available.
+Some introductory exercises begin with four answer choices. The available answer set expands after 25 completed questions in the relevant exercise.
 
 #### Level 2 — Intermediate
 
-Expands note, interval, and chord recognition:
+Builds on the fundamentals:
 
 - **Note Identification:** identify a note, including its octave.
-- **Melodic Intervals:** identify the supported intervals within an octave.
-- **Harmonic Intervals:** identify two notes played simultaneously.
-- **Chord Quality:** distinguish a wider range of chord qualities.
+- **Melodic Intervals:** recognize supported intervals within an octave.
+- **Harmonic Intervals:** recognize two notes played at the same time.
+- **Chord Quality:** distinguish a wider range of chord types.
 
 Supported chord qualities include major, minor, diminished, suspended second, suspended fourth, dominant seventh, major seventh, and minor seventh.
 
 #### Level 3 — Advanced
 
-Introduces more complex intervals, chord structures, and voicings:
+Introduces more complex listening and chord structures:
 
-- **Interval Identification:** identify an interval in context, including starting-note recognition.
-- **Compound Intervals:** recognize intervals extending beyond one octave.
-- **Chord Identification:** identify a chord's root and quality across close, open, and spread voicings.
-- **Chord Inversions:** recognize root position, first inversion, and second inversion for major, minor, and diminished triads.
-
-The advanced exercises use an expanded register, approximately C2–C7 (MIDI 36–96).
+- **Interval Identification:** identify intervals in context.
+- **Compound Intervals:** recognize intervals larger than an octave.
+- **Chord Identification:** identify a chord's root and quality across different voicings.
+- **Chord Inversions:** recognize root position, first inversion, and second inversion for supported triads.
 
 #### Level 4 — Active Recall
 
-Active Recall removes multiple-choice assistance and requires typed responses:
+Active Recall removes the multiple-choice options. You must type the answer yourself.
 
-- **Note Recall:** enter the exact note name, including octave.
-- **Interval Recall:** enter the starting note and interval name.
-- **Chord Recall:** enter the chord root and quality.
-- **Inversion Recall:** enter the chord quality and inversion.
-- **Compound Interval Recall:** enter the complete compound interval name.
+Depending on the exercise, you may need to enter:
 
-A built-in answer guide explains the expected response format. Typed answers are checked against the generated question, including supported musical terminology and aliases.
+- A note name and octave.
+- A starting note and interval.
+- A chord root and quality.
+- A chord quality and inversion.
+- A compound interval name.
 
-#### Playback, Sessions, and Progression
+The answer guide explains the expected format. Bragi checks the response against the generated question and accepts supported musical terminology and aliases.
 
-- Questions automatically play shortly after the Ear Training view opens or a new question is generated.
-- The response timer starts after the question audio has finished playing.
-- Users can manually replay the current question.
-- Automatic playback does not count as a manual replay.
-- The Next Question control can be used whether or not the current question has been answered.
-- Correct/incorrect feedback, response time, and replay count are tracked.
-- Question generation and playback callbacks are managed per question to prevent stale playback from affecting a newer question.
-- Progress and attempt history are stored independently for each player.
+#### Playback and session behavior
 
-Progression milestones use 20 attempts and a minimum of 16 correct answers (80%) to qualify for the next level. All four levels are currently selectable so the complete curriculum can be used without first completing the unlock milestones; progress and milestone tracking remain recorded.
+- Questions play automatically when a question is generated.
+- The response timer begins after the audio has finished playing.
+- You can replay the current question manually.
+- Automatic playback is not counted as a manual replay.
+- You can move to the next question without answering the current one.
+- Bragi records correctness, response time, and manual replay count.
 
-#### Built-in Rhodes-Style Playback
+#### Progression
 
-Ear Training uses a lightweight procedural electric-piano model rather than a large external sample library. The model includes:
+The curriculum records progress toward level milestones. The milestone standard is 20 attempts with at least 16 correct answers (80%).
 
-- Register-aware partials and slight inharmonicity.
-- Independent partial decay.
-- A short hammer transient.
-- Velocity-dependent amplitude and brightness.
-- A dry, centered output intended to keep notes, intervals, and chord qualities distinguishable.
+At present, all four levels can be selected without completing the unlock milestones first. This allows the full curriculum to be tested and used while progress is still tracked.
 
-The MIDI note-generation system covers the standard 88-key piano range, A0 (MIDI 21) through C8 (MIDI 108).
+#### The built-in piano sound
 
-### Analytics and Gamification
+Ear Training uses a lightweight procedural Rhodes-style electric-piano synthesizer. It does not depend on a large external piano sample library.
 
-Analytics combines Trainer and Ear Training records for the active player.
+The sound is generated in real time using a combination of partials, note decay, a short hammer-like attack, and velocity-dependent changes in volume and brightness. The intention is to provide a clear, consistent sound for comparing notes, intervals, and chords without requiring a large collection of audio files.
 
-Available performance information includes:
+The note generator covers the standard 88-key piano range, from A0 to C8.
 
-- Total practice attempts and correct answers.
+### Analytics
+
+Analytics gives you a record of how your practice is going. It uses the saved Trainer and Ear Training results for the currently selected player.
+
+Depending on the activity, it can show:
+
+- Total attempts and correct answers.
 - Overall accuracy.
 - Average response time.
-- Trainer performance by exercise mode.
-- Ear Training performance by exercise and curriculum level.
-- Interval and chord-related performance breakdowns.
-- Ear Training weak-area summaries.
-- Average question replay frequency.
+- Trainer results by exercise mode.
+- Ear Training results by level and exercise.
+- Performance on individual notes, intervals, and chords.
+- Areas where your Ear Training results are weaker.
+- Average manual replay frequency.
 - XP, player level, and consecutive-correct-answer streak.
-- Unlocked badges and Hero Boss challenge progress.
+- Earned badges and Hero Boss progress.
 
-#### XP, Streaks, Badges, and Hero Boss
+Use Analytics to look for patterns. For example, if your note exercises are accurate but your chord exercises are not, spend more time identifying chord tones and hearing the relationship between them.
 
-- Correct practice results award XP according to the gamification rules, with response-time and streak bonuses.
-- Player levels are calculated from accumulated XP.
-- The streak counts consecutive correct answers; it is not a calendar-based daily practice streak.
-- Badge definitions cover Trainer, Tuner, Ear Training, and Analytics milestones. Only badges with implemented unlock conditions can currently be earned; some catalog entries are placeholders.
-- The Hero Boss challenge tracks consecutive successful note, chord, and arpeggio targets completed within its response-time requirement.
+#### XP, streaks, badges, and Hero Boss
 
-### Players and Instrument Configuration
+Bragi includes a basic progression system to make practice history visible.
 
-Bragi supports multiple named player profiles on the same installation. Profiles maintain separate:
+- Correct results award XP according to the application's scoring rules.
+- Accumulated XP determines the player's level.
+- The streak counts consecutive correct answers; it is not a daily calendar streak.
+- Badges are awarded when their implemented conditions are met.
+- Hero Boss tracks consecutive successful note, chord, and arpeggio targets against its challenge requirements.
 
-- XP and level.
-- Consecutive-correct-answer streak.
-- Trainer practice history and analytics.
-- Ear Training progress and attempt history.
-- Badge unlocks and Hero Boss progress.
+The badge area may contain entries whose unlock conditions are not yet implemented. Those entries cannot currently be earned.
+
+---
+
+## Players and Instruments
+
+### Player profiles
+
+Bragi supports multiple player profiles on one installation. Each profile keeps its own practice information, including:
+
+- XP and player level.
+- Correct-answer streak.
+- Trainer attempts and results.
+- Ear Training progress and attempts.
+- Earned badges.
+- Hero Boss progress.
 - Instrument and tuning configuration.
 
-The Players dialog supports creating, switching, renaming, resetting, and deleting profiles. Resetting clears the selected player's progress while retaining the profile and its instrument configuration. The final remaining player cannot be deleted.
+The Players dialog lets you create, select, rename, reset, and delete profiles.
 
-#### Supported Instruments
+Resetting a profile clears that player's practice progress but keeps the profile and its instrument configuration. The final remaining player cannot be deleted.
 
-The instrument configuration system includes standard tunings for:
+### Supported instruments
 
-- Guitar.
-- Bass.
-- Ukulele.
-- Baritone ukulele.
-- Banjo.
+Bragi includes standard tuning configurations for:
 
-Players can configure custom string counts and individual string note/octave assignments within the supported 1–12 string range. Configurations are saved per player and used by the Trainer when generating string targets.
-
-### Motivational Footer
-
-A compact footer appears throughout the application. It rotates Bragi encouragement and selected musician quotations when the active view changes.
-
-## Supported Instruments
-
-| Instrument | Standard tuning configuration |
+| Instrument | Included standard configuration |
 |---|---|
-| Guitar | Standard six-string guitar |
-| Bass | Standard four-string bass |
+| Guitar | Six-string standard guitar |
+| Bass | Four-string standard bass |
 | Ukulele | Standard high-G ukulele |
 | Baritone ukulele | Standard baritone ukulele |
 | Banjo | Standard five-string banjo |
 
-Custom configurations can change string count and individual string pitches. The Trainer uses the active configuration when selecting and displaying string targets.
+You can also configure a custom instrument with between 1 and 12 strings and assign the note and octave for each string.
 
-## Audio and Signal Processing
+The active configuration affects how the Trainer chooses and displays string targets. Check the tuning before starting an exercise, especially if you use an alternate tuning.
 
-Bragi separates audio capture, analysis, and UI updates into dedicated components.
+---
 
-- **SoundDevice / PortAudio:** live input stream and audio-device access.
-- **Pitch tracking:** autocorrelation, local peak selection, and parabolic interpolation to estimate fundamental frequency.
-- **Chromagram analysis:** FFT-derived pitch-class energy for strummed chord recognition.
-- **Arpeggio analysis:** rolling pitch-class history for notes played sequentially.
-- **Tuner smoothing:** stabilizes displayed pitch and cents values.
-- **Ear Training synthesis:** procedural Rhodes-style sound generation and playback.
+## Audio Setup
 
-The live pitch tracker currently analyzes a monophonic fundamental. Chord recognition uses a separate pitch-class analysis path.
+The Trainer and Tuner need an audio input that receives your instrument signal. This can be an audio interface, a USB instrument device, or another supported input.
 
-## Current Scope and Limitations
+### Choosing an input
 
-Bragi is a practice and learning tool, not a full transcription or automatic guitar-tab system.
+1. Connect and turn on your audio device before opening Bragi.
+2. Open the audio input settings.
+3. Select the input that receives your instrument.
+4. Confirm the device's input level is working.
+5. Return to the Trainer or Tuner and test a note.
 
-Current limitations include:
+If you have several audio devices installed, Bragi may show a curated list of likely input devices rather than every endpoint exposed by the operating system. Advanced device options are available when you need to inspect additional inputs.
 
-- It does not infer a complete guitar fingering, exact chord voicing, or string-by-string chord shape from a recording.
-- Strummed-chord recognition compares pitch classes; it does not identify the exact inversion or note order.
-- Arpeggio recognition checks accumulated chord tones; it does not validate the exact picking sequence or rhythm.
-- Scale Recognition guides note-by-note pitch matching; it is not a general polyphonic scale-transcription system.
-- The live pitch tracker is monophonic. Chord analysis is handled separately by the chromagram.
-- The audio-device selection and preferred-device discovery have primarily been developed and tested in a Windows environment. Linux and macOS packaging are configured, but complete end-user audio-device compatibility still needs validation on those operating systems.
-- Android and iOS packages are not currently configured as release targets.
+### ASIO and the HeadRush Core
 
-These boundaries describe the current implementation and are not claims about planned features.
+On Windows, Bragi supports ASIO input through PortAudio. ASIO can be useful when working with an interface that provides its own ASIO driver.
 
-## Installation and Releases
+The HeadRush Core has additional input modes available when selected through its ASIO driver:
 
-### Download Bragi
+- **Processed Stereo:** receives the processed stereo signal.
+- **Processed Left:** receives the left processed channel.
+- **Processed Right:** receives the right processed channel.
+- **Dry Guitar:** receives the dry guitar input.
 
-**Use the official GitHub Releases page for every platform:**
+Choose the mode that matches the signal you want Bragi to analyze. If you are using effects or amp processing in the HeadRush, the processed modes are generally the relevant starting point. Use Dry Guitar when you specifically want the unprocessed guitar signal.
 
-**[Download Bragi — Windows, macOS, and Linux](https://github.com/RunicAudio/Bragi/releases)**
+The exact device names and available modes depend on the connected hardware and installed drivers. ASIO support described here is for Windows.
 
-Open the latest release and download the package matching your operating system. Bragi 1.0.0 is currently available for Windows, macOS, and Linux from this page. Do not download the repository's source-code ZIP files as a substitute for an installer.
+### Getting a clean signal
 
-Expected release asset names:
+For reliable pitch detection:
 
-| Platform | Release download |
+- Avoid clipping the input.
+- Keep the instrument signal clearly above the noise floor.
+- Play one note cleanly when using the Tuner or Single Note Recognition.
+- Mute strings that are not part of the exercise.
+- Avoid excessive distortion or modulation when checking pitch.
+- If a note is not detected consistently, check the selected input and input level before changing your playing technique.
+
+The live pitch tracker is designed for monophonic input. Chord exercises use a separate analysis method.
+
+### Developer diagnostics
+
+Bragi includes an optional Developer Diagnostics setting in the audio setup area. It enables more detailed terminal logging for troubleshooting.
+
+Normal operation uses concise logging. Enable developer diagnostics when you are investigating an audio-device or stream problem and need additional technical information.
+
+---
+
+## How Bragi Works
+
+You do not need to understand the audio code to use Bragi, but it helps to know what the application is listening for.
+
+### 1. Live audio capture
+
+When you use the Trainer or Tuner, Bragi opens an input stream through SoundDevice and PortAudio.
+
+The audio engine receives the signal from the selected device and passes audio data to the analysis components. Audio capture and analysis are handled separately from the visual interface so that the application can continue updating while audio is being processed.
+
+### 2. Pitch tracking for single notes
+
+The pitch tracker estimates the fundamental frequency of a note.
+
+In simple terms, it looks for the repeating pattern in the incoming waveform and estimates how quickly that pattern repeats. That frequency is then translated into a musical note and a cents difference from the nearest equal-tempered pitch.
+
+This is the information used by the Tuner and Single Note Recognition.
+
+A single-note pitch tracker is not the same thing as a polyphonic transcription system. When several notes sound together, their frequencies overlap and the fundamental can become harder to identify reliably.
+
+### 3. Chromagram analysis for chords
+
+For strummed chords, Bragi uses a different process.
+
+It analyzes the frequency content of the audio and groups the energy into the twelve pitch classes used in Western equal-tempered music: C, C-sharp, D, and so on.
+
+This representation is called a chromagram. It helps Bragi estimate which note classes are present without needing to identify the exact octave of every note.
+
+The detected pitch classes are compared with the pitch classes expected in the target chord.
+
+### 4. Arpeggio recognition
+
+An arpeggio is played one note at a time, so all chord tones are not present in the signal at once.
+
+Bragi keeps a short rolling history of detected pitch classes and compares the notes collected during that window with the target chord. This lets it evaluate an arpeggio without treating it like a simultaneous strummed chord.
+
+### 5. Ear Training sound generation
+
+Ear Training does not use the live input analysis path. It generates notes and musical examples internally and plays them through the built-in synthesizer.
+
+That separation means you can use Ear Training without connecting a guitar or audio interface.
+
+### 6. Saving practice information
+
+Bragi uses a local SQLite database to store player profiles, settings, instrument configurations, practice attempts, and progression.
+
+The data is organized by player, so switching profiles changes which practice history and progress are displayed. Your practice records are stored locally with the application rather than being part of an online account system.
+
+---
+
+## Technology
+
+Bragi is built using the following core technologies:
+
+| Technology | What it does in Bragi |
 |---|---|
-| Windows 10/11, x64 | `Bragi-1.0.0-setup.exe` |
-| macOS, universal | `Bragi-1.0.0-macOS-universal.dmg` |
-| Linux, x64 | `Bragi-1.0.0-Linux-x64.tar.gz` |
+| **Python** | Main application language and application logic |
+| **Flet** | Desktop user interface |
+| **SoundDevice** | Audio input and playback interface for Python |
+| **PortAudio** | Cross-platform audio I/O layer used by SoundDevice |
+| **NumPy** | Numerical operations used in audio analysis and synthesis |
+| **SQLite** | Local storage for profiles, settings, and practice history |
+| **Pydantic** | Data validation and structured application models |
+| **pytest** | Automated testing |
 
-These are the published Bragi 1.0.0 release assets. Future releases follow the same naming pattern with the updated version number. Download only files attached to an official Bragi release.
+The project is organized into separate areas for the user interface, audio processing, music and exercise logic, and local storage. This separation makes it easier to test individual parts and maintain the application as it grows.
 
-### Windows installation
+---
 
-1. Open the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
-2. Under the latest release, download `Bragi-<version>-setup.exe`.
-3. Double-click the downloaded installer.
-4. Follow the Inno Setup installation prompts.
-5. Launch **Bragi** from the Start menu or the desktop shortcut, if selected during installation.
+## Installation
 
-If Windows SmartScreen displays a warning, verify that the installer came from the official Bragi Releases page. If you choose to proceed, select **More info**, then **Run anyway**.
+### Download a release
 
-The Windows installer includes the application, shortcuts, and an uninstaller.
+The recommended way to use Bragi is to download a packaged release:
 
-### macOS installation
+**[Open the official Bragi Releases page](https://github.com/RunicAudio/Bragi/releases)**
 
-1. Open the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
-2. Download `Bragi-<version>-macOS-universal.dmg`.
-3. Open the downloaded disk image.
-4. Drag **Bragi.app** into the **Applications** folder shown in the disk-image window.
-5. Eject the Bragi disk image, then launch Bragi from Applications.
+Choose the release asset for your operating system. Do not use the GitHub source-code ZIP as an installer.
 
-**macOS security notice:** The current DMG build is not signed and notarized with an Apple Developer ID. macOS may display a security warning or prevent the first launch. Only proceed if you downloaded the DMG from the official Bragi Releases page and are comfortable overriding that warning. Depending on your macOS version, you may need to Control-click **Bragi.app**, choose **Open**, and confirm **Open** again. The exact security prompt can vary by macOS version.
+### Windows
 
-The release workflow creates a universal macOS disk image, but the complete application and audio-device workflow still needs validation on supported Mac hardware.
+1. Download the Windows installer from the Releases page.
+2. Run the installer.
+3. Follow the installation prompts.
+4. Launch Bragi from the Start menu or the desktop shortcut if you selected one.
 
-### Linux installation
+If Windows displays a SmartScreen warning, first verify that the installer came from the official Bragi Releases page. Windows may show this warning for applications that do not have a reputation established through its signing and distribution systems.
 
-1. Open the [Bragi Releases page](https://github.com/RunicAudio/Bragi/releases).
-2. Download `Bragi-<version>-Linux-x64.tar.gz`.
-3. Extract the archive using your desktop archive utility, or use a terminal:
+### macOS
 
-   ```bash
-   mkdir -p ~/Applications/Bragi
-   tar -xzf ~/Downloads/Bragi-<version>-Linux-x64.tar.gz -C ~/Applications/Bragi
-   ```
+1. Download the macOS disk image from the Releases page.
+2. Open the DMG.
+3. Drag Bragi into the Applications folder.
+4. Eject the disk image and open Bragi from Applications.
 
-4. Open the extracted folder and locate the Bragi application executable.
-5. If necessary, make the executable runnable:
+The macOS package may display a security warning if the application is not signed and notarized with an Apple Developer ID. Only proceed if you have verified that the file came from the official Bragi Releases page. The exact steps for opening an unsigned application depend on your macOS version.
 
-   ```bash
-   chmod +x ./<Bragi-executable>
-   ```
+### Linux
 
-6. Launch it from the file manager or terminal:
+1. Download the Linux archive from the Releases page.
+2. Extract the archive.
+3. Run the Bragi executable from the extracted folder.
 
-   ```bash
-   ./<Bragi-executable>
-   ```
-
-Replace `<version>` with the release version and `<Bragi-executable>` with the executable present in the extracted package.
-
-Bragi uses PortAudio for live audio input. On Debian/Ubuntu-based distributions, install the PortAudio runtime if it is not already present:
+For Debian- or Ubuntu-based distributions, the PortAudio runtime may be required for live audio input:
 
 ```bash
 sudo apt update
 sudo apt install libportaudio2
 ```
 
-A working audio backend and permission to access the microphone/input device are also required for live Trainer and Tuner features. Ear Training uses Bragi's built-in synthesizer and does not require a connected instrument.
+Your Linux system must also have a working audio backend and grant Bragi access to the input device. Ear Training uses the built-in synthesizer and does not require a connected instrument.
 
-### Release process
+Packaged builds and audio-device behavior can differ between operating systems. Windows is currently the primary environment for audio-device development and validation.
 
-The project version is maintained in `pyproject.toml`. A version tag beginning with `v` triggers the release workflow. The workflow:
+---
 
-1. Checks that the tag version matches `project.version`.
-2. Installs dependencies and runs the complete automated test suite.
-3. Builds the Windows application and Inno Setup installer.
-4. Builds the Linux x64 archive.
-5. Builds the macOS universal application and creates a DMG.
-6. Publishes all three packages as assets on the GitHub Release if every required job succeeds.
+## Development and Testing
 
-Check [GitHub Actions](https://github.com/RunicAudio/Bragi/actions) for build status and the [GitHub Releases page](https://github.com/RunicAudio/Bragi/releases) for official downloads. A failed or incomplete workflow does not produce a complete public release.
+Bragi is developed in Python. The project requires Python 3.10 or newer.
 
-## Development Setup
-
-### Requirements
-
-- Python 3.10 or newer.
-- Git.
-- A working audio input device for live Trainer and Tuner use.
-- PortAudio and a compatible audio backend for the host operating system.
-- Flet 1.1.4, as pinned by the project.
-
-### Set up a development environment
-
-Clone the repository and enter the project directory:
+### Clone the repository
 
 ```bash
 git clone https://github.com/RunicAudio/Bragi.git
 cd Bragi
 ```
 
-Create and activate a virtual environment.
+### Create a virtual environment
 
 Windows PowerShell:
 
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Linux/macOS shell:
+macOS or Linux:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Install the project and test dependency:
+### Install dependencies
 
 ```bash
 python -m pip install --upgrade pip
@@ -453,87 +518,75 @@ python -m pip install -e .
 python -m pip install pytest
 ```
 
-Run the automated test suite:
+### Run the test suite
 
 ```bash
-python -m pytest -q
+pytest -q
 ```
 
-Run Bragi from source:
+### Run the application from source
 
 ```bash
 python -m flet run src/main.py
 ```
 
-A connected audio input device is required to use live pitch tracking, Trainer, and Tuner features. Ear Training uses the built-in synthesizer and does not require a guitar input.
+The exact launch command can depend on the installed Flet CLI version and development environment.
 
-## Technology
+### Releases and automated builds
 
-| Technology | Role |
-|---|---|
-| Python 3.10+ | Application language and runtime |
-| Flet 1.1.4 | Desktop UI and event handling |
-| NumPy | Audio buffers and numerical processing |
-| SoundDevice / PortAudio | Audio capture and playback |
-| Pydantic | Typed data models and validation |
-| SQLite | Local profiles, settings, practice history, and progression |
-| pytest | Automated test suite |
-| setuptools | Python packaging configuration |
-| GitHub Actions | Automated testing and release builds |
-| Flet Build Action | Hosted Windows, Linux, and macOS application builds |
-| Inno Setup | Windows installer generation |
+The project version is maintained in `pyproject.toml`. The GitHub Actions release workflow is triggered by version tags that begin with `v`.
+
+The release process checks that the tag matches the project version, runs the automated tests, and builds the platform packages. The resulting artifacts are then attached to the GitHub Release.
+
+The repository also contains automated test workflows. These are used to catch regressions before changes are included in a release.
+
+---
 
 ## Project Structure
 
-```text
-Bragi/
-├── .github/
-│   └── workflows/
-│       ├── build.yml
-│       └── tests.yml
-├── installer.iss
-├── pyproject.toml
-├── src/
-│   ├── assets/
-│   ├── main.py
-│   ├── core/
-│   │   ├── app_state.py
-│   │   └── ear_training_session.py
-│   ├── domain/
-│   │   ├── chord_definitions.py
-│   │   ├── chord_theory.py
-│   │   ├── ear_training_engine.py
-│   │   ├── gamification_policy.py
-│   │   ├── instrument_definitions.py
-│   │   ├── music_theory.py
-│   │   ├── note_spelling.py
-│   │   ├── pitch_tolerance.py
-│   │   ├── scale_definitions.py
-│   │   └── tuner_smoothing.py
-│   ├── dsp/
-│   │   ├── audio_engine.py
-│   │   ├── chromagram.py
-│   │   ├── pitch_tracker.py
-│   │   ├── rhodes_synth.py
-│   │   └── sample_player.py
-│   ├── storage/
-│   │   ├── db_manager.py
-│   │   └── path_utils.py
-│   └── ui/
-│       ├── app_shell.py
-│       ├── components/
-│       │   ├── header_nav.py
-│       │   ├── motivational_footer.py
-│       │   └── modals/
-│       └── views/
-│           ├── home_view.py
-│           ├── trainer_view.py
-│           ├── tuner_view.py
-│           ├── ear_training_view.py
-│           └── analytics_view.py
-└── tests/
-```
+The main source code is separated by responsibility:
 
-## License
+| Area | Responsibility |
+|---|---|
+| `src/ui/` | Application shell, screens, dialogs, and visual components |
+| `src/dsp/` | Audio capture, pitch tracking, chromagram analysis, and sound generation |
+| `src/domain/` | Instrument definitions, music concepts, and Ear Training logic |
+| `src/storage/` | SQLite database access and persistence |
+| `src/core/` | Shared application services and configuration |
+| `tests/` | Automated tests for application behavior |
 
-No open-source license has been added to this repository yet. Unless and until a license is included, all rights remain reserved by the copyright holder.
+The exact contents of each folder may change as the project develops, but the general separation between interface, audio, domain logic, and storage is intentional.
+
+---
+
+## Current Limitations
+
+Bragi is a practice and learning application. It is not intended to replace a full digital audio workstation, a professional transcription system, or a complete music-theory reference.
+
+Some important boundaries of the current implementation:
+
+- The live pitch tracker is designed primarily for one note at a time.
+- Chord recognition estimates pitch classes; it does not identify exact string-by-string fingering or a complete guitar voicing.
+- Strummed chord recognition does not determine the exact inversion or note order.
+- Arpeggio recognition checks accumulated chord tones; it does not validate the exact picking sequence or rhythm.
+- Scale Recognition checks notes one at a time; it is not a general polyphonic scale-transcription system.
+- Audio-device names, driver behavior, and available input modes depend on the operating system and connected hardware.
+- ASIO and the additional HeadRush Core input modes are Windows-specific.
+- Windows is the primary environment for audio-device development and testing. macOS and Linux packages are provided, but audio compatibility should be validated on the individual system.
+- Android and iOS are not current release targets.
+
+These are descriptions of what the application currently does, not promises about future features.
+
+---
+
+## Project Use and License
+
+Bragi is developed and maintained by Arthur Bélanger under RunicAudio.
+
+The repository is publicly accessible so students and other invited testers can inspect the project, report problems, and help test releases. **Public repository access does not make Bragi open-source software.**
+
+Unless written permission is provided by the creator and owner, you may not copy, modify, sell, redistribute, sublicense, or use Bragi or its source code for other purposes.
+
+For permission requests, contact the project owner through the [RunicAudio GitHub profile](https://github.com/RunicAudio).
+
+**Copyright © 2026 Arthur Bélanger. All rights reserved.**
