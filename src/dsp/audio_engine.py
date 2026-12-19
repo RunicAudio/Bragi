@@ -14,7 +14,6 @@ import logging
 import queue
 import asyncio
 import threading
-import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -179,7 +178,7 @@ class AudioEngine:
             # independently selectable because the backends can behave differently.
             selected_by_backend = {}
 
-            if not include_technical:
+            if not include_technical and not show_all:
                 for device in input_devices:
                     identity = (
                         device["host_api"].casefold(),
