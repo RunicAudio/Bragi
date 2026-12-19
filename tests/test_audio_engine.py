@@ -103,15 +103,6 @@ def audio_engine(monkeypatch):
         [1, -1],
     )
 
-    # This fixture supplies Windows-specific mocked host APIs (MME/WASAPI).
-    # Pin the preferred API to match that fixture so the same discovery tests
-    # behave deterministically on Linux and macOS CI runners.
-    monkeypatch.setattr(
-        AudioEngine,
-        "_preferred_input_host_api",
-        lambda self: "windows wasapi",
-    )
-
     engine = AudioEngine()
 
     yield engine
