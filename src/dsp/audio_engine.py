@@ -155,6 +155,14 @@ class AudioEngine:
 
                 name = str(device.get("name", "Unknown input")).strip()
                 is_default = device_id == system_default_id
+                logger.debug(
+                    "Detected input endpoint %s: %s (%s channels, %s)%s",
+                    device_id,
+                    name,
+                    channels,
+                    host_api_name,
+                    " [SYSTEM DEFAULT]" if is_default else "",
+                )
 
                 if not include_technical:
                     api = host_api_name.casefold()
@@ -272,14 +280,7 @@ class AudioEngine:
                 else "advanced devices" if show_all
                 else "curated devices"
             )
-            logger.debug("Found %s input device(s) in %s mode.", len(input_devices), mode)
-            for device in input_devices:
-                logger.debug(
-                    "Input %s: %s (%s channels, %s)%s",
-                    device["id"], device["name"], device["channels"],
-                    device["host_api"],
-                    " [SYSTEM DEFAULT]" if device["is_default"] else "",
-                )
+            logger.debug("Returning %s input device(s) in %s mode.", len(input_devices), mode)
 
         except Exception:
             logger.exception("Failed to query audio devices.")
