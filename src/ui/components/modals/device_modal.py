@@ -248,8 +248,10 @@ class DeviceModal(ft.AlertDialog):
     def _refresh_devices(self, e: ft.ControlEvent) -> None:
         self.audio_engine.stop()
 
-        # Match the saved device preference against the devices currently connected.
+        # Restore the saved input if it is still connected; otherwise use
+        # the current system default. Then reload routing for the active device.
         self.audio_engine._initialize_input_device()
+        self.audio_engine._load_asio_input_channels()
 
         self._populate_devices()
         self.audio_engine.start()
