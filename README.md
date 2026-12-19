@@ -345,7 +345,7 @@ The Trainer and Tuner need an audio input that receives your instrument signal. 
 4. Confirm the device's input level is working.
 5. Return to the Trainer or Tuner and test a note.
 
-Bragi initially selects the operating system's default input device and keeps it at the top of the list. Every detected input endpoint is available in the standard **Audio Input** list; no manufacturer, interface model, or Windows audio backend is required or assumed. Your selection is saved and restored while that endpoint remains available.
+Bragi initially selects the operating system's default input device and keeps it at the top of the list. Every distinct input choice across the available host APIs is shown in the standard **Audio Input** list; duplicate labels within the same host API are collapsed. No manufacturer, interface model, or Windows audio backend is required or assumed. Your selection is saved and restored while that endpoint remains available.
 
 When the same physical interface is exposed through more than one host API, Bragi keeps those backend choices separate. This lets you choose, for example, either the Windows shared-mode endpoint or that interface's ASIO endpoint rather than silently substituting one for the other. The operating-system default always remains first. On Windows, ASIO endpoints are listed immediately after the system default as a preference, but they never replace or hide it or any other detected input.
 
