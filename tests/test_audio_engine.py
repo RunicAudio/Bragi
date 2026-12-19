@@ -148,88 +148,134 @@ class TestAudioEngineInitialization:
 
 class TestAudioDeviceDiscovery:
 
-    def test_discovers_input_devices_across_all_host_apis(self, audio_engine):
+    def test_discovers_all_input_devices_across_host_apis(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
-        assert len(devices) == 2
+        assert len(devices) == 3
         assert {device["host_api"] for device in devices} == {
-            "Windows WASAPI",
-        }
-        assert all(device["channels"] > 0 for device in devices)
-
-        advanced = audio_engine.get_input_devices(show_all=True)
-        assert len(advanced) == 3
-        assert {device["host_api"] for device in advanced} == {
             "MME",
             "Windows WASAPI",
         }
+        assert all(device["channels"] > 0 for device in devices)
+        assert devices[0]["is_default"] is True
 
-    def test_shows_asio_devices_without_advanced_mode(
+        advanced = audio_engine.get_input_devices(show_all=True)
+        assert {
+            (device["name"], device["host_api"])
+            for device in advanced
+        } == {
+            ("Microphone Array", "Windows WASAPI"),
+            ("Multichannel Audio Interface", "Windows WASAPI"),
+            ("Alternate API Input", "MME"),
+        }
+
+    def test_keeps_same_interface_selectable_through_wasapi_and_asio(
         self, audio_engine, monkeypatch
     ):
         devices = [
             {
-                "name": "Generic ASIO Interface",
-                "hostapi": 2,
-                "max_input_channels": 4,
+                "name": "Shared Interface",
+                "hostapi": 0,
+                "max_input_channels": 2,
                 "default_samplerate": 48000,
             },
             {
-                "name": "Microphone Array",
+                "name": "Shared Interface",
                 "hostapi": 1,
-                "max_input_channels": 2,
+                "max_input_channels": 4,
                 "default_samplerate": 48000,
             },
         ]
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: (
-                devices if not args else devices[args[0]]
-            ),
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "Windows WASAPI"}, {"name": "ASIO"}],
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: 0,
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert [(device["name"], device["host_api"]) for device in visible] == [
+            ("Shared Interface", "Windows WASAPI"),
+            ("Shared Interface", "ASIO"),
+        ]
+        assert visible[0]["is_default"] is True
+
+    def test_asio_is_prioritized_but_never_replaces_system_default(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "System Default Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "ASIO Interface",
+                "hostapi": 1,
+                "max_input_channels": 4,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Other Input",
+                "hostapi": 2,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
         )
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_hostapis",
             lambda: [
-                {"name": "MME"},
                 {"name": "Windows WASAPI"},
                 {"name": "ASIO"},
+                {"name": "MME"},
             ],
         )
         monkeypatch.setattr(
             audio_engine,
             "_get_system_default_input_id",
-            lambda: None,
+            lambda: 0,
         )
 
         visible = audio_engine.get_input_devices()
 
-        assert {device["host_api"] for device in visible} == {
+        assert [device["host_api"] for device in visible] == [
             "Windows WASAPI",
             "ASIO",
-        }
-        assert any(
-            device["name"] == "Generic ASIO Interface"
-            for device in visible
-        )
+            "MME",
+        ]
+        assert visible[0]["is_default"] is True
 
-    def test_hides_duplicate_host_api_aliases_by_default(
+    def test_deduplicates_labels_only_within_the_same_host_api(
         self, audio_engine, monkeypatch
     ):
         devices = [
             {
-                "name": "Microphone Array",
-                "hostapi": 1,
+                "name": "Interface Input (Driver A)",
+                "hostapi": 0,
                 "max_input_channels": 2,
                 "default_samplerate": 48000,
             },
             {
-                "name": "Microphone Array",
+                "name": "Interface Input (Driver B)",
                 "hostapi": 0,
                 "max_input_channels": 2,
-                "default_samplerate": 44100,
+                "default_samplerate": 48000,
             },
             {
-                "name": "Interface Input 3/4",
+                "name": "Interface Input",
                 "hostapi": 1,
                 "max_input_channels": 2,
                 "default_samplerate": 48000,
@@ -237,48 +283,11 @@ class TestAudioDeviceDiscovery:
         ]
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
         )
-# Test the preferred audio API without relying on the computer's actual default device.
         monkeypatch.setattr(
-            audio_engine,
-            "_get_system_default_input_id",
-            lambda: None,
-        )
-
-        visible = audio_engine.get_input_devices()
-        all_devices = audio_engine.get_input_devices(show_all=True)
-
-        assert len(visible) == 2
-        assert len(all_devices) == 2
-        assert {
-            (device["name"], device["host_api"])
-            for device in visible
-        } == {
-            ("Microphone Array", "Windows WASAPI"),
-            ("Interface Input 3/4", "Windows WASAPI"),
-        }
-
-    def test_deduplicates_driver_names_with_truncated_annotations(
-        self, audio_engine, monkeypatch
-    ):
-        devices = [
-            {
-                "name": "Voicemeeter Out B3 (VB-Audio Vo",
-                "hostapi": 0,
-                "max_input_channels": 8,
-                "default_samplerate": 44100,
-            },
-            {
-                "name": "Voicemeeter Out B3 (VB-Audio Voicemeeter VAIO)",
-                "hostapi": 1,
-                "max_input_channels": 2,
-                "default_samplerate": 48000,
-            },
-        ]
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "Windows WASAPI"}, {"name": "ASIO"}],
         )
         monkeypatch.setattr(
             audio_engine,
@@ -288,97 +297,35 @@ class TestAudioDeviceDiscovery:
 
         visible = audio_engine.get_input_devices(show_all=True)
 
-        assert len(visible) == 1
-        assert visible[0]["host_api"] == "Windows WASAPI"
-
-    def test_prefers_platform_native_api_for_duplicate_names(
-        self, audio_engine, monkeypatch
-    ):
-        devices = [
-            {
-                "name": "Shared Microphone",
-                "hostapi": 0,
-                "max_input_channels": 2,
-                "default_samplerate": 44100,
-            },
-            {
-                "name": "Shared Microphone",
-                "hostapi": 1,
-                "max_input_channels": 2,
-                "default_samplerate": 48000,
-            },
-        ]
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "win32",
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.default.device",
-            [-1, -1],
-        )
-
-        visible = audio_engine.get_input_devices()
-
-        assert len(visible) == 1
-        assert visible[0]["host_api"] == "Windows WASAPI"
-
-    def test_keeps_saved_alternate_host_api_visible(
-        self, audio_engine, monkeypatch
-    ):
-        devices = [
-            {
-                "name": "Shared Microphone",
-                "hostapi": 0,
-                "max_input_channels": 2,
-                "default_samplerate": 44100,
-            },
-            {
-                "name": "Shared Microphone",
-                "hostapi": 1,
-                "max_input_channels": 2,
-                "default_samplerate": 48000,
-            },
-        ]
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.default.device",
-            [-1, -1],
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "win32",
-        )
-        saved_key = "MME|Shared Microphone|2ch"
-        audio_engine.db.set_setting("audio_input_device", saved_key)
-
-        visible = audio_engine.get_input_devices()
-
-        assert len(visible) == 1
-        assert visible[0]["key"] == saved_key
+        assert len(visible) == 2
+        assert {device["host_api"] for device in visible} == {
+            "Windows WASAPI",
+            "ASIO",
+        }
 
     @pytest.mark.parametrize(
         "host_api_name",
-        ["Windows DirectSound", "Windows WDM-KS"],
+        [
+            "Windows DirectSound",
+            "Windows WDM-KS",
+            "ALSA",
+            "JACK",
+            "PulseAudio",
+            "Core Audio",
+        ],
     )
-    def test_keeps_system_default_from_low_level_windows_api(
+    def test_keeps_system_default_from_any_host_api(
         self, audio_engine, monkeypatch, host_api_name
     ):
         devices = [
             {
-                "name": "Default Interface Input",
+                "name": "Default Input",
                 "hostapi": 0,
                 "max_input_channels": 2,
                 "default_samplerate": 48000,
             },
             {
-                "name": "Preferred Microphone",
+                "name": "Other Input",
                 "hostapi": 1,
                 "max_input_channels": 2,
                 "default_samplerate": 48000,
@@ -386,94 +333,14 @@ class TestAudioDeviceDiscovery:
         ]
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
         )
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_hostapis",
             lambda: [
                 {"name": host_api_name},
-                {"name": "Windows WASAPI"},
+                {"name": "Other Host API"},
             ],
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "win32",
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.default.device",
-            [0, -1],
-        )
-
-        visible = audio_engine.get_input_devices()
-
-        default_device = next(
-            device for device in visible if device["is_default"]
-        )
-        assert default_device["id"] == 0
-        assert default_device["host_api"] == host_api_name
-
-    def test_keeps_system_default_even_when_it_is_not_preferred_api(
-        self, audio_engine, monkeypatch
-    ):
-        devices = [
-            {
-                "name": "Shared Microphone",
-                "hostapi": 0,
-                "max_input_channels": 2,
-                "default_samplerate": 44100,
-            },
-            {
-                "name": "Shared Microphone",
-                "hostapi": 1,
-                "max_input_channels": 2,
-                "default_samplerate": 48000,
-            },
-        ]
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "win32",
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.default.device",
-            [0, -1],
-        )
-
-        visible = audio_engine.get_input_devices()
-
-        assert len(visible) == 1
-        assert visible[0]["id"] == 0
-        assert visible[0]["is_default"] is True
-
-    def test_standard_list_is_limited_to_six_relevant_inputs(
-        self, audio_engine, monkeypatch
-    ):
-        devices = []
-        names = [
-            "Default Virtual Input",
-            "USB Microphone",
-            "Headset Microphone",
-            "Microphone Array",
-            "Voicemeeter Out A1",
-            "Voicemeeter Out A2",
-            "Voicemeeter Out A3",
-            "Voicemeeter Out A4",
-            "Voicemeeter Out A5",
-        ]
-        for name in names:
-            devices.append({
-                "name": name,
-                "hostapi": 1,
-                "max_input_channels": 2,
-                "default_samplerate": 48000,
-            })
-
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
         )
         monkeypatch.setattr(
             audio_engine,
@@ -482,12 +349,44 @@ class TestAudioDeviceDiscovery:
         )
 
         visible = audio_engine.get_input_devices()
-        assert len(visible) == 6
-        assert visible[0]["is_default"] is True
-        assert any("USB Microphone" in device["name"] for device in visible)
-        assert any("Headset Microphone" in device["name"] for device in visible)
 
-    def test_advanced_list_hides_low_level_driver_aliases(
+        assert len(visible) == 2
+        assert visible[0]["id"] == 0
+        assert visible[0]["host_api"] == host_api_name
+        assert visible[0]["is_default"] is True
+
+    def test_does_not_limit_standard_input_list_to_six_devices(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": f"Input {index}",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            }
+            for index in range(9)
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "Core Audio"}],
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: 0,
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 9
+        assert visible[0]["is_default"] is True
+
+    def test_diagnostic_mode_preserves_raw_duplicate_endpoints(
         self, audio_engine, monkeypatch
     ):
         devices = [
@@ -512,7 +411,7 @@ class TestAudioDeviceDiscovery:
         ]
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: devices,
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
         )
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_hostapis",
@@ -528,12 +427,11 @@ class TestAudioDeviceDiscovery:
             lambda: None,
         )
 
-        advanced = audio_engine.get_input_devices(show_all=True)
-        technical = audio_engine.get_input_devices(include_technical=True)
+        normal = audio_engine.get_input_devices()
+        diagnostic = audio_engine.get_input_devices(include_technical=True)
 
-        assert len(advanced) == 1
-        assert advanced[0]["host_api"] == "Windows WASAPI"
-        assert len(technical) == 3
+        assert len(normal) == 3
+        assert len(diagnostic) == 3
 
     def test_failed_device_switch_restores_previous_input(
         self, audio_engine, monkeypatch
