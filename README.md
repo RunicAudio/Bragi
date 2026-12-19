@@ -22,10 +22,11 @@ Bragi is developed in Python using Flet. Its audio system uses SoundDevice and P
 
 ### What's New in v1.0.1
 
-- **Expanded ASIO compatibility:** Bragi can use compatible ASIO audio interfaces on Windows, rather than being limited to a specific device.
+- **Generic audio input support:** Bragi detects supported microphones, audio interfaces, and other input devices across available audio backends.
+- **Expanded ASIO compatibility:** Compatible ASIO devices on Windows can be selected alongside other supported inputs.
 - **Flexible input routing:** Choose any available mono input or a pair of distinct inputs for stereo operation.
 - **Per-device preferences:** Bragi remembers ASIO channel routing separately for each interface.
-- **HeadRush Core support:** Processed stereo remains the default routing, with the option to select other available inputs, including the dry guitar signal.
+- **Default input selection:** Bragi starts with the operating system's default input until you select another detected device.
 - **Clearer audio configuration:** The Audio Input and Config controls have descriptive labels, making key settings easier to identify.
 
 - [Download Bragi from GitHub Releases](https://github.com/RunicAudio/Bragi/releases)
@@ -344,22 +345,24 @@ The Trainer and Tuner need an audio input that receives your instrument signal. 
 4. Confirm the device's input level is working.
 5. Return to the Trainer or Tuner and test a note.
 
-If you have several audio devices installed, Bragi may show a curated list of likely input devices rather than every endpoint exposed by the operating system. Advanced device options are available when you need to inspect additional inputs.
+Bragi initially selects the operating system's default input device and keeps it at the top of the list. Every distinct input choice across the available host APIs is shown in the standard **Audio Input** list; duplicate labels within the same host API are collapsed. No manufacturer, interface model, or Windows audio backend is required or assumed. Your selection is saved and restored while that endpoint remains available.
+
+When the same physical interface is exposed through more than one host API, Bragi keeps those backend choices separate. This lets you choose, for example, either the Windows shared-mode endpoint or that interface's ASIO endpoint rather than silently substituting one for the other. The operating-system default always remains first. On Windows, ASIO endpoints are listed immediately after the system default as a preference, but they never replace or hide it or any other detected input.
+
+**Show advanced devices** exposes additional raw driver endpoints, including duplicate labels that are normally collapsed within the same host API. This is useful for troubleshooting or when a driver exposes multiple similarly named endpoints.
+
+Bragi uses PortAudio's device and host-API enumeration rather than a manufacturer-specific device list. On macOS this normally means Core Audio devices. On Linux, the available choices depend on the PortAudio build and installed audio stack; commonly exposed host APIs include ALSA, JACK, and PulseAudio. PipeWire systems may expose inputs through compatible ALSA or PulseAudio interfaces, depending on the system configuration.
 
 ### ASIO audio interfaces
 
-On Windows, Bragi supports ASIO input through PortAudio for any compatible audio interface with an installed ASIO driver. ASIO devices appear in the advanced input list.
+ASIO is a Windows-specific PortAudio backend. Bragi can list and use any compatible input endpoint exposed by an installed ASIO driver; it does not assume a particular manufacturer, interface model, or channel layout.
 
 When an ASIO device is selected, use **ASIO input channels** to choose the signal Bragi receives:
 
-- **Mono:** select any individual hardware input.
-- **Stereo:** select any two distinct hardware inputs as a stereo pair.
+- **Mono:** select any individual input reported by the driver.
+- **Stereo:** select any two distinct inputs reported by the driver.
 
-The available choices are detected from the selected device's reported input-channel count. Bragi remembers the channel routing separately for each ASIO device.
-
-For the HeadRush Core, Bragi keeps the established processed-stereo inputs as the default. You can change the routing to any other available mono input or stereo pair, including the dry guitar input. The channel numbers and signal paths depend on the interface and its driver documentation.
-
-ASIO support described here is Windows-specific. The interface must provide a working ASIO driver; Bragi cannot expose ASIO for hardware whose manufacturer does not provide one.
+The available choices are generated from the selected device's reported input-channel count. By default, Bragi selects the first available stereo pair, or the only available mono input. You can change the routing, and Bragi remembers the selection separately for each ASIO device.
 
 ### Getting a clean signal
 

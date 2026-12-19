@@ -1,0 +1,256 @@
+# Bragi
+# Temporary deployment validation only. No release or tag operations.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+name: Validate Cross-Platform Deployment
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - ".github/workflows/deployment-validation.yml"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - "src/**"
+      - "assets/**"
+      - "installer.iss"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows installer and ASIO payload
+    runs-on: windows-latest
+    steps:
+      - name: Check out dev
+        uses: actions/checkout@v6
+        with:
+          ref: dev
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build application
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: windows
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ steps.version.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/windows
+          archive-output: false
+
+      - name: Verify executable and both PortAudio DLLs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not (Test-Path "build/windows/Bragi.exe")) {
+            Get-ChildItem build/windows -Recurse | Select-Object FullName
+            throw "Bragi.exe was not produced."
+          }
+          foreach ($dllName in @("libportaudio64bit.dll", "libportaudio64bit-asio.dll")) {
+            $dlls = @(Get-ChildItem build/windows -Recurse -File -Filter $dllName)
+            if ($dlls.Count -eq 0) { throw "Required PortAudio DLL is missing: $dllName" }
+            foreach ($dll in $dlls) {
+              if ($dll.Length -eq 0) { throw "PortAudio DLL is empty: $($dll.FullName)" }
+              Write-Host "Verified $dllName ($($dll.Length) bytes)"
+            }
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+          $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if ($iscc) {
+            "INNO_SETUP_COMPILER=$($iscc.Source)" >> $env:GITHUB_ENV
+          } else {
+            $candidate = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $candidate)) { throw "ISCC.exe was not found." }
+            "INNO_SETUP_COMPILER=$candidate" >> $env:GITHUB_ENV
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & $env:INNO_SETUP_COMPILER "/DAppVersion=${{ steps.version.outputs.version }}" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+          $installer = "build/installer/Bragi-${{ steps.version.outputs.version }}-setup.exe"
+          if (-not (Test-Path $installer) -or (Get-Item $installer).Length -eq 0) {
+            throw "Windows installer was not produced: $installer"
+          }
+
+      - name: Upload temporary Windows package
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-windows-deployment-check
+          path: build/installer/Bragi-${{ steps.version.outputs.version }}-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+          archive: false
+
+  linux:
+    name: Linux archive and executable permissions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out dev
+        uses: actions/checkout@v6
+        with:
+          ref: dev
+
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          version="$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install PortAudio runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2
+
+      - name: Build application archive
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: linux
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ steps.version.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/linux
+          archive-output: true
+
+      - name: Validate archive contents and executable permissions
+        shell: bash
+        env:
+          BUILD_ARCHIVE: ${{ steps.build.outputs.archive-path }}
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BUILD_ARCHIVE" || ! -s "$BUILD_ARCHIVE" ]]; then
+            find build/linux -maxdepth 5 -print || true
+            echo "::error::Flet did not produce a Linux archive."
+            exit 1
+          fi
+          package="Bragi-$APP_VERSION-Linux-x64.tar.gz"
+          cp "$BUILD_ARCHIVE" "$package"
+          tar -tzf "$package" > build/linux-archive-contents.txt
+          test -s build/linux-archive-contents.txt
+          mkdir -p build/linux-extracted
+          tar -xzf "$package" -C build/linux-extracted
+          executable="$(find build/linux-extracted -type f -iname 'bragi' -perm /111 -print -quit)"
+          if [[ -z "$executable" ]]; then
+            echo "::error::Executable Bragi binary with execute permission not found."
+            find build/linux-extracted -maxdepth 6 -printf '%M %p\n'
+            exit 1
+          fi
+          echo "Verified executable: $executable"
+          stat -c 'Permissions: %A (%a)' "$executable"
+
+      - name: Upload temporary Linux package
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-linux-deployment-check
+          path: Bragi-${{ steps.version.outputs.version }}-Linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          archive: false
+
+  macos:
+    name: macOS universal application and DMG
+    runs-on: macos-latest
+    steps:
+      - name: Check out dev
+        uses: actions/checkout@v6
+        with:
+          ref: dev
+
+      - name: Read version
+        id: version
+        shell: bash
+        run: |
+          version="$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rosetta when on Apple Silicon
+        shell: bash
+        run: |
+          if [[ "$(uname -m)" == "arm64" ]]; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Build application
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: macos
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: ${{ steps.version.outputs.version }}
+          build-number: ${{ github.run_number }}
+          output-directory: build/macos
+          archive-output: false
+
+      - name: Verify app bundle, universal slices, and microphone permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_path="$(find build/macos -maxdepth 5 -type d -name 'Bragi.app' -print -quit)"
+          if [[ -z "$app_path" ]]; then
+            find build/macos -maxdepth 6 -print
+            echo "::error::Bragi.app was not found."
+            exit 1
+          fi
+          plist="$app_path/Contents/Info.plist"
+          test -s "$plist" || { echo "::error::Info.plist missing."; exit 1; }
+          executable_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+          executable="$app_path/Contents/MacOS/$executable_name"
+          test -x "$executable" || { echo "::error::App executable missing or not executable."; exit 1; }
+          architectures="$(lipo -archs "$executable")"
+          echo "Architectures: $architectures"
+          [[ " $architectures " == *" arm64 "* ]] || { echo "::error::arm64 slice missing."; exit 1; }
+          [[ " $architectures " == *" x86_64 "* ]] || { echo "::error::x86_64 slice missing."; exit 1; }
+          microphone_usage="$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$plist" 2>/dev/null || true)"
+          if [[ -z "$microphone_usage" ]]; then
+            echo "::error::NSMicrophoneUsageDescription missing or empty."
+            /usr/libexec/PlistBuddy -c 'Print' "$plist"
+            exit 1
+          fi
+          echo "Microphone permission description: $microphone_usage"
+          echo "$app_path" > build/macos-app-path.txt
+
+      - name: Create and verify DMG
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          app_path="$(cat build/macos-app-path.txt)"
+          mkdir -p build/macos-dmg
+          ditto "$app_path" build/macos-dmg/Bragi.app
+          ln -s /Applications build/macos-dmg/Applications
+          dmg="Bragi-$APP_VERSION-macOS-universal.dmg"
+          hdiutil create -volname "Bragi" -srcfolder build/macos-dmg -ov -format UDZO "$dmg"
+          test -s "$dmg"
+          hdiutil verify "$dmg"
+
+      - name: Upload temporary macOS package
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-macos-deployment-check
+          path: Bragi-${{ steps.version.outputs.version }}-macOS-universal.dmg
+          if-no-files-found: error
+          retention-days: 7
+          archive: false
