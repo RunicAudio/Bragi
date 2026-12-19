@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/views/tuner_view.py
-==========================
-Chromatic tuner subview featuring a dynamic needle dial and background color transitions.
-"""
+"""Show the pitch of the note being played so the instrument can be tuned."""
 
 import time
 

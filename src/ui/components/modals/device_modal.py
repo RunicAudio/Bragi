@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/components/modals/device_modal.py
-========================================
-Modal dialog for selecting audio input device with a live signal test meter.
-"""
+"""Let the player choose and test an audio input device."""
 
 import flet as ft
 from core.app_state import AppState

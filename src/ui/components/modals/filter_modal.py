@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/components/modals/filter_modal.py
-========================================
-Combined trainer settings dialog for practice mode and auto-advance timing.
-"""
+"""Let the player choose a Trainer mode and set the note-hold time."""
 
 import flet as ft
 from core.app_state import AppState, TrainerSubMode

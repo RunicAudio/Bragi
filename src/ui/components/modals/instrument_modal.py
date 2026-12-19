@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/components/modals/instrument_modal.py
-============================================
-Instrument selection and custom tuning configuration modal.
-"""
+"""Let the player choose an instrument and edit its string tuning."""
 
 import flet as ft
 

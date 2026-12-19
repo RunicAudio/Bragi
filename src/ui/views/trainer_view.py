@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/views/trainer_view.py
-============================
-Trainer subview driving Single Note, Strummed Chord, and Arpeggio Chord practice
-with polyphonic detection, accurate timing hold evaluation, and gamification dispatch.
-"""
+"""Show practice targets and check notes played on the selected instrument."""
 
 import random
 import time
