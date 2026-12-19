@@ -62,8 +62,8 @@ CHORD_FORMULAS = {
     "Diminished": ["1", "b3", "b5"],
 }
 
-# Reference-scale degrees are deliberately independent of chord formulas.
-# For example, b3 in a minor chord is degree 3 in its natural minor scale.
+# Chord tones are also described by their degree in the related scale.
+# For example, a minor third is the third degree of a natural minor scale.
 REFERENCE_SCALE_DEGREES = {
     "Major": ["1", "3", "5"],
     "Minor": ["1", "3", "5"],
@@ -157,7 +157,7 @@ def explain_chord(
     if quality not in CHORD_INTERVAL_OFFSETS:
         raise ValueError(f"Unsupported chord quality: {quality}")
 
-    # Validate the root spelling.
+    # Check that the root note uses a valid spelling.
     parse_note(root_note)
 
     offsets = CHORD_INTERVAL_OFFSETS[quality]

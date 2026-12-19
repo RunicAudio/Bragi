@@ -69,11 +69,11 @@ class AppState:
 
         self.live_pitch: LivePitch = LivePitch()
 
-        # Timing and Hold Preferences
+        # Timing and note-hold settings.
         self.hold_duration_sec: float = 0.8
         self.target_start_time: float = time.time()
 
-        # Database and Gamification State
+        # Database and progress data.
         self.db = DatabaseManager.get_instance()
         self.active_player_id: int = self.db.get_active_player_id()
 
@@ -268,7 +268,7 @@ class AppState:
     def reset_target_timer(self) -> None:
         self.target_start_time = time.time()
 
-    # --- Gamification Event Recording ---
+    # Record practice results and update progress.
 
     def record_attempt(self, is_correct: bool, target_name: str) -> int:
         now = time.time()
@@ -280,7 +280,7 @@ class AppState:
         else:
             self.user_profile.current_streak = 0
 
-        # XP Calculation
+        # Calculate experience points.
         xp_earned = GamificationPolicy.calculate_attempt_xp(
             is_correct=is_correct,
             response_time_sec=response_time,
@@ -291,7 +291,7 @@ class AppState:
         today_str = time.strftime("%Y-%m-%d")
         self.user_profile.last_practice_date = today_str
 
-        # Persist Profile & Log Attempt
+        # Save the profile and practice attempt.
         self.db.update_user_profile(
             total_xp=self.user_profile.total_xp,
             user_level=self.user_profile.user_level,
@@ -309,7 +309,7 @@ class AppState:
             player_id=self.active_player_id,
         )
 
-        # Update Hero Boss Progression (Trainer only)
+        # Update the Hero Boss challenge during Trainer practice.
         if self.current_view == ActiveViewMode.TRAINER:
             if is_correct and response_time <= 2.0:
                 if self.trainer_mode == TrainerSubMode.SINGLE_NOTE:
@@ -333,7 +333,7 @@ class AppState:
                 player_id=self.active_player_id,
             )
 
-        # Evaluate Badge Unlocks
+        # Check whether the player has earned any badges.
         self._evaluate_badges()
         self.notify_gamification_changed()
 
@@ -457,7 +457,7 @@ class AppState:
         trainer_accuracy = trainer_overall.get("accuracy_percentage", 0.0)
 
         badge_checks = {
-            # Trainer
+            # Trainer badges.
             "tr_b1": single.get("correct", 0) >= 1,
             "tr_b2": single.get("correct_under_3s", 0) >= 10,
             "tr_b3": strummed.get("correct", 0) >= 5,
@@ -473,7 +473,7 @@ class AppState:
             "tr_a2": fastest_note is not None and fastest_note < 1.0,
             "tr_a4": summary.get("recent_trainer_note_streak", 0) >= 25,
 
-            # Ear Training
+            # Ear Training badges.
             "et_b1": ear.get("total_attempts", 0) >= 1,
             "et_b2": interval_answer_correct("Major Third"),
             "et_b3": chord_quality_targets_met,
@@ -485,7 +485,7 @@ class AppState:
             "et_a3": ear.get("total_attempts", 0) >= 50,
             "et_a4": len(identified_intervals) == 12,
 
-            # General progression
+            # General progress badges.
             "an_b2": self.user_profile.total_xp >= 100,
             "an_b3": self.user_profile.current_streak >= 3,
             "an_i1": self.user_profile.user_level >= 5,
