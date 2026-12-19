@@ -238,7 +238,7 @@ class EarTrainingView(ft.Container):
             spacing=10,
         )
 
-    def _open_active_recall_help(self, e: ft.ControlEvent) -> None:
+    def _open_active_recall_help(self, e: ft.Event[ft.IconButton]) -> None:
         modal = ActiveRecallHelpModal()
         target_page = e.page or self.page
 
