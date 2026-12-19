@@ -13,7 +13,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Bragi"
-version = "1.0.0"
+version = "1.0.1"
 description = "Universal Fretboard, Pitch Detection & Ear Training Suite"
 authors = [{ name = "Arthur Belanger" }]
 readme = "README.md"
