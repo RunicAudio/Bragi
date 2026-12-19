@@ -475,6 +475,11 @@ class AudioEngine:
         if was_running:
             self.start()
             if not self.is_running:
+                logger.warning(
+                    "HeadRush ASIO mode %s failed. Restoring %s.",
+                    mode,
+                    previous_mode,
+                )
                 self.asio_input_mode = previous_mode
                 self.start()
                 return False
