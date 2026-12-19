@@ -52,7 +52,7 @@ def audio_engine(monkeypatch):
             "hostapi": 1,
         },
         {
-            "name": "Multichannel (HeadRush Core)",
+            "name": "Multichannel Audio Interface",
             "max_input_channels": 6,
             "default_samplerate": 48000,
             "hostapi": 1,
@@ -164,6 +164,54 @@ class TestAudioDeviceDiscovery:
             "Windows WASAPI",
         }
 
+    def test_shows_asio_devices_without_advanced_mode(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Generic ASIO Interface",
+                "hostapi": 2,
+                "max_input_channels": 4,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Microphone Array",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: (
+                devices if not args else devices[args[0]]
+            ),
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert {device["host_api"] for device in visible} == {
+            "Windows WASAPI",
+            "ASIO",
+        }
+        assert any(
+            device["name"] == "Generic ASIO Interface"
+            for device in visible
+        )
+
     def test_hides_duplicate_host_api_aliases_by_default(
         self, audio_engine, monkeypatch
     ):
@@ -181,7 +229,7 @@ class TestAudioDeviceDiscovery:
                 "default_samplerate": 44100,
             },
             {
-                "name": "HeadRush Line 3/4",
+                "name": "Interface Input 3/4",
                 "hostapi": 1,
                 "max_input_channels": 2,
                 "default_samplerate": 48000,
@@ -208,7 +256,7 @@ class TestAudioDeviceDiscovery:
             for device in visible
         } == {
             ("Microphone Array", "Windows WASAPI"),
-            ("HeadRush Line 3/4", "Windows WASAPI"),
+            ("Interface Input 3/4", "Windows WASAPI"),
         }
 
     def test_deduplicates_driver_names_with_truncated_annotations(
@@ -659,49 +707,6 @@ class TestAudioStreamLifecycle:
             assert audio_engine.stream is streams[1]
             assert audio_engine.sample_rate == 48000
 
-        finally:
-            audio_engine.stop()
-
-    def test_headrush_asio_defaults_to_its_processed_stereo_channels(
-        self, audio_engine, monkeypatch
-    ):
-        device_info = {
-            "name": "HeadRush Core ASIO",
-            "hostapi": 2,
-            "default_samplerate": 48000,
-            "max_input_channels": 6,
-        }
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: device_info,
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_hostapis",
-            lambda: [
-                {"name": "MME"},
-                {"name": "Windows WASAPI"},
-                {"name": "ASIO"},
-            ],
-        )
-        asio_settings = MagicMock()
-        settings_factory = MagicMock(return_value=asio_settings)
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.AsioSettings", settings_factory
-        )
-        mock_stream = MagicMock()
-        stream_factory = MagicMock(return_value=mock_stream)
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.InputStream", stream_factory
-        )
-
-        audio_engine.device_id = 12
-        audio_engine.asio_input_channels = []
-        audio_engine.start()
-
-        try:
-            settings_factory.assert_called_once_with(channel_selectors=[2, 3])
-            assert stream_factory.call_args.kwargs["channels"] == 2
-            assert stream_factory.call_args.kwargs["extra_settings"] is asio_settings
         finally:
             audio_engine.stop()
 
@@ -1827,34 +1832,6 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
 
 class TestASIOConfigurationRegressionCoverage:
 
-    def test_migrates_saved_headrush_mode_to_per_device_channels(
-        self, audio_engine, monkeypatch
-    ):
-        audio_engine.db.set_setting("headrush_asio_input_mode", "dry_guitar")
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: {
-                "name": "HeadRush Core ASIO",
-                "hostapi": 2,
-                "default_samplerate": 48000,
-                "max_input_channels": 6,
-            },
-        )
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_hostapis",
-            lambda: [
-                {"name": "MME"},
-                {"name": "Windows WASAPI"},
-                {"name": "ASIO"},
-            ],
-        )
-        audio_engine.device_id = 12
-        audio_engine.device_key = "ASIO|HeadRush Core ASIO|6ch"
-
-        audio_engine._load_asio_input_channels()
-
-        assert audio_engine.asio_input_channels == [4]
-
     def test_switching_asio_channels_restarts_active_stream_and_persists(
         self, audio_engine, monkeypatch
     ):
@@ -1992,11 +1969,11 @@ class TestASIOConfigurationRegressionCoverage:
         finally:
             audio_engine.stop()
 
-    def test_headrush_asio_configuration_failure_leaves_engine_stopped(
+    def test_asio_configuration_failure_leaves_engine_stopped(
         self, audio_engine, monkeypatch
     ):
         device_info = {
-            "name": "HeadRush Core ASIO",
+            "name": "Generic ASIO Interface",
             "hostapi": 2,
             "default_samplerate": 48000,
             "max_input_channels": 6,
