@@ -9,6 +9,7 @@
 """Capture audio, manage input devices, and send sound to Bragi's pitch and chord analysis."""
 
 import os
+import sys
 import time
 import logging
 import queue
@@ -186,16 +187,16 @@ class AudioEngine:
                     )
                     existing = selected_by_backend.get(identity)
                     candidate_priority = (
-                        device["key"] != saved_key,
                         not device["is_default"],
+                        device["key"] != saved_key,
                         device["id"],
                     )
                     if existing is None:
                         selected_by_backend[identity] = device
                     else:
                         existing_priority = (
-                            existing["key"] != saved_key,
                             not existing["is_default"],
+                            existing["key"] != saved_key,
                             existing["id"],
                         )
                         if candidate_priority < existing_priority:
