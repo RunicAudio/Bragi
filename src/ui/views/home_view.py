@@ -34,7 +34,7 @@ class HomeView(ft.Container):
                     width=600,
                     height=600,
                     controls=[
-                        # Outer circular outline.
+                        # Draw the outline around the home navigation.
                         ft.Container(
                             left=50,
                             top=50,
@@ -51,7 +51,7 @@ class HomeView(ft.Container):
                             ),
                         ),
 
-                        # Trainer — top.
+                        # Place Trainer at the top.
                         self._build_nav_button(
                             "TRAINER",
                             ft.Icons.MUSIC_NOTE,
@@ -60,7 +60,7 @@ class HomeView(ft.Container):
                             top=0,
                         ),
 
-                        # Tuner — right.
+                        # Place Tuner on the right.
                         self._build_nav_button(
                             "TUNER",
                             ft.Icons.TUNE,
@@ -69,7 +69,7 @@ class HomeView(ft.Container):
                             top=240,
                         ),
 
-                        # Ear Training — bottom.
+                        # Place Ear Training at the bottom.
                         self._build_nav_button(
                             "EAR TRAINING",
                             ft.Icons.HEADPHONES,
@@ -78,7 +78,7 @@ class HomeView(ft.Container):
                             top=480,
                         ),
 
-                        # Analytics — left.
+                        # Place Analytics on the left.
                         self._build_nav_button(
                             "ANALYTICS",
                             ft.Icons.BAR_CHART,
@@ -87,7 +87,7 @@ class HomeView(ft.Container):
                             top=240,
                         ),
 
-                        # Central Bragi hub.
+                        # Draw the central Bragi logo and hub.
                         ft.Container(
                             left=210,
                             top=210,

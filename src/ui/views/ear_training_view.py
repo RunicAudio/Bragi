@@ -107,8 +107,7 @@ class EarTrainingView(ft.Container):
             self.feedback_color = ft.Colors.AMBER_400
             self._refresh_view()
 
-    # ------------------------------------------------------------------
-    # Display helpers
+    # Build the question and answer display.
     # ------------------------------------------------------------------
 
     def _level_name(self, level: EarTrainingLevel) -> str:
@@ -130,7 +129,6 @@ class EarTrainingView(ft.Container):
             buttons.append(
                 ft.Button(
                     content=ft.Text(self._level_name(level)),
-                    # disabled=not is_unlocked,
                     disabled=False,
                     style=ft.ButtonStyle(
                         bgcolor=(
@@ -256,7 +254,7 @@ class EarTrainingView(ft.Container):
             target_page.show_dialog(modal)
 
     # ------------------------------------------------------------------
-    # Session operations
+    # Handle actions in the current training session.
     # ------------------------------------------------------------------
 
     def _select_level(self, level: EarTrainingLevel) -> None:
@@ -373,7 +371,7 @@ class EarTrainingView(ft.Container):
             self.update()
 
     # ------------------------------------------------------------------
-    # Layout
+    # Arrange the Ear Training page.
     # ------------------------------------------------------------------
 
     def _build_content(self) -> ft.Control:
@@ -405,7 +403,7 @@ class EarTrainingView(ft.Container):
 
         return ft.Column(
             controls=[
-                # Header
+                # Show the page heading and controls.
                 ft.Row(
                     controls=[
                         ft.Text(
@@ -424,7 +422,7 @@ class EarTrainingView(ft.Container):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
 
-                # Level selection
+                # Show the available training levels.
                 ft.Column(
                     controls=[
                         ft.Text(
@@ -444,7 +442,7 @@ class EarTrainingView(ft.Container):
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
 
-                # Exercise selection
+                # Show the exercises available at the selected level.
                 ft.Column(
                     controls=[
                         ft.Text(
@@ -464,7 +462,7 @@ class EarTrainingView(ft.Container):
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
 
-                # Main question panel
+                # Show the current question and answer choices.
                 ft.Container(
                     content=ft.Column(
                         controls=[
@@ -532,7 +530,7 @@ class EarTrainingView(ft.Container):
                     padding=32,
                 ),
 
-                # Progression information
+                # Show the player's progress.
                 ft.Text(
                     (
                         f"Unlocked level: {self.session.unlocked_level}/4"

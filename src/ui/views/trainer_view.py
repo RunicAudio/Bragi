@@ -116,7 +116,7 @@ class TrainerView(ft.Container):
     def _build_layout(self) -> ft.Control:
         return ft.Column(
             controls=[
-                # Top status row — preserve existing layout.
+                # Show the current practice mode and status.
                 ft.Row(
                     controls=[
                         ft.Column(
@@ -140,7 +140,7 @@ class TrainerView(ft.Container):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
 
-                # Circular target display.
+                # Show the target note or chord in the center of the page.
                 ft.Container(
                     width=340,
                     height=340,
@@ -183,7 +183,7 @@ class TrainerView(ft.Container):
                     ),
                 ),
 
-                # Existing Hint and Skip buttons — unchanged.
+                # Keep the Hint and Skip buttons in the target controls.
                 ft.Row(
                     controls=[
                         self.btn_hint,
@@ -303,14 +303,14 @@ class TrainerView(ft.Container):
                 self.in_tune_start_time = 0.0
 
         elif mode == TrainerSubMode.STRUMMED_CHORD:
-            # Uses true polyphonic chromagram pitch classes
+            # Use the chromagram to detect notes played together.
             strum_pcs = self.audio_engine.get_active_strum_pcs()
             target_pcs = self.app_state.target_chord_pcs
             if target_pcs and target_pcs.issubset(strum_pcs):
                 matched = True
 
         elif mode == TrainerSubMode.ARPEGGIO_CHORD:
-            # Uses time-windowed (2.5s) accumulated pitch classes
+            # Combine detected notes over a 2.5-second window.
             acc_pcs = self.audio_engine.get_accumulated_arpeggio_pcs()
             target_pcs = self.app_state.target_chord_pcs
             if target_pcs and target_pcs.issubset(acc_pcs):
