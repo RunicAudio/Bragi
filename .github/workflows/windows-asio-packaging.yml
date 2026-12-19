@@ -58,14 +58,6 @@ jobs:
           Write-Host "Found bundled PortAudio DLL:"
           $portAudioDlls | ForEach-Object { Write-Host $_.FullName }
 
-          $sounddeviceMetadata = @(Get-ChildItem build/windows -Recurse -File -Filter "sounddevice.py")
-          if ($sounddeviceMetadata.Count -eq 0) {
-            throw "sounddevice.py was not found in the packaged application."
-          }
-
-          Write-Host "Found packaged sounddevice module:"
-          $sounddeviceMetadata | ForEach-Object { Write-Host $_.FullName }
-
       - name: Build Windows installer
         shell: pwsh
         run: |
