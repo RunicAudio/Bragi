@@ -618,7 +618,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # APPLICATION SETTINGS
+    # Read and save application settings.
 
     def get_setting(
         self,
@@ -767,7 +767,7 @@ class DatabaseManager:
 
         return resolved
 
-    # INSTRUMENT CONFIGURATION
+    # Save instrument and tuning settings.
 
     def get_instrument_configuration(
         self,
@@ -845,7 +845,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # PROFILE AND XP OPERATIONS
+    # Read and update player profiles and experience points.
 
     def get_user_profile(
         self,
@@ -905,7 +905,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # ATTEMPT LOGGING AND ANALYTICS
+    # Save practice attempts and build analytics.
 
     def log_attempt(
         self,
@@ -1118,7 +1118,7 @@ class DatabaseManager:
                 ],
             }
 
-    # EAR TRAINING PROGRESSION AND ANALYTICS
+    # Save Ear Training progress and results.
 
     def get_ear_training_progress(
         self,
@@ -1488,7 +1488,7 @@ class DatabaseManager:
                 "recent_correct_streak": recent_correct_streak,
             }
 
-    # BADGE UNLOCKS
+    # Save the badges each player has earned.
 
     def get_unlocked_badge_ids(
         self,
@@ -1529,7 +1529,7 @@ class DatabaseManager:
             conn.commit()
             return cursor.rowcount == 1
 
-    # HERO BOSS PROGRESS
+    # Save progress for the Hero Boss challenge.
 
     def get_hero_boss_progress(
         self,
@@ -1581,7 +1581,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # RESET PLAYER PROGRESS
+    # Reset practice progress for a player.
 
     def reset_player_progress(
         self,
