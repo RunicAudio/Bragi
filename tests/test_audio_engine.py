@@ -385,6 +385,47 @@ class TestAudioDeviceDiscovery:
         assert visible[0]["host_api"] == host_api_name
         assert visible[0]["is_default"] is True
 
+    def test_system_default_wins_when_same_host_api_labels_are_deduplicated(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Input (Saved Alias)",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Shared Input (System Default Alias)",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "Core Audio"}],
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: 1,
+        )
+        audio_engine.db.set_setting(
+            "audio_input_device",
+            "Core Audio|Shared Input (Saved Alias)|2ch",
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["id"] == 1
+        assert visible[0]["is_default"] is True
+
     def test_does_not_limit_standard_input_list_to_six_devices(
         self, audio_engine, monkeypatch
     ):
