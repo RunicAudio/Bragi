@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/components/header_nav.py
-===============================
-In-line top header bar with persistent view feature icons,
-player management, and modal triggers.
-"""
+"""Build the top navigation bar and its player and utility controls."""
 
 from typing import Callable
 

@@ -6,9 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-Subtle motivational footer shared across Bragi views.
-"""
+"""Show short practice messages and musician quotes at the bottom of the page."""
 
 import random
 

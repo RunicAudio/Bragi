@@ -6,14 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/views/ear_training_view.py
-=================================
-Session-driven Ear Training interface.
-
-Question generation, playback, validation, attempt logging, and progression
-are delegated to EarTrainingSession.
-"""
+"""Show Ear Training questions, answer choices, and progress."""
 
 import asyncio
 

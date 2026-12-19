@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/storage/db_manager.py
-=========================
-Thread-safe SQLite database manager for multi-player analytics,
-practice logs, badge unlocks, and Hero Boss progression.
-"""
+"""Save player profiles, instrument settings, practice history, and progress in SQLite."""
 import json
 
 from domain.instrument_definitions import (

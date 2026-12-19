@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-Thread-safe MIDI playback for Bragi Ear Training.
-
-The historical SamplePlayer name is retained for API compatibility. Audio is
-rendered by a lightweight procedural Rhodes-style electric-piano synthesizer.
-"""
+"""Play the piano notes used in Ear Training exercises."""
 import queue
 import threading
 from typing import Callable

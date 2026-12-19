@@ -6,10 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-Analytics dashboard for player progress, Trainer performance, Ear Training,
-recent practice activity, and earned badges.
-"""
+"""Show the active player's practice history and progress."""
 
 import flet as ft
 

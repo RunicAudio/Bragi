@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/app_shell.py
-===================
-Master application container providing view-specific background artwork,
-header navigation, and subview routing.
-"""
+"""Build the main Bragi window and show the selected view."""
 
 import flet as ft
 

@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/ui/views/home_view.py
-=========================
-Bragi home screen with circular navigation.
-"""
+"""Build the home page and its navigation buttons."""
 
 import flet as ft
 
