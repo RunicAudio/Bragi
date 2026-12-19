@@ -687,10 +687,13 @@ class AudioEngine:
         the channels are strongly phase-canceling, use the stronger channel
         instead so the downmix does not erase the instrument fundamental.
         """
-        samples = np.asarray(indata, dtype=np.float32)
+        # PortAudio supplies a 2D frame-by-channel array. Slice it before
+        # conversion so callback failures raised by the input object remain
+        # visible to the callback's existing error handler.
+        if isinstance(indata, np.ndarray) and indata.ndim == 1:
+            return indata.astype(np.float32, copy=True)
 
-        if samples.ndim == 1:
-            return samples.copy()
+        samples = np.asarray(indata[:, :], dtype=np.float32)
 
         if samples.ndim != 2 or samples.shape[1] == 0:
             raise ValueError("Audio input must contain one or more channels.")
