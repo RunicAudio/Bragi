@@ -117,10 +117,10 @@ class AudioEngine:
     ) -> List[Dict[str, Any]]:
         """Return a curated set of distinct inputs, not every PortAudio alias.
 
-        Standard mode shows up to six useful devices. Advanced mode adds
-        ASIO and other supported APIs while still suppressing low-level
-        DirectSound/WDM-KS aliases. include_technical is reserved for
-        diagnostics and exposes every PortAudio endpoint.
+        Standard mode shows up to six useful devices, including compatible
+        ASIO inputs. Advanced mode adds other supported APIs while suppressing
+        low-level DirectSound/WDM-KS aliases. include_technical is reserved
+        for diagnostics and exposes every PortAudio endpoint.
         """
         import re
 
@@ -164,15 +164,15 @@ class AudioEngine:
                     api = host_api_name.casefold()
                     if api in {"windows directsound", "windows wdm-ks"}:
                         continue
-                    if not show_all and api == "asio":
-                        continue
-                    # Standard mode keeps the operating system's default input when available.
-                    # Otherwise, it uses the preferred audio API for this platform.
+                    # Keep the system default, the platform's preferred API,
+                    # compatible ASIO inputs, and any previously selected input.
+                    # Advanced mode exposes the remaining supported host APIs.
                     if (
                         not show_all
                         and not is_default
                         and preferred_api
                         and api != preferred_api
+                        and api != "asio"
                         and f"{host_api_name}|{name}|{channels}ch" != saved_key
                     ):
                         continue
@@ -237,10 +237,11 @@ class AudioEngine:
                     name = device["name"].casefold()
                     score = 0 if device["is_default"] else 10
                     if any(token in name for token in (
-                        "headrush", "focusrite", "scarlett", "usb audio",
-                        "microphone", "headset", "input",
+                        "usb audio", "microphone", "headset", "input",
                     )):
                         score -= 4
+                    if device["host_api"].casefold() == "asio":
+                        score -= 1
                     if any(token in name for token in (
                         "voicemeeter", "virtual", "reaper", "rearoute",
                     )):
@@ -478,15 +479,12 @@ class AudioEngine:
         return info, host_api_name
 
     @staticmethod
-    def _default_asio_channels(max_channels: int, device_name: str = "") -> List[int]:
-        """Choose a useful default without assuming a particular ASIO interface."""
-        if "headrush core" in device_name.casefold() and max_channels >= 4:
-            # Preserve the established HeadRush processed stereo default.
-            return [2, 3]
+    def _default_asio_channels(max_channels: int) -> List[int]:
+        """Choose the first available stereo pair, or the only mono input."""
         return [0, 1] if max_channels >= 2 else [0]
 
     def _load_asio_input_channels(self) -> None:
-        """Load per-device ASIO routing, migrating the previous HeadRush preference."""
+        """Load the saved channel routing for the selected ASIO device."""
         self.asio_input_channels = []
         if self.device_id is None:
             return
@@ -518,23 +516,7 @@ class AudioEngine:
                 except (TypeError, ValueError):
                     logger.warning("Ignoring invalid saved ASIO channel routing.")
 
-            device_name = str(info.get("name", ""))
-            legacy_mode = self.db.get_setting("headrush_asio_input_mode")
-            legacy_selectors = {
-                "processed_stereo": [2, 3],
-                "processed_left": [2],
-                "processed_right": [3],
-                "dry_guitar": [4],
-            }
-            if "headrush core" in device_name.casefold() and legacy_mode in legacy_selectors:
-                candidate = legacy_selectors[legacy_mode]
-                if all(channel < max_channels for channel in candidate):
-                    self.asio_input_channels = candidate
-                    return
-
-            self.asio_input_channels = self._default_asio_channels(
-                max_channels, device_name
-            )
+            self.asio_input_channels = self._default_asio_channels(max_channels)
         except Exception as error:
             logger.warning("Could not load ASIO channel routing: %s", error)
 
@@ -639,9 +621,7 @@ class AudioEngine:
 
             if host_api_name.casefold() == "asio":
                 if not self.asio_input_channels:
-                    self.asio_input_channels = self._default_asio_channels(
-                        max_channels, str(dev_info.get("name", ""))
-                    )
+                    self.asio_input_channels = self._default_asio_channels(max_channels)
                 asio_channel_selectors = list(self.asio_input_channels)
                 if (
                     len(asio_channel_selectors) not in (1, 2)
