@@ -119,7 +119,7 @@ class AudioEngine:
 
         Standard mode shows up to six useful devices, including compatible
         ASIO inputs. Advanced mode adds other supported APIs while suppressing
-        low-level DirectSound/WDM-KS aliases. include_technical is reserved
+        unselected low-level DirectSound/WDM-KS aliases. include_technical is reserved
         for diagnostics and exposes every PortAudio endpoint.
         """
         import re
