@@ -363,6 +363,55 @@ class TestAudioDeviceDiscovery:
         assert len(visible) == 1
         assert visible[0]["key"] == saved_key
 
+    @pytest.mark.parametrize(
+        "host_api_name",
+        ["Windows DirectSound", "Windows WDM-KS"],
+    )
+    def test_keeps_system_default_from_low_level_windows_api(
+        self, audio_engine, monkeypatch, host_api_name
+    ):
+        devices = [
+            {
+                "name": "Default Interface Input",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Preferred Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": host_api_name},
+                {"name": "Windows WASAPI"},
+            ],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [0, -1],
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        default_device = next(
+            device for device in visible if device["is_default"]
+        )
+        assert default_device["id"] == 0
+        assert default_device["host_api"] == host_api_name
+
     def test_keeps_system_default_even_when_it_is_not_preferred_api(
         self, audio_engine, monkeypatch
     ):
