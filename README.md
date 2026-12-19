@@ -84,7 +84,14 @@ Bragi has five main sections: Home, Trainer, Tuner, Ear Training, and Analytics.
 
 Home is the central navigation screen. It provides access to the main practice sections and the application settings.
 
-Use it to move between the Trainer, Tuner, Ear Training, and Analytics, select a player, and access instrument or audio configuration.
+The header navigation includes clearly labeled utility buttons:
+
+- **Config** (music-note icon) opens the instrument and string-tuning configuration. Choose your instrument, set the number of strings and frets, and select standard or custom tuning.
+- **Audio Input** (microphone icon) opens the audio input settings. Choose the device connected to your instrument, access advanced devices and HeadRush ASIO input modes when available, and test the incoming signal.
+
+The icons remain in place, but the text labels make each control easier to identify.
+
+Use the main header buttons to move between Trainer, Tuner, Ear Training, and Analytics, and use Players to switch or manage player profiles.
 
 ### Trainer
 
