@@ -26,8 +26,14 @@ concurrency:
 
 jobs:
   test:
-    name: Python test suite
-    runs-on: windows-latest
+    name: Python test suite (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Check out source
@@ -38,6 +44,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
+
+      - name: Install Linux audio runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2 pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
 
       - name: Install project and test dependencies
         run: |
