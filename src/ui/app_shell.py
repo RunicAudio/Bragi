@@ -118,8 +118,12 @@ class AppShell(ft.Stack):
     def _open_device_modal(self, e: ft.ControlEvent) -> None:
         try:
             self._open_modal(DeviceModal(), e)
-        except Exception:
-            logger.exception("Could not open the audio input setup dialog.")
+        except Exception as error:
+            logger.error(
+                "Could not open the audio input setup dialog: %s",
+                error,
+                exc_info=logger.isEnabledFor(logging.DEBUG),
+            )
 
     def _open_instrument_modal(self, e: ft.ControlEvent) -> None:
         """Open instrument and tuning configuration."""
