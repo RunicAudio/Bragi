@@ -8,9 +8,12 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Let the player choose and test an audio input device."""
 
+import logging
+
 import flet as ft
 from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
+from core.app_logging import set_developer_diagnostics
 
 
 class DeviceModal(ft.AlertDialog):
@@ -27,6 +30,11 @@ class DeviceModal(ft.AlertDialog):
             label="Show advanced devices",
             value=False,
             on_change=self._on_device_visibility_changed,
+        )
+        self.developer_diagnostics = ft.Checkbox(
+            label="Developer diagnostics (verbose terminal output)",
+            value=logging.getLogger("bragi").isEnabledFor(logging.DEBUG),
+            on_change=self._on_diagnostics_changed,
         )
         self.asio_mode_label = ft.Text(
             "HEADRUSH ASIO INPUT", size=11, weight=ft.FontWeight.BOLD,
@@ -84,6 +92,7 @@ class DeviceModal(ft.AlertDialog):
                             color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
                         ),
                         self.show_all_devices,
+                        self.developer_diagnostics,
                         self.txt_device_notice,
                         self.asio_mode_container,
                         ft.Container(
@@ -161,10 +170,15 @@ class DeviceModal(ft.AlertDialog):
 
         available_keys = {dev["key"] for dev in devices}
         active_device = next(
-            (dev for dev in self.audio_engine.get_input_devices(show_all=True)
-             if dev["key"] == current_key),
+            (dev for dev in devices if dev["key"] == current_key),
             None,
         )
+        if active_device is None and current_key:
+            all_devices = self.audio_engine.get_input_devices(show_all=True)
+            active_device = next(
+                (dev for dev in all_devices if dev["key"] == current_key),
+                None,
+            )
         is_headrush_asio = bool(
             active_device
             and active_device["host_api"].casefold() == "asio"
@@ -177,16 +191,9 @@ class DeviceModal(ft.AlertDialog):
         if current_key in available_keys:
             self.radio_group.value = current_key
         elif current_key:
-            active = next(
-                (
-                    dev for dev in self.audio_engine.get_input_devices(
-                        show_all=True
-                    )
-                    if dev["key"] == current_key
-                ),
-                None,
+            active_name = (
+                active_device["name"] if active_device else "the active input"
             )
-            active_name = active["name"] if active else "the active input"
             self.txt_device_notice.value = (
                 f"Currently active: {active_name}. "
                 "Enable advanced devices to select it."
@@ -213,6 +220,10 @@ class DeviceModal(ft.AlertDialog):
         self._populate_devices()
         if self.page:
             self.update()
+
+    def _on_diagnostics_changed(self, e: ft.ControlEvent) -> None:
+        """Enable or disable detailed audio diagnostics in the terminal."""
+        set_developer_diagnostics(bool(e.control.value))
 
     def _on_radio_changed(self, e: ft.ControlEvent) -> None:
         device_key = e.control.value
