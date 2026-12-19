@@ -36,28 +36,15 @@ class DeviceModal(ft.AlertDialog):
             value=logging.getLogger("bragi").isEnabledFor(logging.DEBUG),
             on_change=self._on_diagnostics_changed,
         )
-        self.asio_mode_label = ft.Text(
-            "HEADRUSH ASIO INPUT", size=11, weight=ft.FontWeight.BOLD,
-            color=ft.Colors.CYAN_300,
+        self.asio_channels_dropdown = ft.Dropdown(
+            label="ASIO input channels",
+            hint_text="Choose one mono input or two stereo inputs",
+            width=390,
+            options=[],
+            on_select=self._on_asio_channels_changed,
         )
-        self.asio_mode_group = ft.RadioGroup(
-            content=ft.Column(
-                controls=[
-                    ft.Radio(value="processed_stereo", label="Processed Stereo (3–4)"),
-                    ft.Radio(value="processed_left", label="Processed Left (3)"),
-                    ft.Radio(value="processed_right", label="Processed Right (4)"),
-                    ft.Radio(value="dry_guitar", label="Dry Guitar (5)"),
-                ],
-                spacing=2,
-            ),
-            value=self.audio_engine.asio_input_mode,
-            on_change=self._on_asio_mode_changed,
-        )
-        self.asio_mode_container = ft.Container(
-            content=ft.Column(
-                controls=[self.asio_mode_label, self.asio_mode_group],
-                spacing=4,
-            ),
+        self.asio_channels_container = ft.Container(
+            content=self.asio_channels_dropdown,
             visible=False,
         )
         self.txt_device_notice = ft.Text(
@@ -94,7 +81,7 @@ class DeviceModal(ft.AlertDialog):
                         self.show_all_devices,
                         self.developer_diagnostics,
                         self.txt_device_notice,
-                        self.asio_mode_container,
+                        self.asio_channels_container,
                         ft.Container(
                             content=self.radio_group,
                             height=190,
@@ -180,13 +167,19 @@ class DeviceModal(ft.AlertDialog):
                     "host_api": key_parts[0],
                     "name": key_parts[1],
                 }
-        is_headrush_asio = bool(
+        is_asio_device = bool(
             active_device
             and active_device["host_api"].casefold() == "asio"
-            and "headrush core" in active_device["name"].casefold()
         )
-        self.asio_mode_container.visible = is_headrush_asio
-        self.asio_mode_group.value = self.audio_engine.asio_input_mode
+        self.asio_channels_container.visible = is_asio_device
+        if is_asio_device:
+            current_selectors = self.audio_engine.asio_input_channels
+            current_value = ",".join(str(channel) for channel in current_selectors)
+            self.asio_channels_dropdown.options = [
+                ft.DropdownOption(key=value, text=label)
+                for value, label in self.audio_engine.get_asio_input_channel_options()
+            ]
+            self.asio_channels_dropdown.value = current_value
         self.txt_device_notice.visible = False
 
         if current_key in available_keys:
@@ -240,12 +233,15 @@ class DeviceModal(ft.AlertDialog):
         if self.page:
             self.update()
 
-    def _on_asio_mode_changed(self, e: ft.ControlEvent) -> None:
-        mode = e.control.value
-        if not mode:
+    def _on_asio_channels_changed(self, e: ft.ControlEvent) -> None:
+        value = e.control.value
+        if not value:
             return
-        if not self.audio_engine.set_asio_input_mode(mode):
-            self.asio_mode_group.value = self.audio_engine.asio_input_mode
+        selectors = [int(channel) for channel in value.split(",")]
+        if not self.audio_engine.set_asio_input_channels(selectors):
+            self.asio_channels_dropdown.value = ",".join(
+                str(channel) for channel in self.audio_engine.asio_input_channels
+            )
         if self.page:
             self.update()
 
