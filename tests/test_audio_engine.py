@@ -323,9 +323,11 @@ class TestAudioDeviceDiscovery:
             lambda: None,
         )
 
-        visible = audio_engine.get_input_devices(show_all=True)
+        visible = audio_engine.get_input_devices()
+        advanced = audio_engine.get_input_devices(show_all=True)
 
         assert len(visible) == 2
+        assert len(advanced) == 3
         assert {device["host_api"] for device in visible} == {
             "Windows WASAPI",
             "ASIO",
