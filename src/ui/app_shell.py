@@ -8,6 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Build the main Bragi window and show the selected view."""
 
+import logging
+
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
@@ -15,6 +17,9 @@ from ui.components.header_nav import HeaderNav
 from ui.components.motivational_footer import MotivationalFooter
 from ui.components.modals.device_modal import DeviceModal
 from ui.components.modals.instrument_modal import InstrumentModal
+
+
+logger = logging.getLogger('bragi.ui')
 
 
 class AppShell(ft.Stack):
@@ -111,18 +116,10 @@ class AppShell(ft.Stack):
             target_page.show_dialog(modal)
 
     def _open_device_modal(self, e: ft.ControlEvent) -> None:
-        print("[UI DEBUG] Microphone callback fired")
-
         try:
-            modal = DeviceModal()
-            print("[UI DEBUG] DeviceModal constructed successfully")
-
-            self._open_modal(modal, e)
-            print("[UI DEBUG] Modal open request sent")
-
+            self._open_modal(DeviceModal(), e)
         except Exception:
-            import traceback
-            traceback.print_exc()
+            logger.exception("Could not open the audio input setup dialog.")
 
     def _open_instrument_modal(self, e: ft.ControlEvent) -> None:
         """Open instrument and tuning configuration."""
