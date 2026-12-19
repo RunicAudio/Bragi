@@ -10,6 +10,7 @@
 
 import os
 import time
+import logging
 import queue
 import asyncio
 import threading
@@ -31,6 +32,9 @@ from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
 from storage.db_manager import DatabaseManager
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
+
+
+logger = logging.getLogger('bragi.audio')
 
 
 class AudioEngine:
@@ -268,23 +272,17 @@ class AudioEngine:
                 else "advanced devices" if show_all
                 else "curated devices"
             )
-            print(
-                f"[AudioEngine] Found {len(input_devices)} input device(s) "
-                f"({mode})."
-            )
-
+            logger.debug("Found %s input device(s) in %s mode.", len(input_devices), mode)
             for device in input_devices:
-                default_label = (
-                    " [SYSTEM DEFAULT]" if device["is_default"] else ""
-                )
-                print(
-                    f"[AudioEngine] {device['id']}: {device['name']} "
-                    f"({device['channels']} channels) "
-                    f"— {device['host_api']}{default_label}"
+                logger.debug(
+                    "Input %s: %s (%s channels, %s)%s",
+                    device["id"], device["name"], device["channels"],
+                    device["host_api"],
+                    " [SYSTEM DEFAULT]" if device["is_default"] else "",
                 )
 
-        except Exception as error:
-            print(f"[AudioEngine] Failed to query audio devices: {error}")
+        except Exception:
+            logger.exception("Failed to query audio devices.")
 
         return input_devices
 
@@ -296,7 +294,7 @@ class AudioEngine:
         if not devices:
             self.device_id = None
             self.device_key = None
-            print("[AudioEngine] No input devices are currently available.")
+            logger.warning("No input devices are currently available.")
             return
 
         saved_key = self.db.get_setting("audio_input_device")
@@ -313,15 +311,9 @@ class AudioEngine:
             )
 
             if selected_device:
-                print(
-                    f"[AudioEngine] Restored saved input: "
-                    f"{selected_device['name']}"
-                )
+                logger.debug("Restored saved input: %s", selected_device["name"])
             else:
-                print(
-                    "[AudioEngine] Saved input is unavailable. "
-                    "Using the system default."
-                )
+                logger.warning("Saved input is unavailable. Using the system default.")
 
         if selected_device is None:
             selected_device = next(
@@ -343,11 +335,7 @@ class AudioEngine:
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
 
-        print(
-            f"[AudioEngine] Active input: "
-            f"{selected_device['name']} "
-            f"({selected_device['host_api']})"
-        )
+        logger.info("Audio input selected: %s (%s).", selected_device["name"], selected_device["host_api"])
 
     def set_ui_page(self, page) -> None:
         """Register or detach the Flet page safely across threads."""
@@ -414,10 +402,7 @@ class AudioEngine:
         )
 
         if selected_device is None:
-            print(
-                f"[AudioEngine] Requested input device is unavailable: "
-                f"{device_key}"
-            )
+            logger.warning("Requested input device is unavailable: %s", device_key)
             return
 
         if self.device_key == device_key and self.is_running:
@@ -431,19 +416,13 @@ class AudioEngine:
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
 
-        print(
-            f"[AudioEngine] Switching input to "
-            f"{selected_device['name']} ({selected_device['host_api']})"
-        )
+        logger.info("Switching audio input to %s (%s).", selected_device["name"], selected_device["host_api"])
 
         if was_running:
             self.start()
 
             if not self.is_running:
-                print(
-                    "[AudioEngine] Selected input failed. "
-                    "Restoring the previous working input."
-                )
+                logger.warning("Selected input failed. Restoring the previous working input.")
                 self.device_id = previous_id
                 self.device_key = previous_key
                 if previous_id is not None:
@@ -491,10 +470,7 @@ class AudioEngine:
                 self._dsp_thread.join(timeout=3.0)
 
             if self._dsp_thread.is_alive():
-                print(
-                    "[AudioEngine] Previous DSP worker is still active; "
-                    "refusing to start a second worker."
-                )
+                logger.error("Previous DSP worker is still active; refusing to start a second worker.")
                 return
 
             self._dsp_thread = None
@@ -537,14 +513,10 @@ class AudioEngine:
                 asio_channel_selectors = selectors_by_mode[
                     self.asio_input_mode
                 ]
-                print(
-                    "[AudioEngine] HeadRush Core ASIO: selecting "
-                    f"{self.asio_input_mode} input(s) "
-                    f"{[selector + 1 for selector in asio_channel_selectors]}."
-                )
+                logger.debug("HeadRush Core ASIO mode %s uses input channel(s) %s.", self.asio_input_mode, [selector + 1 for selector in asio_channel_selectors])
 
-        except Exception as e:
-            print(f"[AudioEngine] Query device info warning: {e}")
+        except Exception:
+            logger.exception("Could not query the selected audio device.")
             native_sr = self.sample_rate
             max_channels = 1
 
@@ -564,11 +536,8 @@ class AudioEngine:
                         channel_selectors=asio_channel_selectors
                     ),
                 )]
-            except Exception as e:
-                print(
-                    "[AudioEngine] Could not configure HeadRush ASIO "
-                    f"input channels: {e}"
-                )
+            except Exception:
+                logger.exception("Could not configure HeadRush ASIO input channels.")
                 return
         else:
             channel_configs = [
@@ -624,18 +593,11 @@ class AudioEngine:
 
                     self.stream.start()
 
-                    print(
-                        f"[AudioEngine] Audio stream started on device "
-                        f"{self.device_id} @ {sample_rate}Hz "
-                        f"({channels} channel(s))"
-                    )
+                    logger.info("Audio stream started: %s Hz, %s channel(s).", sample_rate, channels)
                     return
 
                 except Exception as e:
-                    print(
-                        f"[AudioEngine] Stream start failed: "
-                        f"{sample_rate}Hz, {channels} channel(s): {e}"
-                    )
+                    logger.debug("Audio stream attempt failed at %s Hz with %s channel(s): %s", sample_rate, channels, e)
 
                     if self.stream is not None:
                         try:
@@ -645,7 +607,7 @@ class AudioEngine:
 
                         self.stream = None
 
-        print("[AudioEngine] All audio stream start attempts failed.")
+        logger.error("All audio stream start attempts failed.")
         self.stop()
 
 
@@ -660,12 +622,12 @@ class AudioEngine:
             try:
                 stream.stop()
             except Exception as e:
-                print(f"[AudioEngine] Stream stop warning: {e}")
+                logger.warning("Audio stream stop warning: %s", e)
 
             try:
                 stream.close()
             except Exception as e:
-                print(f"[AudioEngine] Stream close warning: {e}")
+                logger.warning("Audio stream close warning: %s", e)
 
         # Give the audio processing thread time to finish its queued work.
         self._dsp_stop_event.set()
@@ -735,7 +697,7 @@ class AudioEngine:
                     pass
 
         except Exception as e:
-            print(f"[AudioEngine] Audio callback error: {e}")
+            logger.exception("Audio callback error.")
 
     def _process_audio_queue(self) -> None:
         """Process queued audio independently of the PortAudio callback."""
@@ -791,7 +753,7 @@ class AudioEngine:
                         self._dispatch_live_pitch(live_pitch)
 
             except Exception as e:
-                print(f"[AudioEngine] DSP worker error: {e}")
+                logger.exception("DSP worker error.")
 
 
     async def _publish_live_pitch(self, live_pitch: LivePitch) -> None:
