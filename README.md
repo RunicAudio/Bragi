@@ -345,13 +345,17 @@ The Trainer and Tuner need an audio input that receives your instrument signal. 
 4. Confirm the device's input level is working.
 5. Return to the Trainer or Tuner and test a note.
 
-Bragi initially selects the operating system's default input device. You can select any other detected input in the Audio Input settings. Your selection is saved and restored while that device remains available. Enable **Show advanced devices** to inspect additional supported inputs and driver endpoints.
+Bragi initially selects the operating system's default input device and keeps it at the top of the list. Every detected input endpoint is available in the standard **Audio Input** list; no manufacturer, interface model, or Windows audio backend is required or assumed. Your selection is saved and restored while that endpoint remains available.
 
-Bragi uses the selected device through its available PortAudio host API. Device names, available inputs, channel counts, and supported backends are detected from the system rather than assumed from a particular manufacturer or interface.
+When the same physical interface is exposed through more than one host API, Bragi keeps those backend choices separate. This lets you choose, for example, either the Windows shared-mode endpoint or that interface's ASIO endpoint rather than silently substituting one for the other. The operating-system default always remains first. On Windows, ASIO endpoints are listed immediately after the system default as a preference, but they never replace or hide it or any other detected input.
+
+**Show advanced devices** exposes additional raw driver endpoints, including duplicate labels that are normally collapsed within the same host API. This is useful for troubleshooting or when a driver exposes multiple similarly named endpoints.
+
+Bragi uses PortAudio's device and host-API enumeration rather than a manufacturer-specific device list. On macOS this normally means Core Audio devices. On Linux, the available choices depend on the PortAudio build and installed audio stack; commonly exposed host APIs include ALSA, JACK, and PulseAudio. PipeWire systems may expose inputs through compatible ALSA or PulseAudio interfaces, depending on the system configuration.
 
 ### ASIO audio interfaces
 
-On Windows, Bragi supports ASIO input through PortAudio for any compatible device with an installed ASIO driver. Compatible ASIO inputs are included in the standard input list when available; advanced device options expose additional supported endpoints.
+ASIO is a Windows-specific PortAudio backend. Bragi can list and use any compatible input endpoint exposed by an installed ASIO driver; it does not assume a particular manufacturer, interface model, or channel layout.
 
 When an ASIO device is selected, use **ASIO input channels** to choose the signal Bragi receives:
 
