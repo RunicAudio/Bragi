@@ -1,3 +1,11 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import random
 
 import pytest
@@ -605,12 +613,7 @@ def test_duplicate_answer_submission_is_rejected(session_context):
 
     assert len(attempts) == 1
 
-# Commented out for Beta testing
-# def test_locked_level_cannot_be_selected(session_context):
-#     session = session_context["session"]
-
-#     with pytest.raises(ValueError, match="not been unlocked"):
-#         session.select_level(EarTrainingLevel.INTERMEDIATE)
+# All levels remain available during beta testing.
 
 @pytest.mark.parametrize(
     "level",
@@ -674,7 +677,7 @@ def test_progression_uses_80_percent_threshold(
 
     question = session.current_question
 
-    # The twentieth attempt completes the 20-attempt evaluation window.
+# The twentieth attempt completes the progress check.
     session.submit_answer(question.target_answer)
 
     progress = db.get_ear_training_progress(

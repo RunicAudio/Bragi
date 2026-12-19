@@ -1,3 +1,11 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import pytest
 
 from core.app_state import (
@@ -320,9 +328,7 @@ def make_drop_d_configuration():
         ),
     )
 
-# ============================================================
-# INITIALIZATION
-# ============================================================
+# Set up the application state.
 
 def test_initial_state_defaults(app_state):
     state, _ = app_state
@@ -355,9 +361,7 @@ def test_initial_gamification_state_loads_from_database(app_state):
     assert isinstance(state.hero_boss, HeroBossProgress)
 
 
-# ============================================================
-# VIEW STATE
-# ============================================================
+# Check view changes.
 
 def test_set_view_changes_current_view(app_state):
     state, _ = app_state
@@ -400,9 +404,7 @@ def test_duplicate_view_listener_is_not_registered(app_state):
     assert calls == ["changed"]
 
 
-# ============================================================
-# TRAINER MODE
-# ============================================================
+# Check Trainer modes.
 
 @pytest.mark.parametrize(
     "mode",
@@ -431,9 +433,7 @@ def test_set_trainer_mode_notifies_view_listeners(app_state):
     assert calls == ["changed"]
 
 
-# ============================================================
-# HOLD DURATION
-# ============================================================
+# Check note-hold timing.
 
 @pytest.mark.parametrize(
     ("requested", "expected"),
@@ -454,9 +454,7 @@ def test_hold_duration_is_clamped(app_state, requested, expected):
     assert state.hold_duration_sec == expected
 
 
-# ============================================================
-# LIVE PITCH
-# ============================================================
+# Check live pitch updates.
 
 def test_update_live_pitch_replaces_current_pitch(app_state):
     state, _ = app_state
@@ -504,9 +502,7 @@ def test_unsubscribe_pitch_stops_future_notifications(app_state):
     assert calls == []
 
 
-# ============================================================
-# LISTENER ERROR HANDLING
-# ============================================================
+# Check how listener errors are handled.
 
 def test_listener_exception_does_not_prevent_other_listeners(app_state):
     state, _ = app_state
@@ -525,9 +521,7 @@ def test_listener_exception_does_not_prevent_other_listeners(app_state):
 
     assert calls == ["working"]
 
-# ============================================================
-# HERO BOSS VIEW ISOLATION
-# ============================================================
+# Check that Hero Boss progress stays with the correct view.
 
 @pytest.mark.parametrize("is_correct", [True, False])
 def test_ear_training_attempt_does_not_change_hero_boss_progress(
@@ -552,9 +546,7 @@ def test_ear_training_attempt_does_not_change_hero_boss_progress(
 
     assert fake_db.boss_updates == []
 
-# ============================================================
-# RECORD ATTEMPT — XP AND RESPONSE TIME
-# ============================================================
+# Check experience points and response time.
 
 def test_correct_attempt_awards_base_and_speed_xp(app_state):
     state, fake_db = app_state
@@ -624,9 +616,7 @@ def test_record_attempt_persists_profile_and_logs_attempt(app_state):
     assert attempt["response_time_sec"] == 2.0
     assert attempt["xp_earned"] == xp_earned
 
-# ============================================================
-# RECORD ATTEMPT — STREAK XP
-# ============================================================
+# Check experience points from practice streaks.
 
 @pytest.mark.parametrize(
     "starting_streak, expected_xp",
@@ -656,9 +646,7 @@ def test_correct_attempt_awards_expected_streak_xp(
     assert xp_earned == expected_xp
     assert state.user_profile.current_streak == starting_streak + 1
 
-# ============================================================
-# HERO BOSS — TRAINER PROGRESSION
-# ============================================================
+# Check Hero Boss progress during Trainer practice.
 
 @pytest.mark.parametrize(
     "trainer_mode, counter_name, db_key",
@@ -781,9 +769,7 @@ def test_slow_correct_attempt_resets_only_relevant_hero_boss_progress(
 
     assert len(fake_db.boss_updates) == 1
 
-# ============================================================
-# BADGE UNLOCKING
-# ============================================================
+# Check badge requirements.
 
 def test_incorrect_attempt_does_not_unlock_first_note_badge(app_state):
     state, fake_db = app_state
@@ -879,9 +865,7 @@ def test_hero_badge_does_not_unlock_until_all_stages_are_completed(app_state):
     assert "an_hero" not in state.unlocked_badge_ids
 
 
-# ============================================================
-# GAMIFICATION LISTENER NOTIFICATIONS
-# ============================================================
+# Check progress update notifications.
 
 def test_record_attempt_notifies_gamification_listeners(app_state):
     state, fake_db = app_state
@@ -923,9 +907,7 @@ def test_gamification_listener_exception_does_not_block_other_listeners(
     assert notifications == ["notified"]
     assert len(fake_db.attempts) == 1
 
-# ============================================================
-# MULTI-PLAYER STATE
-# ============================================================
+# Check that player data stays separate.
 
 def test_initialization_loads_active_player_id(app_state):
     state, fake_db = app_state
@@ -1233,9 +1215,7 @@ def test_reset_inactive_player_does_not_change_active_state(app_state):
     assert view_notifications == []
     assert gamification_notifications == []
 
-# ============================================================
 # PLAYER RENAME AND DELETE
-# ============================================================
 
 def test_rename_player_updates_name_without_changing_progress(app_state):
     state, fake_db = app_state

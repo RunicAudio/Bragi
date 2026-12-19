@@ -1,4 +1,11 @@
-# Python
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# Public repository access is for student testing only. Bragi is not open-source.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+
+# Python files and caches
 __pycache__/
 *.py[cod]
 *.pyo
@@ -8,31 +15,30 @@ __pycache__/
 venv/
 env/
 
-# Testing and tooling
+# Test and code quality output
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# Build artifacts
+# Build output
 build/
 dist/
 *.egg-info/
+build_pyinstaller/
+dist_pyinstaller/
 
-# IDE
+# IDE settings
 .vscode/
 .idea/
 
-# Application data and local configuration
+# Local application data and configuration
 .env
 *.db
 *.sqlite
 *.sqlite3
 
-# OS
+# Operating system files
 .DS_Store
 Thumbs.db
-
-build_pyinstaller/
-dist_pyinstaller/

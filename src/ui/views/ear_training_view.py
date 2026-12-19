@@ -1,11 +1,12 @@
-"""
-src/ui/views/ear_training_view.py
-=================================
-Session-driven Ear Training interface.
-
-Question generation, playback, validation, attempt logging, and progression
-are delegated to EarTrainingSession.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Show Ear Training questions, answer choices, and progress."""
 
 import asyncio
 
@@ -99,9 +100,7 @@ class EarTrainingView(ft.Container):
             self.feedback_color = ft.Colors.AMBER_400
             self._refresh_view()
 
-    # ------------------------------------------------------------------
-    # Display helpers
-    # ------------------------------------------------------------------
+    # Build the question and answer display.
 
     def _level_name(self, level: EarTrainingLevel) -> str:
         return self.LEVEL_NAMES[level]
@@ -122,7 +121,6 @@ class EarTrainingView(ft.Container):
             buttons.append(
                 ft.Button(
                     content=ft.Text(self._level_name(level)),
-                    # disabled=not is_unlocked,
                     disabled=False,
                     style=ft.ButtonStyle(
                         bgcolor=(
@@ -247,9 +245,7 @@ class EarTrainingView(ft.Container):
         if target_page is not None:
             target_page.show_dialog(modal)
 
-    # ------------------------------------------------------------------
-    # Session operations
-    # ------------------------------------------------------------------
+    # Handle actions in the current training session.
 
     def _select_level(self, level: EarTrainingLevel) -> None:
         try:
@@ -364,9 +360,7 @@ class EarTrainingView(ft.Container):
         if self.page is not None:
             self.update()
 
-    # ------------------------------------------------------------------
-    # Layout
-    # ------------------------------------------------------------------
+    # Arrange the Ear Training page.
 
     def _build_content(self) -> ft.Control:
         question = self.session.current_question
@@ -397,7 +391,7 @@ class EarTrainingView(ft.Container):
 
         return ft.Column(
             controls=[
-                # Header
+                # Show the page heading and controls.
                 ft.Row(
                     controls=[
                         ft.Text(
@@ -416,7 +410,7 @@ class EarTrainingView(ft.Container):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
 
-                # Level selection
+                # Show the available training levels.
                 ft.Column(
                     controls=[
                         ft.Text(
@@ -436,7 +430,7 @@ class EarTrainingView(ft.Container):
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
 
-                # Exercise selection
+                # Show the exercises available at the selected level.
                 ft.Column(
                     controls=[
                         ft.Text(
@@ -456,7 +450,7 @@ class EarTrainingView(ft.Container):
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
 
-                # Main question panel
+                # Show the current question and answer choices.
                 ft.Container(
                     content=ft.Column(
                         controls=[
@@ -524,7 +518,7 @@ class EarTrainingView(ft.Container):
                     padding=32,
                 ),
 
-                # Progression information
+                # Show the player's progress.
                 ft.Text(
                     (
                         f"Unlocked level: {self.session.unlocked_level}/4"

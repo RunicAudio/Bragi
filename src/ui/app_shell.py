@@ -1,9 +1,14 @@
-"""
-src/ui/app_shell.py
-===================
-Master application container providing view-specific background artwork,
-header navigation, and subview routing.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Build the main Bragi window and show the selected view."""
+
+import logging
 
 import flet as ft
 
@@ -12,6 +17,9 @@ from ui.components.header_nav import HeaderNav
 from ui.components.motivational_footer import MotivationalFooter
 from ui.components.modals.device_modal import DeviceModal
 from ui.components.modals.instrument_modal import InstrumentModal
+
+
+logger = logging.getLogger('bragi.ui')
 
 
 class AppShell(ft.Stack):
@@ -25,7 +33,7 @@ class AppShell(ft.Stack):
 
         self.app_state = AppState.get_instance()
 
-        # Background image assigned to each application view.
+        # Set the background image for each view.
         self.backgrounds = {
             ActiveViewMode.HOME: "home_bg.png",
             ActiveViewMode.TRAINER: "trainer_bg.png",
@@ -34,7 +42,7 @@ class AppShell(ft.Stack):
             ActiveViewMode.ANALYTICS: "analytic_bg.png",
         }
 
-        # Background image control.
+        # Display the selected background image.
         self.background_image = ft.Image(
             src=self.backgrounds[ActiveViewMode.HOME],
             fit="cover",
@@ -45,22 +53,22 @@ class AppShell(ft.Stack):
             ),
         )
 
-        # Header navigation.
+        # Add the navigation bar.
         self.header_nav = HeaderNav(
             on_open_device=self._open_device_modal,
             on_open_instrument=self._open_instrument_modal,
         )
 
-        # Active view container.
+        # Show the currently selected view.
         self.view_container = ft.Container(
             expand=True,
             padding=16,
         )
 
-        # Shared motivational footer: its message changes only when the active view changes.
+        # Show a practice message that changes when the selected view changes.
         self.motivational_footer = MotivationalFooter()
 
-        # Main application layout.
+        # Arrange the header, view, and footer.
         self.controls = [
             self.background_image,
             ft.Column(
@@ -79,7 +87,7 @@ class AppShell(ft.Stack):
 
         current_view = self.app_state.current_view
 
-        # Select the appropriate background.
+        # Choose the background for the selected view.
         background = self.backgrounds.get(
             current_view,
             "home_bg.png",
@@ -87,10 +95,10 @@ class AppShell(ft.Stack):
 
         self.background_image.src = background
 
-        # Update the displayed view.
+        # Replace the content with the selected view.
         self.view_container.content = view_control
 
-        # Refresh the application.
+        # Apply the layout changes.
         if self.app_page is not None:
             try:
                 self.app_page.update()
@@ -108,18 +116,14 @@ class AppShell(ft.Stack):
             target_page.show_dialog(modal)
 
     def _open_device_modal(self, e: ft.ControlEvent) -> None:
-        print("[UI DEBUG] Microphone callback fired")
-
         try:
-            modal = DeviceModal()
-            print("[UI DEBUG] DeviceModal constructed successfully")
-
-            self._open_modal(modal, e)
-            print("[UI DEBUG] Modal open request sent")
-
-        except Exception:
-            import traceback
-            traceback.print_exc()
+            self._open_modal(DeviceModal(), e)
+        except Exception as error:
+            logger.error(
+                "Could not open the audio input setup dialog: %s",
+                error,
+                exc_info=logger.isEnabledFor(logging.DEBUG),
+            )
 
     def _open_instrument_modal(self, e: ft.ControlEvent) -> None:
         """Open instrument and tuning configuration."""

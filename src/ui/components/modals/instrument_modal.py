@@ -1,8 +1,12 @@
-"""
-src/ui/components/modals/instrument_modal.py
-============================================
-Instrument selection and custom tuning configuration modal.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Let the player choose an instrument and edit its string tuning."""
 
 import flet as ft
 
@@ -24,7 +28,7 @@ class InstrumentModal(ft.AlertDialog):
     def __init__(self) -> None:
         self.app_state = AppState.get_instance()
 
-        # Start with the active player's saved configuration.
+        # Load the active player's saved instrument settings.
         self.configuration = self.app_state.instrument_configuration
 
         self.instrument_type = self.configuration.instrument_type

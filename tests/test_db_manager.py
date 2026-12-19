@@ -1,3 +1,11 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import sqlite3
 
 import pytest
@@ -43,9 +51,7 @@ def make_drop_d_configuration():
         ),
     )
 
-# ============================================================
-# INITIALIZATION
-# ============================================================
+# Set up the application state.
 
 def test_database_initializes_all_tables(db):
     with db._get_connection() as conn:
@@ -110,9 +116,7 @@ def test_database_reinitialization_preserves_existing_data(db):
     assert profile.current_streak == 5
 
 
-# ============================================================
-# USER PROFILE
-# ============================================================
+# Check player profile data.
 
 def test_update_user_profile_persists_all_fields(db):
     db.update_user_profile(
@@ -147,9 +151,7 @@ def test_user_profile_survives_new_database_instance(db):
     assert profile.user_level == 2
 
 
-# ============================================================
-# ATTEMPT LOGGING
-# ============================================================
+# Check practice attempt records.
 
 def test_log_correct_attempt(db):
     db.log_attempt(
@@ -213,9 +215,7 @@ def test_multiple_attempts_are_stored(db):
     assert count == 5
 
 
-# ============================================================
-# ANALYTICS
-# ============================================================
+# Check analytics data.
 
 def test_empty_analytics_returns_zero_values(db):
     summary = db.get_analytics_summary()
@@ -277,9 +277,7 @@ def test_analytics_groups_attempts_by_target(db):
     assert breakdown["A"] == {"attempts": 1, "correct": 1}
 
 
-# ============================================================
-# BADGE UNLOCKS
-# ============================================================
+# Check earned badges.
 
 def test_unlock_badge_returns_true_for_new_badge(db):
     assert db.unlock_badge("tr_b1") is True
@@ -308,9 +306,7 @@ def test_badge_unlock_persists_across_connections(db):
     assert "tr_b1" in db.get_unlocked_badge_ids()
 
 
-# ============================================================
-# HERO BOSS PROGRESS
-# ============================================================
+# Check Hero Boss progress.
 
 def test_update_hero_boss_progress(db):
     db.update_hero_boss_progress(
@@ -362,9 +358,7 @@ def test_hero_boss_progress_fields_update_independently(db):
     assert progress.consecutive_arpeggios == 30
 
 
-# ============================================================
-# DATABASE CONSTRAINTS
-# ============================================================
+# Check database rules.
 
 def test_user_profile_enforces_one_profile_per_player(db):
     with pytest.raises(sqlite3.IntegrityError):
@@ -403,9 +397,7 @@ def test_badge_id_is_unique(db):
                 ("tr_b1", 1234567890.0),
             )
 
-# ============================================================
-# MULTI-PLAYER MANAGEMENT
-# ============================================================
+# Check player management.
 
 def test_database_creates_default_player(db):
     players = db.get_players()
@@ -480,9 +472,7 @@ def test_player_data_survives_database_reinitialization(db):
     assert player.name == "Alex"
     assert db.get_active_player_id() == player_id
 
-# ============================================================
-# PLAYER-SCOPED DATA
-# ============================================================
+# Check data saved for each player.
 
 def test_player_profiles_are_independent(db):
     player_2 = db.create_player("Alex")
@@ -560,9 +550,7 @@ def test_reset_player_progress_only_resets_selected_player(db):
 
     assert db.get_instrument_configuration(1) == drop_d
 
-# ============================================================
-# INSTRUMENT CONFIGURATION
-# ============================================================
+# Check saved instrument settings.
 
 def test_default_player_receives_standard_guitar_configuration(db):
     configuration = db.get_instrument_configuration(1)
@@ -1052,9 +1040,7 @@ def test_set_setting_rejects_empty_key(db):
     with pytest.raises(ValueError, match="Setting key cannot be empty"):
         db.set_setting("   ", "value")
 
-# ============================================================
 # EAR TRAINING
-# ============================================================
 
 def test_ear_training_progress_is_player_scoped(db):
     player_2 = db.create_player("Alex")

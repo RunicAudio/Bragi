@@ -1,12 +1,15 @@
-"""
-src/domain/scale_definitions.py
-===============================
-Scale degree formulas, direction patterns, and step-by-step practice sequencers.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Define scale types and the notes that belong to each scale."""
 
 from enum import Enum
-import random
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Set
 
 
 class ScaleType(str, Enum):
@@ -14,14 +17,6 @@ class ScaleType(str, Enum):
     NATURAL_MINOR = "Natural Minor"
     MAJOR_PENTATONIC = "Major Pentatonic"
     MINOR_PENTATONIC = "Minor Pentatonic"
-
-
-class SequenceDirection(str, Enum):
-    ASCENDING = "ASCENDING"
-    DESCENDING = "DESCENDING"
-    ASCENDING_DESCENDING = "ASCENDING_DESCENDING"
-    THIRD_LEAPS = "THIRD_LEAPS"
-    RANDOM = "RANDOM"
 
 
 SCALE_FORMULAS: Dict[ScaleType, List[int]] = {
@@ -63,63 +58,3 @@ class ScaleDefinition:
         ]
         sequence.append(root_midi + 12)
         return sequence
-
-
-class ScaleSequencer:
-    """Generates practice patterns and advances step-by-step during scale drills."""
-
-    def __init__(
-        self,
-        scale_notes: Optional[List[str]] = None,
-        direction: SequenceDirection = SequenceDirection.ASCENDING,
-    ):
-        self.scale_notes: List[str] = scale_notes or []
-        self.direction: SequenceDirection = direction
-        self.sequence: List[str] = []
-        self.current_index: int = 0
-
-        if self.scale_notes:
-            self.generate_sequence(self.scale_notes, self.direction)
-
-    def generate_sequence(self, scale_notes: List[str], direction: Optional[SequenceDirection] = None) -> List[str]:
-        """Generates an ordered list of target note strings matching direction."""
-        self.scale_notes = scale_notes
-        if direction is not None:
-            self.direction = direction
-
-        if not self.scale_notes:
-            self.sequence = []
-            self.current_index = 0
-            return self.sequence
-
-        notes = list(self.scale_notes)
-
-        if self.direction == SequenceDirection.ASCENDING:
-            self.sequence = notes
-        elif self.direction == SequenceDirection.DESCENDING:
-            self.sequence = list(reversed(notes))
-        elif self.direction == SequenceDirection.ASCENDING_DESCENDING:
-            self.sequence = notes + list(reversed(notes[:-1]))
-        elif self.direction == SequenceDirection.THIRD_LEAPS:
-            seq = []
-            n = len(notes)
-            for i in range(n):
-                seq.append(notes[i])
-                seq.append(notes[(i + 2) % n])
-            self.sequence = seq
-        elif self.direction == SequenceDirection.RANDOM:
-            shuffled = list(notes)
-            random.shuffle(shuffled)
-            self.sequence = shuffled
-        else:
-            self.sequence = notes
-
-        self.current_index = 0
-        return self.sequence
-
-    def advance(self) -> Optional[str]:
-        """Advances to the next target step in sequence."""
-        if not self.sequence:
-            return None
-        self.current_index = (self.current_index + 1) % len(self.sequence)
-        return self.sequence[self.current_index]

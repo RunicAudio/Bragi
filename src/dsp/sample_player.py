@@ -1,15 +1,22 @@
-"""
-Thread-safe MIDI playback for Bragi Ear Training.
-
-The historical SamplePlayer name is retained for API compatibility. Audio is
-rendered by a lightweight procedural Rhodes-style electric-piano synthesizer.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Play the piano notes used in Ear Training exercises."""
 import queue
 import threading
+import logging
 from typing import Callable
 
 import numpy as np
 import sounddevice as sd
+
+
+logger = logging.getLogger('bragi.audio')
 
 from domain.music_theory import MusicTheory, PIANO_MIN_MIDI, PIANO_MAX_MIDI
 from dsp.rhodes_synth import RhodesSynthesizer
@@ -98,7 +105,7 @@ class SamplePlayer:
             on_complete=on_complete,
         )
 
-    # Backward-compatible interfaces.
+    # Keep the earlier method names available for existing callers.
     def play_pitch_classes(
         self, pitch_classes: set[int], base_octave: int = 4,
         duration_sec: float = 1.2,
@@ -188,11 +195,11 @@ class SamplePlayer:
                     sd.wait()
                 playback_succeeded = True
             except Exception as err:
-                print(f"[SamplePlayer] Audio playback error: {err}")
+                logger.error("Audio playback error: %s", err)
             finally:
                 if playback_succeeded and on_complete is not None:
                     try:
                         on_complete()
                     except Exception as err:
-                        print(f"[SamplePlayer] Playback completion callback error: {err}")
+                        logger.error("Playback completion callback error: %s", err)
                 self._playback_queue.task_done()

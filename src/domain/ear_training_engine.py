@@ -1,10 +1,12 @@
-"""
-src/domain/ear_training_engine.py
-=================================
-Core data structures and curriculum definitions for Ear Training.
-
-This module is independent of the UI and audio playback systems.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Create Ear Training questions and check submitted answers."""
 import re
 import random
 
@@ -13,9 +15,7 @@ from enum import Enum, IntEnum
 from typing import Optional, Tuple
 
 
-# ---------------------------------------------------------------------------
-# Curriculum
-# ---------------------------------------------------------------------------
+# Define the exercises available at each level.
 
 class EarTrainingLevel(IntEnum):
     FOUNDATIONS = 1
@@ -37,9 +37,7 @@ class ExerciseType(str, Enum):
     COMPOUND_INTERVAL = "compound_interval"
 
 
-# ---------------------------------------------------------------------------
-# Interval definitions
-# ---------------------------------------------------------------------------
+# Define the intervals used by Ear Training.
 
 @dataclass(frozen=True)
 class IntervalDefinition:
@@ -64,7 +62,7 @@ class IntervalDefinition:
     aliases: Tuple[str, ...] = ()
 
 
-# Complete interval catalogue within one octave.
+# List all supported intervals within one octave.
 INTERVAL_CATALOGUE = {
     "unison": IntervalDefinition(
         interval_id="unison",
@@ -159,7 +157,7 @@ INTERVAL_CATALOGUE = {
     ),
 }
 
-# Compound intervals spanning more than one octave.
+# List intervals that span more than one octave.
 COMPOUND_INTERVAL_CATALOGUE = {
     "minor_ninth": IntervalDefinition(
         interval_id="minor_ninth",
@@ -247,7 +245,7 @@ COMPOUND_INTERVAL_CATALOGUE = {
     ),
 }
 
-# Level 1 deliberately limits the interval vocabulary.
+# Level 1 uses a smaller set of intervals.
 LEVEL_1_INTERVALS = (
     "unison",
     "minor_second",
@@ -260,7 +258,7 @@ LEVEL_1_INTERVALS = (
 )
 
 
-# Level 2 introduces every remaining interval within the octave.
+# Level 2 adds the remaining intervals within one octave.
 LEVEL_2_INTERVALS = tuple(INTERVAL_CATALOGUE.keys())
 
 
@@ -296,9 +294,7 @@ def get_compound_intervals() -> Tuple[IntervalDefinition, ...]:
     return tuple(COMPOUND_INTERVAL_CATALOGUE.values())
 
 
-# ---------------------------------------------------------------------------
-# Question model
-# ---------------------------------------------------------------------------
+# Define the data stored for each question.
 
 @dataclass(frozen=True)
 class EarTrainingQuestion:
@@ -370,9 +366,7 @@ class EarTrainingQuestion:
         ):
             raise ValueError("Inversion must be a non-negative integer")
 
-# ---------------------------------------------------------------------------
-# Question generation
-# ---------------------------------------------------------------------------
+# Build questions for the selected exercise.
 
 CHROMATIC_NOTE_NAMES = (
     "C", "C#", "D", "D#", "E", "F",
@@ -688,7 +682,7 @@ class EarTrainingQuestionGenerator:
         starting_note_name = self._note_name(starting_note)
         target = f"{starting_note_name} - {interval.name}"
 
-        # Build distinct distractors using valid piano-range pitches.
+        # Create different answer choices using notes within the piano range.
         if level == EarTrainingLevel.ACTIVE_RECALL:
             options = ()
         else:
@@ -991,9 +985,7 @@ class EarTrainingQuestionGenerator:
             inversion=inversion,
         )
 
-# ---------------------------------------------------------------------------
-# Answer validation
-# ---------------------------------------------------------------------------
+# Check submitted answers.
 
 class EarTrainingAnswerValidator:
     """Validates submitted answers against generated Ear Training questions."""

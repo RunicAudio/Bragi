@@ -1,9 +1,12 @@
-"""
-src/ui/components/header_nav.py
-===============================
-In-line top header bar with persistent view feature icons,
-player management, and modal triggers.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Build the top navigation bar and its player and utility controls."""
 
 from typing import Callable
 
@@ -33,7 +36,7 @@ class HeaderNav(ft.Container):
         self.bgcolor = ft.Colors.with_opacity(0.85, "#1E1E2E")
         self.border_radius = 12
 
-        # Navigation buttons
+        # Add buttons for the main views.
         self.btn_trainer = self._make_nav_btn(
             "🎯 Trainer",
             ActiveViewMode.TRAINER,
@@ -51,7 +54,7 @@ class HeaderNav(ft.Container):
             ActiveViewMode.ANALYTICS,
         )
 
-        # Help and player management buttons
+        # Add help and player controls.
         self.btn_help = ft.Button(
             content=ft.Row(
                 controls=[
@@ -74,7 +77,7 @@ class HeaderNav(ft.Container):
             on_click=self._open_player_modal,
         )
 
-        # Utility buttons
+        # Add the utility controls.
         btn_instrument = ft.IconButton(
             icon=ft.Icons.MUSIC_NOTE,
             icon_color=ft.Colors.AMBER_300,
@@ -89,10 +92,10 @@ class HeaderNav(ft.Container):
             on_click=lambda e: self.on_open_device(e),
         )
 
-        # Header layout
+        # Arrange the header controls.
         self.content = ft.Row(
             controls=[
-                # Clickable Bragi home link
+                # Make the Bragi logo return to the home view.
                 ft.Container(
                     content=ft.Row(
                         controls=[
@@ -129,7 +132,7 @@ class HeaderNav(ft.Container):
                     ),
                 ),
 
-                # Main navigation
+                # Add the main view buttons.
                 ft.Row(
                     controls=[
                         self.btn_trainer,
@@ -140,14 +143,14 @@ class HeaderNav(ft.Container):
                     spacing=4,
                 ),
 
-                # Flexible spacing
+                # Add space between the navigation groups.
                 ft.Container(expand=True),
 
-                # Help and player management
+                # Add the help and player buttons.
                 self.btn_help,
                 self.btn_players,
 
-                # Utility controls
+                # Add the remaining utility buttons.
                 ft.Row(
                     controls=[
                         btn_instrument,

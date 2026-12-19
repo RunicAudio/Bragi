@@ -1,8 +1,12 @@
-"""
-src/ui/components/modals/player_modal.py
-========================================
-Player management modal for selecting and creating player profiles.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Let the player create, select, rename, and remove player profiles."""
 
 import flet as ft
 

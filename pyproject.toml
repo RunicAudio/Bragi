@@ -1,3 +1,12 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# Public repository access is provided for student testing only.
+# Bragi is not open-source software. Use, sale, or redistribution requires
+# written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+
 [build-system]
 requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
@@ -13,7 +22,7 @@ dependencies = [
     "flet[cli]==1.1.4",
     "pydantic>=2.5.0",
     "numpy>=1.24.0",
-    "sounddevice>=0.4.6",
+    "sounddevice>=0.5.1",
 ]
 
 [tool.setuptools.packages.find]
@@ -34,15 +43,3 @@ permissions = ["microphone"]
 [tool.flet.app]
 path = "src"
 module = "main"
-exclude = [
-    "assets/bg.png",
-    "assets/bragi-logo-master.png",
-    "assets/bragi-master-logo.png",
-    "assets/build-icons.ps1",
-    "assets/generate_icons.py",
-    "assets/release-description.md",
-    "assets/icons/bragi-icon-32x32.png",
-    "assets/icons/bragi-icon-128x128.png",
-    "assets/icons/bragi-icon-256x256.png",
-    "assets/icons/icon_windows.ico",
-]

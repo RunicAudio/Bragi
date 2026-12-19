@@ -1,3 +1,11 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import pytest
 import numpy as np
 from unittest.mock import MagicMock, call
@@ -49,6 +57,12 @@ def audio_engine(monkeypatch):
             "default_samplerate": 48000,
             "hostapi": 1,
         },
+        {
+            "name": "Alternate API Input",
+            "max_input_channels": 2,
+            "default_samplerate": 48000,
+            "hostapi": 0,
+        },
     ]
 
     host_apis = [
@@ -70,11 +84,6 @@ def audio_engine(monkeypatch):
     monkeypatch.setattr(
         "dsp.audio_engine.DatabaseManager.get_instance",
         lambda: fake_db,
-    )
-
-    monkeypatch.setattr(
-        "dsp.audio_engine.sys.platform",
-        "win32",
     )
 
     monkeypatch.setattr(
@@ -110,7 +119,7 @@ class TestAudioEngineInitialization:
         assert audio_engine.block_size == 2048
 
     def test_initializes_selected_device(self, audio_engine):
-        assert audio_engine.device_id == 2
+        assert audio_engine.device_id == 1
 
     def test_initializes_stopped(self, audio_engine):
         assert audio_engine.is_running is False
@@ -130,82 +139,332 @@ class TestAudioEngineInitialization:
 
 class TestAudioDeviceDiscovery:
 
-    def test_selects_windows_wasapi(self, audio_engine):
-        assert audio_engine.device_id == 2
-        assert audio_engine.device_key is not None
-        assert "Windows WASAPI" in audio_engine.device_key
-
-    def test_selects_macos_core_audio(self, audio_engine, monkeypatch):
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "darwin",
-        )
-
-        host_apis = [
-            {"name": "MME", "default_input_device": -1},
-            {"name": "Core Audio", "default_input_device": 2},
-        ]
-
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.query_hostapis",
-            lambda: host_apis,
-        )
-
-        assert audio_engine._select_input_host_api(
-            host_apis,
-            [
-                {"hostapi": 0, "max_input_channels": 2},
-                {"hostapi": 1, "max_input_channels": 2},
-            ],
-        ) == 1
-
-    def test_prefers_linux_pulseaudio(self, audio_engine, monkeypatch):
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "linux",
-        )
-
-        host_apis = [
-            {"name": "ALSA", "default_input_device": 1},
-            {"name": "PulseAudio", "default_input_device": 2},
-        ]
-
-        assert audio_engine._select_input_host_api(
-            host_apis,
-            [
-                {"hostapi": 0, "max_input_channels": 2},
-                {"hostapi": 1, "max_input_channels": 2},
-            ],
-        ) == 1
-
-    def test_falls_back_to_linux_alsa(self, audio_engine, monkeypatch):
-        monkeypatch.setattr(
-            "dsp.audio_engine.sys.platform",
-            "linux",
-        )
-
-        host_apis = [
-            {"name": "ALSA", "default_input_device": 1},
-            {"name": "JACK", "default_input_device": -1},
-        ]
-
-        assert audio_engine._select_input_host_api(
-            host_apis,
-            [
-                {"hostapi": 0, "max_input_channels": 2},
-                {"hostapi": 1, "max_input_channels": 2},
-            ],
-        ) == 0
-
-    def test_excludes_output_only_devices(self, audio_engine):
+    def test_discovers_input_devices_across_all_host_apis(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
-        assert all(device["channels"] > 0 for device in devices)
-        assert all(device["host_api"] == "Windows WASAPI" for device in devices)
-
         assert len(devices) == 2
+        assert {device["host_api"] for device in devices} == {
+            "Windows WASAPI",
+        }
+        assert all(device["channels"] > 0 for device in devices)
 
-    def test_marks_host_api_default_input(self, audio_engine):
+        advanced = audio_engine.get_input_devices(show_all=True)
+        assert len(advanced) == 3
+        assert {device["host_api"] for device in advanced} == {
+            "MME",
+            "Windows WASAPI",
+        }
+
+    def test_hides_duplicate_host_api_aliases_by_default(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Microphone Array",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Microphone Array",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "HeadRush Line 3/4",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+# Test the preferred audio API without relying on the computer's actual default device.
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
+
+        visible = audio_engine.get_input_devices()
+        all_devices = audio_engine.get_input_devices(show_all=True)
+
+        assert len(visible) == 2
+        assert len(all_devices) == 2
+        assert {
+            (device["name"], device["host_api"])
+            for device in visible
+        } == {
+            ("Microphone Array", "Windows WASAPI"),
+            ("HeadRush Line 3/4", "Windows WASAPI"),
+        }
+
+    def test_deduplicates_driver_names_with_truncated_annotations(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Voicemeeter Out B3 (VB-Audio Vo",
+                "hostapi": 0,
+                "max_input_channels": 8,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Voicemeeter Out B3 (VB-Audio Voicemeeter VAIO)",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
+
+        visible = audio_engine.get_input_devices(show_all=True)
+
+        assert len(visible) == 1
+        assert visible[0]["host_api"] == "Windows WASAPI"
+
+    def test_prefers_platform_native_api_for_duplicate_names(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Shared Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["host_api"] == "Windows WASAPI"
+
+    def test_keeps_saved_alternate_host_api_visible(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Shared Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
+        )
+        saved_key = "MME|Shared Microphone|2ch"
+        audio_engine.db.set_setting("audio_input_device", saved_key)
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["key"] == saved_key
+
+    def test_keeps_system_default_even_when_it_is_not_preferred_api(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Shared Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Shared Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sys.platform",
+            "win32",
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [0, -1],
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert len(visible) == 1
+        assert visible[0]["id"] == 0
+        assert visible[0]["is_default"] is True
+
+    def test_standard_list_is_limited_to_six_relevant_inputs(
+        self, audio_engine, monkeypatch
+    ):
+        devices = []
+        names = [
+            "Default Virtual Input",
+            "USB Microphone",
+            "Headset Microphone",
+            "Microphone Array",
+            "Voicemeeter Out A1",
+            "Voicemeeter Out A2",
+            "Voicemeeter Out A3",
+            "Voicemeeter Out A4",
+            "Voicemeeter Out A5",
+        ]
+        for name in names:
+            devices.append({
+                "name": name,
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            })
+
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: 0,
+        )
+
+        visible = audio_engine.get_input_devices()
+        assert len(visible) == 6
+        assert visible[0]["is_default"] is True
+        assert any("USB Microphone" in device["name"] for device in visible)
+        assert any("Headset Microphone" in device["name"] for device in visible)
+
+    def test_advanced_list_hides_low_level_driver_aliases(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "Main Microphone",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 44100,
+            },
+            {
+                "name": "Main Microphone",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "WDM Microphone",
+                "hostapi": 2,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "Windows WDM-KS"},
+            ],
+        )
+        monkeypatch.setattr(
+            audio_engine,
+            "_get_system_default_input_id",
+            lambda: None,
+        )
+
+        advanced = audio_engine.get_input_devices(show_all=True)
+        technical = audio_engine.get_input_devices(include_technical=True)
+
+        assert len(advanced) == 1
+        assert advanced[0]["host_api"] == "Windows WASAPI"
+        assert len(technical) == 3
+
+    def test_failed_device_switch_restores_previous_input(
+        self, audio_engine, monkeypatch
+    ):
+        devices = audio_engine.get_input_devices(show_all=True)
+        previous = next(device for device in devices if device["id"] == 1)
+        requested = next(device for device in devices if device["id"] == 2)
+
+        audio_engine.device_id = previous["id"]
+        audio_engine.device_key = previous["key"]
+        audio_engine.is_running = True
+
+        def fake_stop():
+            audio_engine.is_running = False
+
+        def fake_start():
+            audio_engine.is_running = audio_engine.device_id == previous["id"]
+
+        monkeypatch.setattr(audio_engine, "stop", fake_stop)
+        monkeypatch.setattr(audio_engine, "start", fake_start)
+
+        audio_engine.set_device(requested["key"])
+
+        assert audio_engine.device_id == previous["id"]
+        assert audio_engine.device_key == previous["key"]
+        assert audio_engine.is_running is True
+        assert audio_engine.db.get_setting("audio_input_device") is None
+
+    def test_system_default_is_selected_first(self, audio_engine):
+        devices = audio_engine.get_input_devices()
+
+        assert devices[0]["id"] == 1
+        assert devices[0]["is_default"] is True
+        assert audio_engine.device_id == 1
+        assert "Windows WASAPI" in audio_engine.device_key
+
+    def test_marks_only_the_system_default_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
         default_devices = [
@@ -214,11 +473,28 @@ class TestAudioDeviceDiscovery:
         ]
 
         assert len(default_devices) == 1
-        assert default_devices[0]["id"] == 2
+        assert default_devices[0]["id"] == 1
+
+    def test_uses_first_input_when_system_default_is_unavailable(
+        self, audio_engine, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+
+        devices = audio_engine.get_input_devices()
+        audio_engine.db.settings.clear()
+        audio_engine._initialize_input_device()
+
+        assert devices
+        assert audio_engine.device_id == devices[0]["id"]
 
     def test_restores_saved_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
-        saved_device = devices[0]
+        saved_device = next(
+            device for device in devices if device["id"] == 2
+        )
 
         audio_engine.db.set_setting(
             "audio_input_device",
@@ -230,7 +506,9 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.device_key == saved_device["key"]
         assert audio_engine.device_id == saved_device["id"]
 
-    def test_falls_back_when_saved_device_is_missing(self, audio_engine):
+    def test_falls_back_to_system_default_when_saved_device_is_missing(
+        self, audio_engine
+    ):
         audio_engine.db.set_setting(
             "audio_input_device",
             "Missing API|Disconnected Device|2ch",
@@ -238,18 +516,21 @@ class TestAudioDeviceDiscovery:
 
         audio_engine._initialize_input_device()
 
-        assert audio_engine.device_id == 2
+        assert audio_engine.device_id == 1
         assert audio_engine.device_key is not None
 
     def test_persists_selected_device(self, audio_engine, monkeypatch):
         devices = audio_engine.get_input_devices()
-        selected_device = devices[0]
+        selected_device = next(
+            device for device in devices if device["id"] == 2
+        )
 
         mock_stop = MagicMock()
         mock_start = MagicMock()
 
         monkeypatch.setattr(audio_engine, "stop", mock_stop)
         monkeypatch.setattr(audio_engine, "start", mock_start)
+        audio_engine.is_running = True
 
         audio_engine.set_device(selected_device["key"])
 
@@ -369,6 +650,173 @@ class TestAudioStreamLifecycle:
             assert audio_engine.stream is streams[1]
             assert audio_engine.sample_rate == 48000
 
+        finally:
+            audio_engine.stop()
+
+    def test_headrush_asio_uses_processed_stereo_physical_inputs(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "HeadRush Core ASIO",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+
+        asio_settings = MagicMock(name="HeadRushAsioSettings")
+        asio_settings_factory = MagicMock(return_value=asio_settings)
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            asio_settings_factory,
+        )
+
+        mock_stream = MagicMock()
+        stream_factory = MagicMock(return_value=mock_stream)
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            stream_factory,
+        )
+
+        audio_engine.device_id = 12
+        audio_engine.start()
+
+        try:
+            asio_settings_factory.assert_called_once_with(
+                channel_selectors=[2, 3]
+            )
+            stream_factory.assert_called_once()
+            stream_kwargs = stream_factory.call_args.kwargs
+            assert stream_kwargs["device"] == 12
+            assert stream_kwargs["samplerate"] == 48000
+            assert stream_kwargs["channels"] == 2
+            assert stream_kwargs["extra_settings"] is asio_settings
+            mock_stream.start.assert_called_once()
+        finally:
+            audio_engine.stop()
+
+    @pytest.mark.parametrize(
+        ("mode", "selectors"),
+        [
+            ("processed_left", [2]),
+            ("processed_right", [3]),
+            ("dry_guitar", [4]),
+        ],
+    )
+    def test_headrush_asio_modes_select_expected_physical_inputs(
+        self, audio_engine, monkeypatch, mode, selectors
+    ):
+        device_info = {
+            "name": "HeadRush Core ASIO",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        settings_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings", settings_factory
+        )
+        mock_stream = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            MagicMock(return_value=mock_stream),
+        )
+
+        audio_engine.device_id = 12
+        assert audio_engine.set_asio_input_mode(mode) is True
+        audio_engine.start()
+        try:
+            settings_factory.assert_called_once_with(
+                channel_selectors=selectors
+            )
+            assert mock_stream.start.called
+        finally:
+            audio_engine.stop()
+
+    def test_asio_input_mode_is_persisted_and_invalid_mode_rejected(
+        self, audio_engine
+    ):
+        assert audio_engine.asio_input_mode == "processed_stereo"
+        assert audio_engine.set_asio_input_mode("dry_guitar") is True
+        assert audio_engine.db.get_setting(
+            "headrush_asio_input_mode"
+        ) == "dry_guitar"
+        assert audio_engine.asio_input_mode == "dry_guitar"
+        with pytest.raises(ValueError):
+            audio_engine.set_asio_input_mode("unsupported")
+
+    def test_other_asio_devices_keep_generic_channel_setup(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "ReaRoute ASIO (x64)",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 2,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+
+        asio_settings_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            asio_settings_factory,
+        )
+
+        stream_attempts = []
+
+        def create_stream(**kwargs):
+            stream_attempts.append(kwargs)
+            if kwargs["channels"] == 1:
+                raise RuntimeError("Mono unavailable")
+            return MagicMock()
+
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            create_stream,
+        )
+
+        audio_engine.device_id = 13
+        audio_engine.start()
+
+        try:
+            assert [item["channels"] for item in stream_attempts] == [1, 2]
+            assert all("extra_settings" not in item for item in stream_attempts)
+            asio_settings_factory.assert_not_called()
+            assert audio_engine.is_running is True
         finally:
             audio_engine.stop()
 
@@ -531,7 +979,7 @@ class TestAudioCallback:
         np.testing.assert_array_equal(blocks[2], fourth)
         np.testing.assert_array_equal(blocks[3], incoming[:, 0])
 
-    def test_handles_callback_exceptions(self, audio_engine, capsys):
+    def test_handles_callback_exceptions(self, audio_engine, caplog):
         audio_engine.is_running = True
 
         class InvalidAudio:
@@ -540,11 +988,61 @@ class TestAudioCallback:
 
         audio_engine._audio_callback(InvalidAudio(), 512, None, None)
 
-        captured = capsys.readouterr()
-
-        assert "Audio callback error" in captured.out
-        assert "Simulated audio error" in captured.out
+        assert "Audio callback error" in caplog.text
+        assert "Simulated audio error" in caplog.text
         assert audio_engine.is_running is True
+
+class TestAudioCallbackChannelConversion:
+
+    def test_averages_in_phase_stereo_channels(self, audio_engine):
+        audio_engine.is_running = True
+        stereo = np.array(
+            [[0.2, 0.2], [-0.4, -0.4], [0.6, 0.6]],
+            dtype=np.float32,
+        )
+
+        audio_engine._audio_callback(stereo, 3, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_allclose(result, [0.2, -0.4, 0.6])
+        assert result.dtype == np.float32
+        assert result.ndim == 1
+
+    def test_averages_stereo_channels_without_amplitude_doubling(
+        self, audio_engine
+    ):
+        audio_engine.is_running = True
+        stereo = np.array(
+            [[0.2, 0.6], [-0.4, 0.0], [0.2, -0.2]],
+            dtype=np.float32,
+        )
+
+        audio_engine._audio_callback(stereo, 3, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_allclose(result, [0.4, -0.2, 0.0])
+
+    def test_uses_stronger_channel_when_stereo_is_phase_canceled(
+        self, audio_engine
+    ):
+        audio_engine.is_running = True
+        left = np.array([0.2, -0.4, 0.6, -0.8], dtype=np.float32)
+        stereo = np.column_stack((left, -left))
+
+        audio_engine._audio_callback(stereo, 4, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_array_equal(result, left)
+
+    def test_preserves_single_channel_input(self, audio_engine):
+        audio_engine.is_running = True
+        mono = np.array([0.1, -0.3, 0.5], dtype=np.float32)
+
+        audio_engine._audio_callback(mono.reshape(-1, 1), 3, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_array_equal(result, mono)
+
 
 class TestDSPWorkerProcessing:
 
@@ -803,9 +1301,8 @@ class TestDSPWorkerProcessing:
 
         assert audio_engine.get_accumulated_arpeggio_pcs() == {0}
 
-    def test_dispatches_pitch_to_ui_page(self, audio_engine, monkeypatch):
+    def test_dispatches_pitch_to_ui_page(self, audio_engine):
         from types import SimpleNamespace
-        from unittest.mock import MagicMock
 
         mock_pitch = LivePitch(
             note_name="E",
@@ -814,15 +1311,143 @@ class TestDSPWorkerProcessing:
             is_silent=False,
             is_in_tune=True,
         )
-        page = SimpleNamespace(run_task=MagicMock())
+
+        class FakeLoop:
+            def call_soon_threadsafe(self, callback, *args):
+                self.callback = callback
+                self.args = args
+
+        loop = FakeLoop()
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=loop)
+            )
+        )
         audio_engine.set_ui_page(page)
 
         audio_engine._dispatch_live_pitch(mock_pitch)
 
-        page.run_task.assert_called_once_with(
-            audio_engine._publish_live_pitch,
-            mock_pitch,
+        assert loop.callback == audio_engine._schedule_live_pitch
+        assert loop.args == (page, mock_pitch)
+
+    def test_dispatch_queues_async_pitch_publication_on_event_loop(
+        self, audio_engine, monkeypatch
+    ):
+        import asyncio
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, MagicMock
+
+        pitch = LivePitch(
+            note_name="E",
+            pitch_class=4,
+            frequency=329.63,
+            is_silent=False,
+            is_in_tune=True,
         )
+
+        class FakeLoop:
+            def __init__(self):
+                self.callback = None
+                self.args = None
+
+            def call_soon_threadsafe(self, callback, *args):
+                self.callback = callback
+                self.args = args
+
+        loop = FakeLoop()
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=loop)
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        publish = AsyncMock()
+        monkeypatch.setattr(audio_engine, "_publish_live_pitch", publish)
+
+        scheduled = []
+        monkeypatch.setattr(
+            "dsp.audio_engine.asyncio.create_task",
+            lambda coroutine: scheduled.append(coroutine),
+        )
+
+        audio_engine._dispatch_live_pitch(pitch)
+
+        assert loop.callback == audio_engine._schedule_live_pitch
+        assert loop.args == (page, pitch)
+        publish.assert_not_called()
+        assert scheduled == []
+
+        loop.callback(*loop.args)
+
+        publish.assert_called_once_with(pitch)
+        assert len(scheduled) == 1
+        asyncio.run(scheduled[0])
+        publish.assert_awaited_once_with(pitch)
+
+    def test_detaches_page_when_event_loop_is_closed(
+        self, audio_engine
+    ):
+        from types import SimpleNamespace
+
+        class ClosedLoop:
+            def call_soon_threadsafe(self, _callback, *_args):
+                raise RuntimeError("Event loop is closed")
+
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=ClosedLoop())
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        audio_engine._dispatch_live_pitch(
+            LivePitch(
+                note_name="E",
+                pitch_class=4,
+                frequency=329.63,
+                is_silent=False,
+                is_in_tune=True,
+            )
+        )
+
+        assert audio_engine._ui_page is None
+
+    def test_skips_queued_pitch_update_after_page_detaches(
+        self, audio_engine, monkeypatch
+    ):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+
+        pitch = LivePitch(
+            note_name="E",
+            pitch_class=4,
+            frequency=329.63,
+            is_silent=False,
+            is_in_tune=True,
+        )
+
+        class FakeLoop:
+            def call_soon_threadsafe(self, callback, *args):
+                self.callback = callback
+                self.args = args
+
+        loop = FakeLoop()
+        page = SimpleNamespace(
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=loop)
+            )
+        )
+        audio_engine.set_ui_page(page)
+
+        publish = MagicMock()
+        monkeypatch.setattr(audio_engine, "_publish_live_pitch", publish)
+
+        audio_engine._dispatch_live_pitch(pitch)
+        audio_engine.set_ui_page(None)
+        loop.callback(*loop.args)
+
+        publish.assert_not_called()
 
     def test_throttles_ui_dispatch_to_20_hz(
         self, audio_engine, monkeypatch
@@ -951,14 +1576,17 @@ class TestDSPWorkerProcessing:
         assert audio_engine._ui_page is None
 
     def test_detaches_page_when_task_scheduling_fails(
-        self, audio_engine, monkeypatch
+        self, audio_engine
     ):
         from types import SimpleNamespace
-        from unittest.mock import MagicMock
+
+        class FailingLoop:
+            def call_soon_threadsafe(self, _callback, *_args):
+                raise RuntimeError("Page is closing.")
 
         page = SimpleNamespace(
-            run_task=MagicMock(
-                side_effect=RuntimeError("Page is closing.")
+            session=SimpleNamespace(
+                connection=SimpleNamespace(loop=FailingLoop())
             )
         )
         audio_engine.set_ui_page(page)
@@ -973,7 +1601,6 @@ class TestDSPWorkerProcessing:
             )
         )
 
-        page.run_task.assert_called_once()
         assert audio_engine._ui_page is None
 
     def test_publish_live_pitch_updates_app_state(self, audio_engine):
@@ -1115,3 +1742,188 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
     assert audio_engine._dsp_thread is previous_worker
     assert previous_worker.join_calls == [3.0]
     assert audio_engine.is_running is False
+
+class TestASIOConfigurationRegressionCoverage:
+
+    def test_restores_saved_headrush_asio_mode_on_initialization(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.db.set_setting(
+            "headrush_asio_input_mode", "dry_guitar"
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.DatabaseManager.get_instance",
+            lambda: audio_engine.db,
+        )
+
+        restored_engine = AudioEngine()
+
+        assert restored_engine.asio_input_mode == "dry_guitar"
+        assert restored_engine.is_running is False
+
+    def test_invalid_saved_asio_mode_defaults_to_processed_stereo(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.db.set_setting(
+            "headrush_asio_input_mode", "invalid_mode"
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.DatabaseManager.get_instance",
+            lambda: audio_engine.db,
+        )
+
+        restored_engine = AudioEngine()
+
+        assert restored_engine.asio_input_mode == "processed_stereo"
+
+    def test_switching_asio_mode_restarts_active_stream_and_persists(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.is_running = True
+        audio_engine.stream = MagicMock()
+        stop = MagicMock(
+            side_effect=lambda: setattr(audio_engine, "is_running", False)
+        )
+        start_modes = []
+
+        def restart():
+            start_modes.append(audio_engine.asio_input_mode)
+            audio_engine.is_running = True
+
+        monkeypatch.setattr(audio_engine, "stop", stop)
+        monkeypatch.setattr(audio_engine, "start", restart)
+
+        result = audio_engine.set_asio_input_mode("processed_right")
+
+        assert result is True
+        stop.assert_called_once()
+        assert start_modes == ["processed_right"]
+        assert audio_engine.is_running is True
+        assert audio_engine.asio_input_mode == "processed_right"
+        assert audio_engine.db.get_setting(
+            "headrush_asio_input_mode"
+        ) == "processed_right"
+
+    def test_failed_asio_mode_restart_rolls_back_previous_mode(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.is_running = True
+        audio_engine.asio_input_mode = "processed_stereo"
+        start_modes = []
+
+        def restart():
+            start_modes.append(audio_engine.asio_input_mode)
+            audio_engine.is_running = (
+                audio_engine.asio_input_mode == "processed_stereo"
+            )
+
+        monkeypatch.setattr(
+            audio_engine,
+            "stop",
+            lambda: setattr(audio_engine, "is_running", False),
+        )
+        monkeypatch.setattr(audio_engine, "start", restart)
+
+        result = audio_engine.set_asio_input_mode("dry_guitar")
+
+        assert result is False
+        assert start_modes == ["dry_guitar", "processed_stereo"]
+        assert audio_engine.asio_input_mode == "processed_stereo"
+        assert audio_engine.is_running is True
+        assert audio_engine.db.get_setting(
+            "headrush_asio_input_mode"
+        ) is None
+
+    def test_wasapi_stream_uses_generic_setup_without_asio_settings(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "Microphone Array",
+            "hostapi": 1,
+            "default_samplerate": 48000,
+            "max_input_channels": 2,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+            ],
+        )
+        asio_settings_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            asio_settings_factory,
+        )
+        stream = MagicMock()
+        stream_factory = MagicMock(return_value=stream)
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            stream_factory,
+        )
+
+        audio_engine.device_id = 1
+        audio_engine.start()
+
+        try:
+            stream_kwargs = stream_factory.call_args.kwargs
+            assert stream_kwargs["device"] == 1
+            assert stream_kwargs["samplerate"] == 48000
+            assert stream_kwargs["channels"] == 1
+            assert "extra_settings" not in stream_kwargs
+            asio_settings_factory.assert_not_called()
+            stream.start.assert_called_once()
+        finally:
+            audio_engine.stop()
+
+    def test_headrush_asio_configuration_failure_leaves_engine_stopped(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "HeadRush Core ASIO",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            MagicMock(side_effect=RuntimeError("ASIO setup unavailable")),
+        )
+        stream_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            stream_factory,
+        )
+
+        audio_engine.device_id = 12
+        audio_engine.start()
+
+        assert audio_engine.is_running is False
+        assert audio_engine.stream is None
+        assert audio_engine._dsp_thread is None
+        stream_factory.assert_not_called()
+
+
+def test_device_discovery_does_not_print_device_lists(audio_engine, capsys):
+    """Routine device discovery should not fill the terminal with device details."""
+    audio_engine.get_input_devices(show_all=True)
+
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err == ""

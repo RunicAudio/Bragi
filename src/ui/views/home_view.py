@@ -1,8 +1,12 @@
-"""
-src/ui/views/home_view.py
-=========================
-Bragi home screen with circular navigation.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Build the home page and its navigation buttons."""
 
 import flet as ft
 
@@ -26,7 +30,7 @@ class HomeView(ft.Container):
                     width=600,
                     height=600,
                     controls=[
-                        # Outer circular outline.
+                        # Draw the outline around the home navigation.
                         ft.Container(
                             left=50,
                             top=50,
@@ -43,7 +47,7 @@ class HomeView(ft.Container):
                             ),
                         ),
 
-                        # Trainer — top.
+                        # Place Trainer at the top.
                         self._build_nav_button(
                             "TRAINER",
                             ft.Icons.MUSIC_NOTE,
@@ -52,7 +56,7 @@ class HomeView(ft.Container):
                             top=0,
                         ),
 
-                        # Tuner — right.
+                        # Place Tuner on the right.
                         self._build_nav_button(
                             "TUNER",
                             ft.Icons.TUNE,
@@ -61,7 +65,7 @@ class HomeView(ft.Container):
                             top=240,
                         ),
 
-                        # Ear Training — bottom.
+                        # Place Ear Training at the bottom.
                         self._build_nav_button(
                             "EAR TRAINING",
                             ft.Icons.HEADPHONES,
@@ -70,7 +74,7 @@ class HomeView(ft.Container):
                             top=480,
                         ),
 
-                        # Analytics — left.
+                        # Place Analytics on the left.
                         self._build_nav_button(
                             "ANALYTICS",
                             ft.Icons.BAR_CHART,
@@ -79,7 +83,7 @@ class HomeView(ft.Container):
                             top=240,
                         ),
 
-                        # Central Bragi hub.
+                        # Draw the central Bragi logo and hub.
                         ft.Container(
                             left=210,
                             top=210,

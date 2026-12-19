@@ -1,3 +1,10 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This workflow builds release packages from version tags.
+# Public repository access is for student testing only. Bragi is not open-source.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 name: Build and Release Bragi
 
 on:
@@ -211,19 +218,19 @@ jobs:
       - name: Download Windows package
         uses: actions/download-artifact@v8
         with:
-          name: Bragi-${{ needs.test.outputs.version }}-setup.exe
+          name: windows-release
           path: release-assets/windows
 
       - name: Download Linux package
         uses: actions/download-artifact@v8
         with:
-          name: Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
+          name: linux-release
           path: release-assets/linux
 
       - name: Download macOS package
         uses: actions/download-artifact@v8
         with:
-          name: Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg
+          name: macos-release
           path: release-assets/macos
 
       - name: Publish Bragi release

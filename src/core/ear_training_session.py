@@ -1,9 +1,12 @@
-"""
-src/core/ear_training_session.py
-================================
-Coordinates Ear Training questions, playback, answer validation,
-attempt recording, and level progression.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Manage Ear Training questions, playback, answers, and progress."""
 
 import time
 from dataclasses import dataclass
@@ -63,9 +66,7 @@ class EarTrainingSession:
         self._load_progress()
         self.new_question()
 
-    # ------------------------------------------------------------------
-    # Player and progress management
-    # ------------------------------------------------------------------
+    # Load and update player progress.
 
     def _load_progress(self) -> None:
         progress = self.db.get_ear_training_progress(
@@ -99,7 +100,7 @@ class EarTrainingSession:
         return LEVEL_EXERCISES.get(self.current_level, ())
 
     def select_level(self, level: EarTrainingLevel | int) -> EarTrainingQuestion:
-        """Select an unlocked level that has an implemented curriculum."""
+        """Select a level that has an implemented curriculum."""
 
         self.refresh_player()
 
@@ -110,9 +111,6 @@ class EarTrainingSession:
             selected_level = EarTrainingLevel(level)
         except (ValueError, TypeError):
             raise ValueError("Invalid Ear Training level.") from None
-
-        # if selected_level.value > self.unlocked_level:
-        #     raise ValueError("This level has not been unlocked.")
 
         if selected_level not in LEVEL_EXERCISES:
             raise ValueError("This level is not implemented yet.")
@@ -149,9 +147,7 @@ class EarTrainingSession:
 
         return self.new_question()
 
-    # ------------------------------------------------------------------
-    # Question lifecycle
-    # ------------------------------------------------------------------
+    # Create and manage questions.
 
     def new_question(self) -> EarTrainingQuestion:
         """Generate a new question and reset its session state."""
@@ -194,9 +190,7 @@ class EarTrainingSession:
 
         return self.current_question
 
-    # ------------------------------------------------------------------
-    # Audio playback
-    # ------------------------------------------------------------------
+    # Play and replay question audio.
 
     def play_question(self) -> None:
         """Play the current question without counting it as a manual replay."""
@@ -309,9 +303,7 @@ class EarTrainingSession:
                 f"Unsupported exercise type: {question.exercise_type}"
             )
 
-    # ------------------------------------------------------------------
-    # Answer submission
-    # ------------------------------------------------------------------
+    # Check answers and save results.
 
     def submit_answer(self, submitted_answer: str) -> EarTrainingSubmission:
         """Validate and record one answer."""
@@ -343,12 +335,11 @@ class EarTrainingSession:
             else 0.1
         )
 
-        # Ensure general practice history records the correct view.
+        # Save this attempt under the Ear Training view.
         if self.app_state.current_view != ActiveViewMode.EAR_TRAINING:
             self.app_state.set_view(ActiveViewMode.EAR_TRAINING)
 
-        # Persist the detailed exercise record before AppState evaluates
-        # badges and notifies analytics listeners.
+        # Save the exercise details before updating badges and analytics.
         self.db.log_ear_training_attempt(
             level=question.level.value,
             exercise_type=question.exercise_type.value,
@@ -382,9 +373,7 @@ class EarTrainingSession:
             unlocked_level=self.unlocked_level,
         )
 
-    # ------------------------------------------------------------------
-    # Level progression
-    # ------------------------------------------------------------------
+    # Check whether the player can unlock the next level.
 
     def _evaluate_progression(self) -> None:
         """Unlock the next level after 20 attempts at 80% accuracy."""

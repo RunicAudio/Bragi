@@ -1,9 +1,12 @@
-"""
-src/domain/music_theory.py
-==========================
-Fundamental music theory domain rules, chromatic mappings,
-frequency math, and note spelling.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Convert between musical notes, MIDI numbers, pitch classes, and frequencies."""
 
 import math
 from typing import Optional, Tuple

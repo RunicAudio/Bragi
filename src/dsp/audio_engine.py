@@ -1,18 +1,30 @@
-"""
-src/dsp/audio_engine.py
-=======================
-Central audio engine capturing microphone input via sounddevice with dynamic
-sample rate auto-detection, rolling PCM analysis buffer, dual DSP analysis,
-and time-windowed arpeggio accumulation.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Capture audio, manage input devices, and send sound to Bragi's pitch and chord analysis."""
 
-import sys
+import os
 import time
+import logging
 import queue
+import asyncio
 import threading
+import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
+
+# sounddevice selects its ASIO-capable PortAudio DLL at import time.
+# Enable that backend on Windows while leaving other platforms unchanged.
+# setdefault preserves an explicit user override (for example, "0").
+if sys.platform == "win32":
+    os.environ.setdefault("SD_ENABLE_ASIO", "1")
+
 import sounddevice as sd
 
 from core.app_state import AppState, LivePitch
@@ -20,6 +32,9 @@ from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
 from storage.db_manager import DatabaseManager
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
+
+
+logger = logging.getLogger('bragi.audio')
 
 
 class AudioEngine:
@@ -42,6 +57,13 @@ class AudioEngine:
 
         # Persistent application-wide audio input preference.
         self.db = DatabaseManager.get_instance()
+        self.asio_input_mode = self.db.get_setting(
+            "headrush_asio_input_mode", "processed_stereo"
+        )
+        if self.asio_input_mode not in {
+            "processed_stereo", "processed_left", "processed_right", "dry_guitar"
+        }:
+            self.asio_input_mode = "processed_stereo"
 
         # Runtime device index and persistent device identity.
         self.device_id: Optional[int] = None
@@ -63,6 +85,7 @@ class AudioEngine:
         self._arpeggio_history: List[Tuple[int, float]] = []
         self._last_ui_notify_time = 0.0
         self._active_strum_pcs: Set[int] = set()
+        self._last_error_log_times: Dict[str, float] = {}
 
     @classmethod
     def get_instance(cls) -> "AudioEngine":
@@ -70,151 +93,201 @@ class AudioEngine:
             cls._instance = cls()
         return cls._instance
 
-    def _select_input_host_api(
-        self,
-        host_apis: List[Dict[str, Any]],
-        devices: List[Dict[str, Any]],
-    ) -> Optional[int]:
-        """
-        Select one host API to avoid duplicate representations of devices.
-
-        Windows: WASAPI
-        macOS: Core Audio
-        Linux: PulseAudio, then ALSA
-        Other cases: system default input host API, then first available.
-        """
-
-        api_names = [
-            api.get("name", "")
-            for api in host_apis
-        ]
-
-        preferred_names = []
-
-        if sys.platform == "win32":
-            preferred_names = ["Windows WASAPI"]
-
-        elif sys.platform == "darwin":
-            preferred_names = ["Core Audio"]
-
-        elif sys.platform.startswith("linux"):
-            preferred_names = ["PulseAudio", "ALSA"]
-
-        # Use the preferred host API when available and it has inputs.
-        for preferred_name in preferred_names:
-            for api_index, api_name in enumerate(api_names):
-                if api_name.lower() == preferred_name.lower():
-                    if any(
-                        device.get("hostapi") == api_index
-                        and device.get("max_input_channels", 0) > 0
-                        for device in devices
-                    ):
-                        return api_index
-
-        # Fall back to the host API containing the system default input.
+    def _get_system_default_input_id(self) -> Optional[int]:
+        """Return the operating system's current default input device ID."""
         try:
-            default_input = sd.default.device[0]
+            default_device_id = sd.default.device[0]
+            if default_device_id is None:
+                return None
 
-            if default_input is not None and int(default_input) >= 0:
-                default_device = sd.query_devices(int(default_input))
-                default_api = default_device.get("hostapi")
+            default_device_id = int(default_device_id)
+            return default_device_id if default_device_id >= 0 else None
+        except (IndexError, TypeError, ValueError, AttributeError):
+            return None
 
-                if (
-                    default_api is not None
-                    and any(
-                        device.get("hostapi") == default_api
-                        and device.get("max_input_channels", 0) > 0
-                        for device in devices
-                    )
-                ):
-                    return int(default_api)
+    def _preferred_input_host_api(self) -> str:
+        """Return the native host API preferred for the current platform."""
+        if sys.platform == "win32":
+            return "windows wasapi"
+        if sys.platform == "darwin":
+            return "core audio"
+        if sys.platform.startswith("linux"):
+            return "alsa"
+        return ""
 
-        except Exception:
-            pass
+    def get_input_devices(
+        self,
+        show_all: bool = False,
+        include_technical: bool = False,
+    ) -> List[Dict[str, Any]]:
+        """Return a curated set of distinct inputs, not every PortAudio alias.
 
-        # Last resort: first host API with an input-capable device.
-        for api_index in range(len(host_apis)):
-            if any(
-                device.get("hostapi") == api_index
-                and device.get("max_input_channels", 0) > 0
-                for device in devices
-            ):
-                return api_index
-
-        return None
-
-    def get_input_devices(self) -> List[Dict[str, Any]]:
-        """Return input devices from one selected host API."""
+        Standard mode shows up to six useful devices. Advanced mode adds
+        ASIO and other supported APIs while still suppressing low-level
+        DirectSound/WDM-KS aliases. include_technical is reserved for
+        diagnostics and exposes every PortAudio endpoint.
+        """
+        import re
 
         input_devices = []
 
         try:
             devices = sd.query_devices()
             host_apis = sd.query_hostapis()
-
-            selected_api = self._select_input_host_api(
-                host_apis,
-                devices,
-            )
-
-            if selected_api is None:
-                print("[AudioEngine] No usable audio host API found.")
-                return []
-
-            selected_api_name = host_apis[selected_api]["name"]
-
-            default_device_id = host_apis[selected_api].get(
-                "default_input_device",
-                -1,
-            )
+            system_default_id = self._get_system_default_input_id()
+            preferred_api = self._preferred_input_host_api()
+            saved_key = self.db.get_setting("audio_input_device")
 
             for device_id, device in enumerate(devices):
-                if device.get("hostapi") != selected_api:
-                    continue
-
                 channels = int(device.get("max_input_channels", 0))
-
                 if channels <= 0:
                     continue
 
-                name = device.get("name", "Unknown input")
+                host_api_index = device.get("hostapi")
+                if (
+                    host_api_index is not None
+                    and 0 <= int(host_api_index) < len(host_apis)
+                ):
+                    host_api_name = host_apis[int(host_api_index)].get(
+                        "name", "Unknown host API"
+                    )
+                else:
+                    host_api_name = "Unknown host API"
 
-                # This identity remains stable when PortAudio indexes change.
-                device_key = (
-                    f"{selected_api_name}|{name}|{channels}ch"
+                name = str(device.get("name", "Unknown input")).strip()
+                is_default = device_id == system_default_id
+                logger.debug(
+                    "Detected input endpoint %s: %s (%s channels, %s)%s",
+                    device_id,
+                    name,
+                    channels,
+                    host_api_name,
+                    " [SYSTEM DEFAULT]" if is_default else "",
                 )
 
+                if not include_technical:
+                    api = host_api_name.casefold()
+                    if api in {"windows directsound", "windows wdm-ks"}:
+                        continue
+                    if not show_all and api == "asio":
+                        continue
+                    # Standard mode keeps the operating system's default input when available.
+                    # Otherwise, it uses the preferred audio API for this platform.
+                    if (
+                        not show_all
+                        and not is_default
+                        and preferred_api
+                        and api != preferred_api
+                        and f"{host_api_name}|{name}|{channels}ch" != saved_key
+                    ):
+                        continue
+
+                # Remove driver labels so one physical input is not shown multiple times.
+                identity_name = re.split(r"\s+\(", name, maxsplit=1)[0]
+                identity_name = " ".join(identity_name.casefold().split())
+                if not identity_name:
+                    identity_name = name.casefold()
+
+                device_key = f"{host_api_name}|{name}|{channels}ch"
                 input_devices.append({
                     "id": device_id,
                     "key": device_key,
                     "name": name,
                     "channels": channels,
                     "default_samplerate": device.get(
-                        "default_samplerate",
-                        44100,
+                        "default_samplerate", 44100
                     ),
-                    "host_api": selected_api_name,
-                    "is_default": device_id == default_device_id,
+                    "host_api": host_api_name,
+                    "is_default": is_default,
+                    "_identity": identity_name,
                 })
 
-            print(
-                f"[AudioEngine] Using {selected_api_name}: "
-                f"{len(input_devices)} input device(s)."
-            )
+            # Try the saved input first, then the operating system default,
+            # and finally the preferred audio API for this platform.
+            selected_by_name = {}
 
-            for device in input_devices:
-                default_label = " [DEFAULT]" if device["is_default"] else ""
+            def backend_priority(candidate):
+                if candidate["key"] == saved_key:
+                    return 0
+                if candidate["is_default"]:
+                    return 1
+                if (
+                    preferred_api
+                    and candidate["host_api"].casefold() == preferred_api
+                ):
+                    return 2
+                if candidate["host_api"].casefold() == "asio":
+                    return 3
+                return 4
 
-                print(
-                    f"[AudioEngine] {device['id']}: "
-                    f"{device['name']} "
-                    f"({device['channels']} channels)"
-                    f"{default_label}"
+            if not include_technical:
+                for device in input_devices:
+                    identity = device["_identity"]
+                    existing = selected_by_name.get(identity)
+                    if (
+                        existing is None
+                        or backend_priority(device) < backend_priority(existing)
+                    ):
+                        selected_by_name[identity] = device
+
+            if include_technical:
+                # Diagnostic mode intentionally preserves every raw endpoint.
+                pass
+            else:
+                input_devices = list(selected_by_name.values())
+
+            if not include_technical and not show_all:
+                # Show physical interfaces and microphones before virtual audio devices.
+                def display_priority(device):
+                    name = device["name"].casefold()
+                    score = 0 if device["is_default"] else 10
+                    if any(token in name for token in (
+                        "headrush", "focusrite", "scarlett", "usb audio",
+                        "microphone", "headset", "input",
+                    )):
+                        score -= 4
+                    if any(token in name for token in (
+                        "voicemeeter", "virtual", "reaper", "rearoute",
+                    )):
+                        score += 8
+                    if (
+                        preferred_api
+                        and device["host_api"].casefold() == preferred_api
+                    ):
+                        score -= 1
+                    return (
+                        score,
+                        device["name"].casefold(),
+                        device["id"],
+                    )
+
+                input_devices.sort(key=display_priority)
+                input_devices = input_devices[:6]
+            else:
+                input_devices.sort(
+                    key=lambda device: (
+                        not device["is_default"],
+                        device["name"].casefold(),
+                        device["host_api"].casefold(),
+                        device["id"],
+                    )
                 )
 
+            for device in input_devices:
+                device.pop("_identity", None)
+
+            mode = (
+                "technical endpoints" if include_technical
+                else "advanced devices" if show_all
+                else "curated devices"
+            )
+            logger.debug("Returning %s input device(s) in %s mode.", len(input_devices), mode)
+
         except Exception as error:
-            print(
-                f"[AudioEngine] Failed to query audio devices: {error}"
+            logger.error(
+                "Failed to query audio devices: %s",
+                error,
+                exc_info=logger.isEnabledFor(logging.DEBUG),
             )
 
         return input_devices
@@ -222,12 +295,12 @@ class AudioEngine:
     def _initialize_input_device(self) -> None:
         """Restore the saved input device or use the host API default."""
 
-        devices = self.get_input_devices()
+        devices = self.get_input_devices(show_all=True)
 
         if not devices:
             self.device_id = None
             self.device_key = None
-            print("[AudioEngine] No input devices are currently available.")
+            logger.warning("No input devices are currently available.")
             return
 
         saved_key = self.db.get_setting("audio_input_device")
@@ -244,15 +317,9 @@ class AudioEngine:
             )
 
             if selected_device:
-                print(
-                    f"[AudioEngine] Restored saved input: "
-                    f"{selected_device['name']}"
-                )
+                logger.debug("Restored saved input: %s", selected_device["name"])
             else:
-                print(
-                    "[AudioEngine] Saved input is unavailable. "
-                    "Using the system default."
-                )
+                logger.warning("Saved input is unavailable. Using the system default.")
 
         if selected_device is None:
             selected_device = next(
@@ -260,97 +327,190 @@ class AudioEngine:
                     device for device in devices
                     if device["is_default"]
                 ),
-                devices[0],
+                None,
+            )
+
+        if selected_device is None:
+            # If there is no operating system default, use the preferred device order.
+            # The advanced list may put virtual devices first alphabetically.
+            curated_devices = self.get_input_devices()
+            selected_device = (
+                curated_devices[0] if curated_devices else devices[0]
             )
 
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
 
-        print(
-            f"[AudioEngine] Active input: "
-            f"{selected_device['name']} "
-            f"({selected_device['host_api']})"
-        )
+        logger.info("Audio input selected: %s (%s).", selected_device["name"], selected_device["host_api"])
 
+    def _log_throttled_error(
+        self,
+        key: str,
+        message: str,
+        error: Exception,
+        interval: float = 5.0,
+    ) -> None:
+        """Limit repeated audio-thread errors to one message per interval."""
+        now = time.monotonic()
+        last_logged = self._last_error_log_times.get(key, 0.0)
+        if now - last_logged < interval:
+            return
+
+        self._last_error_log_times[key] = now
+        logger.error(
+            "%s: %s",
+            message,
+            error,
+            exc_info=logger.isEnabledFor(logging.DEBUG),
+        )
     def set_ui_page(self, page) -> None:
         """Register or detach the Flet page safely across threads."""
         with self._ui_page_lock:
             self._ui_page = page
 
     def _dispatch_live_pitch(self, live_pitch: LivePitch) -> None:
-        """Publish pitch updates through Flet's thread-safe Page.run_task API."""
+        """Queue a UI update without creating a coroutine on the DSP thread.
+
+        Flet's Page.run_task creates the coroutine before submitting it to the
+        event loop. If that loop has closed, submission can fail and leave the
+        coroutine unawaited. Queue a plain callback instead; the coroutine is
+        created only after that callback is running on the event loop.
+        """
 
         with self._ui_page_lock:
             page = self._ui_page
 
-        if page is None:
-            return
+            if page is None:
+                return
 
+            try:
+                loop = page.session.connection.loop
+                loop.call_soon_threadsafe(
+                    self._schedule_live_pitch,
+                    page,
+                    live_pitch,
+                )
+            except (AttributeError, RuntimeError):
+                # The page may already be closing. No coroutine has been created,
+                # so there is nothing left to clean up.
+                if self._ui_page is page:
+                    self._ui_page = None
+
+    def _schedule_live_pitch(
+        self,
+        page,
+        live_pitch: LivePitch,
+    ) -> None:
+        """Publish the pitch update on the page's own event loop."""
+
+        with self._ui_page_lock:
+            if self._ui_page is not page:
+                return
+
+        # This callback runs on Flet's event loop. Schedule the async update here
+        # instead of creating its coroutine on the audio processing thread.
+        coroutine = self._publish_live_pitch(live_pitch)
         try:
-            # Page.run_task is explicitly supported from worker threads and
-            # schedules the coroutine on this page's event loop.
-            page.run_task(self._publish_live_pitch, live_pitch)
+            asyncio.create_task(coroutine)
         except RuntimeError:
+            coroutine.close()
             with self._ui_page_lock:
                 if self._ui_page is page:
                     self._ui_page = None
 
     def set_device(self, device_key: str) -> None:
-        """Switch input devices and persist the selected device identity."""
+        """Switch inputs only when the requested stream starts successfully."""
 
-        devices = self.get_input_devices()
-
+        devices = self.get_input_devices(show_all=True)
         selected_device = next(
-            (
-                device for device in devices
-                if device["key"] == device_key
-            ),
+            (device for device in devices if device["key"] == device_key),
             None,
         )
 
         if selected_device is None:
-            print(
-                f"[AudioEngine] Requested input device is unavailable: "
-                f"{device_key}"
-            )
+            logger.warning("Requested input device is unavailable: %s", device_key)
             return
 
         if self.device_key == device_key and self.is_running:
             return
 
+        previous_id = self.device_id
+        previous_key = self.device_key
+        was_running = self.is_running
+
+        self.stop()
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
 
+        logger.info("Switching audio input to %s (%s).", selected_device["name"], selected_device["host_api"])
+
+        if was_running:
+            self.start()
+
+            if not self.is_running:
+                logger.warning("Selected input failed. Restoring the previous working input.")
+                self.device_id = previous_id
+                self.device_key = previous_key
+                if previous_id is not None:
+                    self.start()
+                return
+
         self.db.set_setting("audio_input_device", self.device_key)
 
-        print(
-            f"[AudioEngine] Switching input to "
-            f"{selected_device['name']} "
-            f"({selected_device['host_api']})"
-        )
+    def set_asio_input_mode(self, mode: str) -> bool:
+        """Persist the HeadRush ASIO source and restart its stream if active."""
+        selectors_by_mode = {
+            "processed_stereo": [2, 3],
+            "processed_left": [2],
+            "processed_right": [3],
+            "dry_guitar": [4],
+        }
+        if mode not in selectors_by_mode:
+            raise ValueError(f"Unsupported HeadRush ASIO input mode: {mode}")
 
+        if mode == self.asio_input_mode:
+            return True
+
+        previous_mode = self.asio_input_mode
+        was_running = self.is_running
         self.stop()
-        self.start()
+        self.asio_input_mode = mode
+
+        if was_running:
+            self.start()
+            if not self.is_running:
+                logger.warning(
+                    "HeadRush ASIO mode %s failed. Restoring %s.",
+                    mode,
+                    previous_mode,
+                )
+                self.asio_input_mode = previous_mode
+                self.start()
+                return False
+
+        self.db.set_setting("headrush_asio_input_mode", mode)
+        logger.info("HeadRush ASIO input mode set to %s.", mode)
+        return True
 
     def start(self) -> None:
         if self.is_running:
             return
 
-        # Never replace a worker that failed to finish during stop().
+        # Do not start a replacement worker if the previous worker is still running.
         if self._dsp_thread is not None:
             if self._dsp_thread.is_alive():
                 self._dsp_thread.join(timeout=3.0)
 
             if self._dsp_thread.is_alive():
-                print(
-                    "[AudioEngine] Previous DSP worker is still active; "
-                    "refusing to start a second worker."
-                )
+                logger.error("Previous DSP worker is still active; refusing to start a second worker.")
                 return
 
             self._dsp_thread = None
 
-        # Determine the selected device's native audio capabilities.
+        # Check which audio formats the selected device supports.
+        # The HeadRush Core processed stereo signal uses physical ASIO inputs 3 and 4.
+        # PortAudio numbers these channel selections starting at zero.
+        asio_channel_selectors = None
         try:
             if self.device_id is not None:
                 dev_info = sd.query_devices(self.device_id, "input")
@@ -363,21 +523,69 @@ class AudioEngine:
                 int(dev_info.get("max_input_channels", 1)),
             )
 
-        except Exception as e:
-            print(f"[AudioEngine] Query device info warning: {e}")
+            host_api_index = int(dev_info.get("hostapi", -1))
+            host_apis = sd.query_hostapis()
+            host_api_name = (
+                str(host_apis[host_api_index].get("name", ""))
+                if 0 <= host_api_index < len(host_apis)
+                else ""
+            )
+            device_name = str(dev_info.get("name", ""))
+
+            if (
+                host_api_name.casefold() == "asio"
+                and "headrush core" in device_name.casefold()
+            ):
+                selectors_by_mode = {
+                    "processed_stereo": [2, 3],
+                    "processed_left": [2],
+                    "processed_right": [3],
+                    "dry_guitar": [4],
+                }
+                asio_channel_selectors = selectors_by_mode[
+                    self.asio_input_mode
+                ]
+                logger.debug("HeadRush Core ASIO mode %s uses input channel(s) %s.", self.asio_input_mode, [selector + 1 for selector in asio_channel_selectors])
+
+        except Exception as error:
+            logger.error(
+                "Could not query the selected audio device: %s",
+                error,
+                exc_info=logger.isEnabledFor(logging.DEBUG),
+            )
             native_sr = self.sample_rate
             max_channels = 1
 
-        # Try the native sample rate before the alternate common rate.
+        # Try the device's preferred sample rate before using a common fallback rate.
         sample_rates = [
             native_sr,
             48000 if native_sr != 48000 else 44100,
         ]
 
-        # Try the lowest channel count first.
-        channel_counts = list(range(1, max_channels + 1))
+        # The HeadRush ASIO driver needs specific physical channel selections.
+        # Other ASIO devices and other audio systems use the standard setup.
+        if asio_channel_selectors is not None:
+            try:
+                channel_configs = [(
+                    len(asio_channel_selectors),
+                    sd.AsioSettings(
+                        channel_selectors=asio_channel_selectors
+                    ),
+                )]
+            except Exception as error:
+                logger.error(
+                    "Could not configure HeadRush ASIO input channels: %s",
+                    error,
+                    exc_info=logger.isEnabledFor(logging.DEBUG),
+                )
+                return
+        else:
+            channel_configs = [
+                (channels, None)
+                for channels in range(1, max_channels + 1)
+            ]
 
-        # Prepare the DSP worker.
+        # Prepare the background audio processing thread.
         self._dsp_stop_event.clear()
 
         while not self._audio_queue.empty():
@@ -389,8 +597,8 @@ class AudioEngine:
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
         self._last_ui_notify_time = 0.0
 
-        # A restarted or switched input must not inherit notes from the
-        # previous stream's chromagram or arpeggio accumulation windows.
+        # Clear pitch and chord history when the input changes so the new stream
+        # does not use audio captured from the previous device.
         self.clear_arpeggio_buffer()
 
         self._dsp_thread = threading.Thread(
@@ -403,7 +611,7 @@ class AudioEngine:
         self.is_running = True
 
         for sample_rate in sample_rates:
-            for channels in channel_counts:
+            for channels, extra_settings in channel_configs:
                 self.stream = None
 
                 try:
@@ -411,28 +619,25 @@ class AudioEngine:
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
 
-                    self.stream = sd.InputStream(
-                        device=self.device_id,
-                        samplerate=sample_rate,
-                        blocksize=self.block_size,
-                        channels=channels,
-                        callback=self._audio_callback,
-                    )
+                    stream_kwargs = {
+                        "device": self.device_id,
+                        "samplerate": sample_rate,
+                        "blocksize": self.block_size,
+                        "channels": channels,
+                        "callback": self._audio_callback,
+                    }
+                    if extra_settings is not None:
+                        stream_kwargs["extra_settings"] = extra_settings
+
+                    self.stream = sd.InputStream(**stream_kwargs)
 
                     self.stream.start()
 
-                    print(
-                        f"[AudioEngine] Audio stream started on device "
-                        f"{self.device_id} @ {sample_rate}Hz "
-                        f"({channels} channel(s))"
-                    )
+                    logger.info("Audio stream started: %s Hz, %s channel(s).", sample_rate, channels)
                     return
 
                 except Exception as e:
-                    print(
-                        f"[AudioEngine] Stream start failed: "
-                        f"{sample_rate}Hz, {channels} channel(s): {e}"
-                    )
+                    logger.debug("Audio stream attempt failed at %s Hz with %s channel(s): %s", sample_rate, channels, e)
 
                     if self.stream is not None:
                         try:
@@ -442,14 +647,14 @@ class AudioEngine:
 
                         self.stream = None
 
-        print("[AudioEngine] All audio stream start attempts failed.")
+        logger.error("All audio stream start attempts failed.")
         self.stop()
 
 
     def stop(self) -> None:
         self.is_running = False
 
-        # Stop and close independently: a failed stop must not skip close.
+        # Try to stop and close the stream separately so one failure does not skip the other.
         stream = self.stream
         self.stream = None
 
@@ -457,14 +662,14 @@ class AudioEngine:
             try:
                 stream.stop()
             except Exception as e:
-                print(f"[AudioEngine] Stream stop warning: {e}")
+                logger.warning("Audio stream stop warning: %s", e)
 
             try:
                 stream.close()
             except Exception as e:
-                print(f"[AudioEngine] Stream close warning: {e}")
+                logger.warning("Audio stream close warning: %s", e)
 
-        # Allow the worker to finish processing queued audio.
+        # Give the audio processing thread time to finish its queued work.
         self._dsp_stop_event.set()
 
         if self._dsp_thread is not None:
@@ -474,18 +679,53 @@ class AudioEngine:
             if not self._dsp_thread.is_alive():
                 self._dsp_thread = None
 
+    @staticmethod
+    def _convert_to_mono(indata: np.ndarray) -> np.ndarray:
+        """Convert captured audio to mono for pitch and chroma analysis.
+
+        Stereo channels are averaged to preserve a centered mono signal. If
+        the channels are strongly phase-canceling, use the stronger channel
+        instead so the downmix does not erase the instrument fundamental.
+        """
+        # PortAudio provides audio as frames with one column per channel.
+        # Select the channels before converting the data so input errors
+        # are handled by the callback's existing error handler.
+        if isinstance(indata, np.ndarray) and indata.ndim == 1:
+            return indata.astype(np.float32, copy=True)
+
+        samples = np.asarray(indata[:, :], dtype=np.float32)
+
+        if samples.ndim != 2 or samples.shape[1] == 0:
+            raise ValueError("Audio input must contain one or more channels.")
+
+        if samples.shape[1] == 1:
+            return samples[:, 0].copy()
+
+        mono = np.mean(samples, axis=1, dtype=np.float32)
+        channel_rms = np.sqrt(np.mean(samples * samples, axis=0))
+        strongest_channel = int(np.argmax(channel_rms))
+        strongest_rms = float(channel_rms[strongest_channel])
+        mono_rms = float(np.sqrt(np.mean(mono * mono)))
+
+        # If the stereo channels cancel each other, use the stronger channel.
+        # Otherwise, combine both channels into one signal.
+        if strongest_rms > 1e-8 and mono_rms < strongest_rms * 0.25:
+            return samples[:, strongest_channel].copy()
+
+        return mono.astype(np.float32, copy=False)
+
     def _audio_callback(self, indata: np.ndarray, _frames: int, _time_info, _status) -> None:
-        """Capture audio and enqueue it for background DSP processing."""
+        """Capture audio, downmix it to mono, and enqueue it for DSP."""
         if not self.is_running:
             return
 
         try:
-            audio_samples = indata[:, 0].copy()
+            audio_samples = self._convert_to_mono(indata)
 
             try:
                 self._audio_queue.put_nowait(audio_samples)
             except queue.Full:
-                # Discard the oldest block to prioritize recent audio.
+                # Drop the oldest audio block when the queue is full so recent audio is processed.
                 try:
                     self._audio_queue.get_nowait()
                 except queue.Empty:
@@ -496,8 +736,12 @@ class AudioEngine:
                 except queue.Full:
                     pass
 
-        except Exception as e:
-            print(f"[AudioEngine] Audio callback error: {e}")
+        except Exception as error:
+            self._log_throttled_error(
+                "audio_callback",
+                "Audio callback error",
+                error,
+            )
 
     def _process_audio_queue(self) -> None:
         """Process queued audio independently of the PortAudio callback."""
@@ -511,7 +755,7 @@ class AudioEngine:
             try:
                 n_samples = len(audio_samples)
 
-                # Maintain the rolling 4096-sample analysis buffer.
+                # Keep the rolling buffer filled with the most recent audio samples.
                 if n_samples >= 4096:
                     self._pcm_buffer = audio_samples[-4096:].astype(np.float32)
                 elif n_samples > 0:
@@ -520,10 +764,10 @@ class AudioEngine:
 
                 now = time.time()
 
-                #Monophonic fundamental tracking.
+                # Track the main note being played.
                 live_pitch = self.pitch_tracker.process_frame(self._pcm_buffer)
 
-                #Update shared chord detection state safely
+                # Update shared chord detection data safely.
                 with self._analysis_lock:
                     active_strum_pcs, chrome_vec = self.chroma_analyzer.process_frame(
                         self._pcm_buffer
@@ -545,15 +789,19 @@ class AudioEngine:
                         if now - timestamp <= 2.5
                     ]
 
-                # Throttle pitch notifications to approximately 20 Hz.
+                # Limit UI pitch updates to about 20 times per second.
                 if now - self._last_ui_notify_time >= 0.05:
                     self._last_ui_notify_time = now
 
                     if not self._dsp_stop_event.is_set():
                         self._dispatch_live_pitch(live_pitch)
 
-            except Exception as e:
-                print(f"[AudioEngine] DSP worker error: {e}")
+            except Exception as error:
+                self._log_throttled_error(
+                    "dsp_worker",
+                    "DSP worker error",
+                    error,
+                )
 
 
     async def _publish_live_pitch(self, live_pitch: LivePitch) -> None:

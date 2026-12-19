@@ -29,6 +29,10 @@ Bragi is built with Python and Flet. Live audio capture and playback use SoundDe
 - [Technology](#technology)
 - [Project Structure](#project-structure)
 
+## Project Use
+
+Bragi is shared publicly so students can help test it. It is proprietary software, not open-source software. Public access to this repository is for testing only. Copying, modifying, selling, redistributing, or using Bragi for other purposes requires written permission from Arthur Bélanger, the creator and owner. All rights reserved.
+
 ## Application Overview
 
 Bragi is organized around five primary views:

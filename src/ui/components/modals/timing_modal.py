@@ -1,8 +1,12 @@
-"""
-src/ui/components/modals/timing_modal.py
-========================================
-Modal dialog for configuring pitch hold duration directly bound to AppState.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Let the player change practice timing and pace settings."""
 
 import flet as ft
 from core.app_state import AppState

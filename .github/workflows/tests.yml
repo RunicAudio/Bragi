@@ -1,12 +1,21 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This workflow runs the test suite and checks Windows packaging on pull requests.
+# Public repository access is for student testing only. Bragi is not open-source.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 name: Test Bragi
 
 on:
   pull_request:
     branches:
       - main
+      - dev
   push:
     branches:
       - main
+      - dev
 
 permissions:
   contents: read

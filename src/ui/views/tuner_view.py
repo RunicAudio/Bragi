@@ -1,8 +1,13 @@
-"""
-src/ui/views/tuner_view.py
-==========================
-Chromatic tuner subview featuring a dynamic needle dial and background color transitions.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+
+"""Show the pitch of the note being played so the instrument can be tuned."""
 
 import time
 
@@ -20,7 +25,7 @@ class TunerView(ft.Container):
         self.padding = 24
         self.alignment = ft.Alignment.CENTER
         self.app_state = AppState.get_instance()
-        # Tuner-only display smoothing and refresh control
+        # Smooth the tuner display without changing the raw pitch reading.
         self._pitch_smoother = TunerPitchSmoother(
             time_constant=0.18
         )
@@ -28,7 +33,7 @@ class TunerView(ft.Container):
         self._last_display_update = 0.0
         self._displayed_midi_number = None
 
-        # Persistent dynamic controls
+        # Keep the tuner controls available while the view is open.
         self.txt_note = ft.Text("--", size=72, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
         self.txt_cents = ft.Text("--", size=20, color=ft.Colors.with_opacity(0.9, ft.Colors.WHITE))
         self.txt_status = ft.Text("PLAY A STRING", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
@@ -109,7 +114,7 @@ class TunerView(ft.Container):
         live = self.app_state.live_pitch
         now = time.monotonic()
 
-        # Handle silence immediately when transitioning from an active note.
+        # Clear the display as soon as the input becomes silent.
         if live.is_silent or live.note_name == "--":
             was_active = self._displayed_midi_number is not None
 
@@ -135,14 +140,14 @@ class TunerView(ft.Container):
                 self._displayed_midi_number != live.midi_number
             )
 
-            # Process every incoming reading, even between visual refreshes.
+            # Process each pitch reading, even when the display is not refreshing.
             cents = self._pitch_smoother.update(
                 midi_number=live.midi_number,
                 cents=live.cents_deviation,
                 timestamp=now,
             )
 
-            # Render at approximately 10 Hz, but never delay note changes.
+            # Refresh the display about 10 times per second without delaying note changes.
             if (
                 not note_changed
                 and now - self._last_display_update

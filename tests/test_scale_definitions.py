@@ -1,18 +1,21 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import pytest
 
 from domain.music_theory import CHROMATIC_SHARPS
 from domain.scale_definitions import (
     SCALE_FORMULAS,
     ScaleType,
-    SequenceDirection,
     ScaleDefinition,
-    ScaleSequencer,
 )
 
-
-# ============================================================
-# SCALE FORMULAS
-# ============================================================
+# Test scale formulas.
 
 class TestScaleFormulas:
 
@@ -42,10 +45,7 @@ class TestScaleFormulas:
         assert len(SCALE_FORMULAS[ScaleType.MAJOR_PENTATONIC]) == 5
         assert len(SCALE_FORMULAS[ScaleType.MINOR_PENTATONIC]) == 5
 
-
-# ============================================================
-# SCALE DEFINITIONS
-# ============================================================
+# Test scale definitions.
 
 class TestScaleDefinition:
 
@@ -129,242 +129,7 @@ class TestScaleDefinition:
                     scale.ordered_pitch_classes
                 )
 
-
-# ============================================================
-# SEQUENCE GENERATION
-# ============================================================
-
-class TestScaleSequencerGeneration:
-
-    @pytest.fixture
-    def notes(self):
-        return ["C", "D", "E", "F", "G", "A", "B"]
-
-    def test_ascending_sequence(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.ASCENDING,
-        )
-
-        assert sequencer.sequence == notes
-
-    def test_descending_sequence(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.DESCENDING,
-        )
-
-        assert sequencer.sequence == list(reversed(notes))
-
-    def test_ascending_descending_sequence(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.ASCENDING_DESCENDING,
-        )
-
-        assert sequencer.sequence == [
-            "C", "D", "E", "F", "G", "A", "B",
-            "A", "G", "F", "E", "D", "C",
-        ]
-
-    def test_ascending_descending_does_not_repeat_top_note(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.ASCENDING_DESCENDING,
-        )
-
-        assert sequencer.sequence.count("B") == 1
-
-    def test_third_leaps_sequence(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.THIRD_LEAPS,
-        )
-
-        assert sequencer.sequence == [
-            "C", "E",
-            "D", "F",
-            "E", "G",
-            "F", "A",
-            "G", "B",
-            "A", "C",
-            "B", "D",
-        ]
-
-    def test_third_leaps_wrap_around_at_end(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.THIRD_LEAPS,
-        )
-
-        assert sequencer.sequence[-4:] == [
-            "A", "C", "B", "D"
-        ]
-
-    def test_random_sequence_contains_all_original_notes(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.RANDOM,
-        )
-
-        assert sorted(sequencer.sequence) == sorted(notes)
-
-    def test_random_sequence_does_not_duplicate_notes(self, notes):
-        sequencer = ScaleSequencer(
-            notes,
-            SequenceDirection.RANDOM,
-        )
-
-        assert len(sequencer.sequence) == len(notes)
-        assert len(set(sequencer.sequence)) == len(notes)
-
-    def test_empty_input_produces_empty_sequence(self):
-        sequencer = ScaleSequencer([])
-
-        assert sequencer.sequence == []
-        assert sequencer.current_index == 0
-
-    def test_default_direction_is_ascending(self, notes):
-        sequencer = ScaleSequencer(notes)
-
-        assert sequencer.direction == SequenceDirection.ASCENDING
-        assert sequencer.sequence == notes
-
-    def test_initial_index_is_zero(self, notes):
-        sequencer = ScaleSequencer(notes)
-
-        assert sequencer.current_index == 0
-
-    def test_generate_sequence_updates_direction(self, notes):
-        sequencer = ScaleSequencer(notes)
-
-        sequencer.generate_sequence(
-            notes,
-            SequenceDirection.DESCENDING,
-        )
-
-        assert sequencer.direction == SequenceDirection.DESCENDING
-        assert sequencer.sequence == list(reversed(notes))
-
-    def test_generate_sequence_resets_current_index(self, notes):
-        sequencer = ScaleSequencer(notes)
-        sequencer.advance()
-        sequencer.advance()
-
-        sequencer.generate_sequence(
-            notes,
-            SequenceDirection.DESCENDING,
-        )
-
-        assert sequencer.current_index == 0
-
-
-# ============================================================
-# SEQUENCE ADVANCEMENT
-# ============================================================
-
-class TestScaleSequencerAdvance:
-
-    def test_advance_returns_next_note(self):
-        sequencer = ScaleSequencer(
-            ["C", "D", "E"],
-            SequenceDirection.ASCENDING,
-        )
-
-        assert sequencer.advance() == "D"
-        assert sequencer.advance() == "E"
-
-    def test_advance_wraps_to_start(self):
-        sequencer = ScaleSequencer(
-            ["C", "D", "E"],
-            SequenceDirection.ASCENDING,
-        )
-
-        sequencer.advance()
-        sequencer.advance()
-
-        assert sequencer.advance() == "C"
-        assert sequencer.current_index == 0
-
-    def test_advance_cycles_repeatedly(self):
-        sequencer = ScaleSequencer(
-            ["C", "D", "E"],
-            SequenceDirection.ASCENDING,
-        )
-
-        results = [sequencer.advance() for _ in range(6)]
-
-        assert results == ["D", "E", "C", "D", "E", "C"]
-
-    def test_advance_on_empty_sequence_returns_none(self):
-        sequencer = ScaleSequencer([])
-
-        assert sequencer.advance() is None
-
-    def test_single_note_sequence(self):
-        sequencer = ScaleSequencer(["C"])
-
-        assert sequencer.sequence == ["C"]
-        assert sequencer.advance() == "C"
-        assert sequencer.current_index == 0
-
-
-# ============================================================
-# INPUT AND STATE HANDLING
-# ============================================================
-
-class TestScaleSequencerState:
-
-    def test_scale_notes_are_stored(self):
-        notes = ["C", "D", "E"]
-        sequencer = ScaleSequencer(notes)
-
-        assert sequencer.scale_notes == notes
-
-    def test_generate_sequence_replaces_previous_notes(self):
-        sequencer = ScaleSequencer(["C", "D", "E"])
-
-        sequencer.generate_sequence(
-            ["G", "A", "B"],
-            SequenceDirection.ASCENDING,
-        )
-
-        assert sequencer.scale_notes == ["G", "A", "B"]
-        assert sequencer.sequence == ["G", "A", "B"]
-
-    def test_generate_sequence_with_empty_notes_clears_sequence(self):
-        sequencer = ScaleSequencer(["C", "D", "E"])
-
-        sequencer.generate_sequence([])
-
-        assert sequencer.sequence == []
-        assert sequencer.current_index == 0
-
-    def test_direction_is_preserved_when_not_specified(self):
-        sequencer = ScaleSequencer(
-            ["C", "D", "E"],
-            SequenceDirection.DESCENDING,
-        )
-
-        sequencer.generate_sequence(["G", "A", "B"])
-
-        assert sequencer.direction == SequenceDirection.DESCENDING
-        assert sequencer.sequence == ["B", "A", "G"]
-
-    def test_generate_sequence_returns_generated_sequence(self):
-        sequencer = ScaleSequencer()
-
-        result = sequencer.generate_sequence(
-            ["C", "D", "E"],
-            SequenceDirection.ASCENDING,
-        )
-
-        assert result == ["C", "D", "E"]
-        assert result is sequencer.sequence
-
-# ============================================================
-# MIDI SCALE SEQUENCES
-# ============================================================
+# Test MIDI note sequences.
 
 class TestScaleMidiSequence:
 

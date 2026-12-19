@@ -1,12 +1,19 @@
-"""
-src/ui/components/modals/device_modal.py
-========================================
-Modal dialog for selecting audio input device with a live signal test meter.
-"""
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Let the player choose and test an audio input device."""
+
+import logging
 
 import flet as ft
 from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
+from core.app_logging import set_developer_diagnostics
 
 
 class DeviceModal(ft.AlertDialog):
@@ -18,6 +25,47 @@ class DeviceModal(ft.AlertDialog):
 
         self.pb_level = ft.ProgressBar(value=0.0, width=320, color=ft.Colors.GREEN_400)
         self.txt_live_status = ft.Text("Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
+
+        self.show_all_devices = ft.Checkbox(
+            label="Show advanced devices",
+            value=False,
+            on_change=self._on_device_visibility_changed,
+        )
+        self.developer_diagnostics = ft.Checkbox(
+            label="Developer diagnostics (verbose terminal output)",
+            value=logging.getLogger("bragi").isEnabledFor(logging.DEBUG),
+            on_change=self._on_diagnostics_changed,
+        )
+        self.asio_mode_label = ft.Text(
+            "HEADRUSH ASIO INPUT", size=11, weight=ft.FontWeight.BOLD,
+            color=ft.Colors.CYAN_300,
+        )
+        self.asio_mode_group = ft.RadioGroup(
+            content=ft.Column(
+                controls=[
+                    ft.Radio(value="processed_stereo", label="Processed Stereo (3–4)"),
+                    ft.Radio(value="processed_left", label="Processed Left (3)"),
+                    ft.Radio(value="processed_right", label="Processed Right (4)"),
+                    ft.Radio(value="dry_guitar", label="Dry Guitar (5)"),
+                ],
+                spacing=2,
+            ),
+            value=self.audio_engine.asio_input_mode,
+            on_change=self._on_asio_mode_changed,
+        )
+        self.asio_mode_container = ft.Container(
+            content=ft.Column(
+                controls=[self.asio_mode_label, self.asio_mode_group],
+                spacing=4,
+            ),
+            visible=False,
+        )
+        self.txt_device_notice = ft.Text(
+            "Up to six recommended inputs are shown. Advanced mode adds "
+            "other distinct devices without listing driver duplicates.",
+            size=11,
+            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+        )
 
         self.radio_group = ft.RadioGroup(
             content=ft.Column(controls=[], spacing=8, scroll=ft.ScrollMode.AUTO),
@@ -37,23 +85,40 @@ class DeviceModal(ft.AlertDialog):
             content=ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Text("Select Active Input Source:", size=13, color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE)),
+                        ft.Text(
+                            "INPUT DEVICE",
+                            size=11,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                        ),
+                        self.show_all_devices,
+                        self.developer_diagnostics,
+                        self.txt_device_notice,
+                        self.asio_mode_container,
                         ft.Container(
                             content=self.radio_group,
-                            height=180,
-                            border=ft.Border.all(1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                            height=190,
+                            width=390,
+                            border=ft.Border.all(
+                                1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
+                            ),
                             border_radius=8,
                             padding=8,
                         ),
-                        ft.Divider(height=16, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
-                        ft.Text("Live Input Test:", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                        ft.Divider(height=12, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                        ft.Text(
+                            "LIVE INPUT TEST",
+                            size=11,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.CYAN_300,
+                        ),
                         self.pb_level,
                         self.txt_live_status,
                     ],
                     tight=True,
                     spacing=10,
                 ),
-                width=380,
+                width=410,
                 padding=12,
             ),
             actions=[
@@ -67,25 +132,32 @@ class DeviceModal(ft.AlertDialog):
         self.app_state.subscribe_pitch(self._on_pitch_update)
 
     def _populate_devices(self) -> None:
-        # Prevent initialization from triggering device changes.
+        """Render a compact, readable list without changing the active input."""
         self.radio_group.on_change = None
 
-        devices = self.audio_engine.get_input_devices()
+        devices = self.audio_engine.get_input_devices(
+            show_all=bool(self.show_all_devices.value)
+        )
         current_key = self.audio_engine.device_key
-
         radios = []
 
         for dev in devices:
             device_key = dev["key"]
+            name = " ".join(str(dev["name"]).split())
+            if len(name) > 30:
+                name = name[:27].rstrip() + "..."
 
-            label = (
-                f"{dev['name']} "
-                f"({dev['channels']} ch) "
-                f"— {dev['host_api']}"
-            )
+            api = str(dev["host_api"])
+            if api.casefold() == "windows wasapi":
+                api = "WASAPI"
+            elif api.casefold() == "windows directsound":
+                api = "DirectSound"
+            elif api.casefold() == "windows wdm-ks":
+                api = "WDM-KS"
 
+            label = f"{name} · {api}"
             if dev["is_default"]:
-                label += " [Default]"
+                label += " · Default"
 
             radios.append(
                 ft.Radio(
@@ -94,21 +166,42 @@ class DeviceModal(ft.AlertDialog):
                 )
             )
 
-        if not radios:
-            radios.append(
-                ft.Text(
-                    "No audio input devices detected.",
-                    color=ft.Colors.RED_300,
-                    size=13,
-                )
-            )
-
         self.radio_group.content.controls = radios
 
         available_keys = {dev["key"] for dev in devices}
+        active_device = next(
+            (dev for dev in devices if dev["key"] == current_key),
+            None,
+        )
+        if active_device is None and current_key:
+            key_parts = current_key.split("|", 2)
+            if len(key_parts) == 3:
+                active_device = {
+                    "host_api": key_parts[0],
+                    "name": key_parts[1],
+                }
+        is_headrush_asio = bool(
+            active_device
+            and active_device["host_api"].casefold() == "asio"
+            and "headrush core" in active_device["name"].casefold()
+        )
+        self.asio_mode_container.visible = is_headrush_asio
+        self.asio_mode_group.value = self.audio_engine.asio_input_mode
+        self.txt_device_notice.visible = False
 
         if current_key in available_keys:
             self.radio_group.value = current_key
+        elif current_key:
+            active_name = (
+                active_device["name"] if active_device else "the active input"
+            )
+            self.txt_device_notice.value = (
+                f"Currently active: {active_name}. "
+                "Enable advanced devices to select it."
+            )
+            self.txt_device_notice.color = ft.Colors.AMBER_300
+            self.txt_device_notice.visible = True
+            self.radio_group.value = None
         elif devices:
             default_device = next(
                 (dev for dev in devices if dev["is_default"]),
@@ -116,26 +209,50 @@ class DeviceModal(ft.AlertDialog):
             )
             self.radio_group.value = default_device["key"]
         else:
+            self.txt_device_notice.value = "No compatible input devices found."
+            self.txt_device_notice.color = ft.Colors.RED_300
+            self.txt_device_notice.visible = True
             self.radio_group.value = None
 
-        # Enable device switching after initialization.
         self.radio_group.on_change = self._on_radio_changed
+
+    def _on_device_visibility_changed(self, e: ft.ControlEvent) -> None:
+        """Refresh the list when advanced endpoint visibility changes."""
+        self._populate_devices()
+        if self.page:
+            self.update()
+
+    def _on_diagnostics_changed(self, e: ft.ControlEvent) -> None:
+        """Enable or disable detailed audio diagnostics in the terminal."""
+        set_developer_diagnostics(bool(e.control.value))
 
     def _on_radio_changed(self, e: ft.ControlEvent) -> None:
         device_key = e.control.value
 
-        if not device_key:
-            return
-
-        if device_key == self.audio_engine.device_key:
+        if not device_key or device_key == self.audio_engine.device_key:
             return
 
         self.audio_engine.set_device(device_key)
 
+        # The audio engine may reject a device if it cannot open its input stream.
+        # Refresh the selection so it shows the input that is actually active.
+        self._populate_devices()
+        if self.page:
+            self.update()
+
+    def _on_asio_mode_changed(self, e: ft.ControlEvent) -> None:
+        mode = e.control.value
+        if not mode:
+            return
+        if not self.audio_engine.set_asio_input_mode(mode):
+            self.asio_mode_group.value = self.audio_engine.asio_input_mode
+        if self.page:
+            self.update()
+
     def _refresh_devices(self, e: ft.ControlEvent) -> None:
         self.audio_engine.stop()
 
-        # Re-resolve the saved preference against currently connected devices.
+        # Match the saved device preference against the devices currently connected.
         self.audio_engine._initialize_input_device()
 
         self._populate_devices()
