@@ -1920,3 +1920,12 @@ class TestASIOConfigurationRegressionCoverage:
         assert audio_engine.stream is None
         assert audio_engine._dsp_thread is None
         stream_factory.assert_not_called()
+
+
+def test_device_discovery_does_not_print_device_lists(audio_engine, capsys):
+    """Routine device discovery should not fill the terminal with device details."""
+    audio_engine.get_input_devices(show_all=True)
+
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err == ""
