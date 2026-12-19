@@ -80,15 +80,15 @@ class RhodesSynthesizer:
         velocity_curve = velocity_position**0.85
         velocity_gain = 0.34 + 0.66 * velocity_curve
 
-        # Fixed per-voice headroom: no buffer-dependent normalization.
+        # Keep the same output level for each note instead of changing it with buffer length.
         note_gain = float(level) * velocity_gain * 0.48 / np.sqrt(len(notes))
 
         for midi in notes:
             f0 = 440.0 * (2.0 ** ((midi - 69) / 12.0))
             register = float(np.clip((midi - 36) / 60.0, 0.0, 1.0))
 
-            # The tine carries the sustained pitch. Its decay is longest in the
-            # middle register and gently shorter toward the extremes.
+            # The tine provides most of the sustained sound. It rings longest
+            # in the middle register and decays faster at the ends of the keyboard.
             tine_decay = (
                 1.55
                 + 0.62 * np.exp(-((midi - 65) / 23.0) ** 2)
@@ -98,14 +98,12 @@ class RhodesSynthesizer:
             attack = 1.0 - np.exp(-t / attack_time)
             displacement = np.sin(2.0 * np.pi * f0 * t) * np.exp(-t / tine_decay)
 
-            # The tonebar is mechanically coupled to the tine. We do not add
-            # an artificial near-unison oscillator: that creates slow beating
-            # which is not a faithful representation of the coupled assembly.
-            # Its influence is approximated through tine decay and attack modes;
-            # a full coupled-beam model remains outside this lightweight DSP.
+            # The tonebar moves with the tine. Adding a second, almost identical
+            # oscillator would create an artificial pulsing sound. This synth
+            # represents the tonebar through the tine's attack and decay instead.
 
-            # Harder strikes shorten hammer contact and excite more inharmonic
-            # tine modes. The modes decay quickly, leaving a near-sinusoidal body.
+            # Harder strikes create more upper partials and a brighter attack.
+            # These partials fade quickly, leaving a smoother sustained note.
             strike_duration = 0.0060 - 0.0032 * velocity_curve
             hammer_modes = (
                 (2.71, 0.055 + 0.105 * velocity_curve, 0.038),
@@ -126,9 +124,10 @@ class RhodesSynthesizer:
 
             displacement *= attack
 
-            # Approximate the magnetic pickup as a nonlinear flux curve.
-            # The tine excursion is larger in the bass, where Rhodes pickups
-            # exhibit more velocity-dependent growl. Pickup voltage is -dPsi/dt.
+            # Model the magnetic pickup with a response that changes as the tine moves.
+            # The tine moves farther in the bass, which gives the pickup a stronger
+            # growl at higher playing levels. The pickup output follows the rate
+            # of change in magnetic flux.
             excursion = (0.17 + 0.16 * (1.0 - register)) * (
                 0.35 + 0.65 * velocity_curve
             )
@@ -144,7 +143,7 @@ class RhodesSynthesizer:
 
             mix += voice * note_gain
 
-        # Smoothly reach zero at the end of finite note buffers to avoid clicks.
+        # Fade the end of each note buffer to silence to prevent clicks.
         fade = min(count, max(1, int(self.sample_rate * 0.015)))
         mix[-fade:] *= np.linspace(1.0, 0.0, fade, endpoint=True)
         return mix.astype(np.float32)

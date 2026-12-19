@@ -106,7 +106,7 @@ class SamplePlayer:
             on_complete=on_complete,
         )
 
-    # Backward-compatible interfaces.
+    # Keep the earlier method names available for existing callers.
     def play_pitch_classes(
         self, pitch_classes: set[int], base_octave: int = 4,
         duration_sec: float = 1.2,

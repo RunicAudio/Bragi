@@ -77,9 +77,7 @@ class DatabaseManager:
         conn.execute("PRAGMA journal_mode = WAL;")
         return conn
 
-    # ============================================================
-    # DATABASE INITIALIZATION AND MIGRATION
-    # ============================================================
+    # Set up the database and update older database versions.
 
     def _init_db(self) -> None:
         with self._get_connection() as conn:
@@ -129,7 +127,7 @@ class DatabaseManager:
 
         now = datetime.now(timezone.utc).isoformat()
 
-        # Create the original user's profile.
+        # Create a profile for the player already stored in the old database.
         conn.execute(
             """
             INSERT INTO players (id, name, created_at)
@@ -138,7 +136,7 @@ class DatabaseManager:
             (now,),
         )
 
-        # Migrate XP and profile information.
+        # Copy experience points and profile details into the new tables.
         if "user_profile_legacy" in existing_tables:
             row = conn.execute(
                 "SELECT * FROM user_profile_legacy LIMIT 1"
@@ -161,7 +159,7 @@ class DatabaseManager:
                     ),
                 )
 
-        # Migrate practice history.
+        # Copy the player's practice history into the new tables.
         if "practice_attempts_legacy" in existing_tables:
             conn.execute(
                 """
@@ -178,7 +176,7 @@ class DatabaseManager:
                 """
             )
 
-        # Migrate badge unlocks.
+        # Copy the badges the player has already earned.
         if "unlocked_badges_legacy" in existing_tables:
             conn.execute(
                 """
@@ -190,7 +188,7 @@ class DatabaseManager:
                 """
             )
 
-        # Migrate Hero Boss progress.
+        # Copy the player's Hero Boss challenge progress.
         if "hero_boss_progress_legacy" in existing_tables:
             row = conn.execute(
                 "SELECT * FROM hero_boss_progress_legacy LIMIT 1"
@@ -212,7 +210,7 @@ class DatabaseManager:
                     ),
                 )
 
-        # Persist the original player as the active player.
+        # Set the original player as the active player.
         conn.execute(
             """
             INSERT INTO app_settings (setting_key, setting_value)
@@ -220,7 +218,7 @@ class DatabaseManager:
             """
         )
 
-        # Remove temporary migration tables.
+        # Remove the temporary tables after their data has been copied.
         for table in legacy_tables:
             legacy = f"{table}_legacy"
             if legacy in existing_tables:
@@ -475,9 +473,7 @@ class DatabaseManager:
             """
         )
 
-    # ============================================================
-    # PLAYER MANAGEMENT
-    # ============================================================
+    # Create, select, update, and remove player profiles.
 
     def get_players(self) -> List[PlayerData]:
         with self._get_connection() as conn:
@@ -622,9 +618,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # ============================================================
     # APPLICATION SETTINGS
-    # ============================================================
 
     def get_setting(
         self,
@@ -773,9 +767,7 @@ class DatabaseManager:
 
         return resolved
 
-    # ============================================================
     # INSTRUMENT CONFIGURATION
-    # ============================================================
 
     def get_instrument_configuration(
         self,
@@ -853,9 +845,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # ============================================================
     # PROFILE AND XP OPERATIONS
-    # ============================================================
 
     def get_user_profile(
         self,
@@ -915,9 +905,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # ============================================================
     # ATTEMPT LOGGING AND ANALYTICS
-    # ============================================================
 
     def log_attempt(
         self,
@@ -1130,9 +1118,7 @@ class DatabaseManager:
                 ],
             }
 
-    # ============================================================
     # EAR TRAINING PROGRESSION AND ANALYTICS
-    # ============================================================
 
     def get_ear_training_progress(
         self,
@@ -1502,9 +1488,7 @@ class DatabaseManager:
                 "recent_correct_streak": recent_correct_streak,
             }
 
-    # ============================================================
     # BADGE UNLOCKS
-    # ============================================================
 
     def get_unlocked_badge_ids(
         self,
@@ -1545,9 +1529,7 @@ class DatabaseManager:
             conn.commit()
             return cursor.rowcount == 1
 
-    # ============================================================
     # HERO BOSS PROGRESS
-    # ============================================================
 
     def get_hero_boss_progress(
         self,
@@ -1599,9 +1581,7 @@ class DatabaseManager:
 
             conn.commit()
 
-    # ============================================================
     # RESET PLAYER PROGRESS
-    # ============================================================
 
     def reset_player_progress(
         self,
