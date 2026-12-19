@@ -6,13 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/dsp/audio_engine.py
-=======================
-Central audio engine capturing microphone input via sounddevice with dynamic
-sample rate auto-detection, rolling PCM analysis buffer, dual DSP analysis,
-and time-windowed arpeggio accumulation.
-"""
+"""Capture audio, manage input devices, and send sound to Bragi's pitch and chord analysis."""
 
 import os
 import time

@@ -6,21 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/note_spelling.py
-===========================
-Context-aware musical note spelling.
-
-Separates written note names from numeric pitch classes. This module
-spells intervals using both their diatonic interval number and their
-chromatic semitone distance.
-
-Examples:
-    C + major third (3, 4) -> E
-    D♭ + major third (3, 4) -> F
-    F♯ + major third (3, 4) -> A♯
-    G♯ + major seventh (7, 11) -> F𝄪
-"""
+"""Spell musical notes correctly when building intervals and chords."""
 
 from dataclasses import dataclass
 

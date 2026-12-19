@@ -6,13 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Lightweight Rhodes-style synthesis with a nonlinear pickup response.
-
-The model is intentionally procedural and dependency-light. It approximates the
-tine motion with decaying modes, velocity-dependent hammer excitation, and a
-smooth nonlinear magnetic-flux curve whose time derivative represents pickup
-voltage. It is not a full finite-element model of a Rhodes pickup.
-"""
+"""Create the Rhodes-style piano sound used by Ear Training."""
 
 import numpy as np
 

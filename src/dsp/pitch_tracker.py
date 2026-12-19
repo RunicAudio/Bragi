@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/dsp/pitch_tracker.py
-========================
-Fundamental frequency (F0) tracking using autocorrelation,
-peak detection, and quadratic/parabolic sub-sample lag interpolation.
-"""
+"""Find the main note being played and measure its pitch."""
 
 import numpy as np
 from core.app_state import LivePitch

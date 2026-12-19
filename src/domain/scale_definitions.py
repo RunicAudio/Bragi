@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/scale_definitions.py
-===============================
-Scale formulas and pitch-class/MIDI scale definitions.
-"""
+"""Define scale types and the notes that belong to each scale."""
 
 from enum import Enum
 from typing import Dict, List, Set

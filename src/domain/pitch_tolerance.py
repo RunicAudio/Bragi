@@ -6,7 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Pitch acceptance tolerances used by training features."""
+"""Decide whether a played note is close enough to the Trainer target."""
 
 from core.app_state import LivePitch
 

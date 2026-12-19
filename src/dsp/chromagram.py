@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/dsp/chromagram.py
-=====================
-12-bin pitch class profile analyzer featuring harmonic overtone suppression
-and multi-frame energy integration for polyphonic chord detection.
-"""
+"""Analyze audio and estimate which of the twelve musical notes are present."""
 
 from collections import deque
 from typing import Set, Tuple

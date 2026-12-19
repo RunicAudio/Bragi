@@ -6,7 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Pitch smoothing utilities for tuner display."""
+"""Smooth small pitch changes so the tuner display is easier to read."""
 
 import math
 
