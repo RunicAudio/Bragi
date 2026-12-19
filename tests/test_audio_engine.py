@@ -979,7 +979,7 @@ class TestAudioCallback:
         np.testing.assert_array_equal(blocks[2], fourth)
         np.testing.assert_array_equal(blocks[3], incoming[:, 0])
 
-    def test_handles_callback_exceptions(self, audio_engine, capsys):
+    def test_handles_callback_exceptions(self, audio_engine, caplog):
         audio_engine.is_running = True
 
         class InvalidAudio:
@@ -988,10 +988,8 @@ class TestAudioCallback:
 
         audio_engine._audio_callback(InvalidAudio(), 512, None, None)
 
-        captured = capsys.readouterr()
-
-        assert "Audio callback error" in captured.out
-        assert "Simulated audio error" in captured.out
+        assert "Audio callback error" in caplog.text
+        assert "Simulated audio error" in caplog.text
         assert audio_engine.is_running is True
 
 class TestAudioCallbackChannelConversion:

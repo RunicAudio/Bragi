@@ -6,6 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+
 """Show the pitch of the note being played so the instrument can be tuned."""
 
 import time
