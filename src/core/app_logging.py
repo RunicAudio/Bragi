@@ -26,10 +26,14 @@ def configure_logging(developer_diagnostics: bool = False) -> None:
         app_logger.addHandler(handler)
 
     app_logger.propagate = False
-    set_developer_diagnostics(developer_diagnostics)
+    app_logger.setLevel(logging.DEBUG if developer_diagnostics else logging.INFO)
 
 
 def set_developer_diagnostics(enabled: bool) -> None:
     """Show detailed diagnostic messages only when explicitly enabled."""
     app_logger = logging.getLogger(_APP_LOGGER_NAME)
     app_logger.setLevel(logging.DEBUG if enabled else logging.INFO)
+    app_logger.info(
+        "Developer diagnostics %s.",
+        "enabled" if enabled else "disabled",
+    )
