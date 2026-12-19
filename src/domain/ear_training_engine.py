@@ -6,13 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/ear_training_engine.py
-=================================
-Core data structures and curriculum definitions for Ear Training.
-
-This module is independent of the UI and audio playback systems.
-"""
+"""Create Ear Training questions and check submitted answers."""
 import re
 import random
 

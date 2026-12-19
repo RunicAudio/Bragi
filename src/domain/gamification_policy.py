@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/gamification_policy.py
-=================================
-Gamification rules governing XP rewards, 40 total view badges across 3 tiers,
-and the Level 4 'Hero Level' Final Boss Challenge requirement.
-"""
+"""Set the rules for player levels, experience points, streaks, and badges."""
 
 from dataclasses import dataclass
 from enum import Enum

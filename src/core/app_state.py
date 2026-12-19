@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/core/app_state.py
-=====================
-Centralized observable application state store managing view routing, practice submodes,
-target notes/chords, live pitch data, hold timing preferences, and gamification state.
-"""
+"""Store the shared application state used by all Bragi views."""
 
 from enum import Enum
 import time

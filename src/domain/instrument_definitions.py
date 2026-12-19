@@ -6,19 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/instrument_definitions.py
-====================================
-Instrument definitions, standard tunings, and custom tuning configuration.
-
-String numbers follow physical instrument numbering:
-- Guitar: 6 is the lowest string; 1 is the highest.
-- Bass: 4 is the lowest string; 1 is the highest.
-- Ukulele: 4 is the top string; 1 is the bottom string.
-- Banjo: 5 is the short drone string.
-
-Tunings are not sorted by pitch. This preserves re-entrant tunings.
-"""
+"""Define supported instruments, string tunings, and note frequencies."""
 
 from dataclasses import dataclass
 from enum import Enum

@@ -6,15 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/chord_theory.py
-==========================
-Root-relative chord construction and theory explanations.
-
-This module is independent of the UI and audio-processing systems.
-It separates chord formula degrees, intervals, and reference-scale
-degrees so that each concept is represented accurately.
-"""
+"""Explain chord notes and how they relate to the scale."""
 
 from dataclasses import dataclass
 from typing import List, Optional

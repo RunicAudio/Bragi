@@ -6,11 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/chord_definitions.py
-===============================
-Pydantic chord data models, quality definitions, and pitch class mapping.
-"""
+"""Define the chord types and note combinations used by Bragi."""
 import random
 
 from enum import Enum

@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/core/ear_training_session.py
-================================
-Coordinates Ear Training questions, playback, answer validation,
-attempt recording, and level progression.
-"""
+"""Manage Ear Training questions, playback, answers, and progress."""
 
 import time
 from dataclasses import dataclass
@@ -105,7 +100,7 @@ class EarTrainingSession:
         return LEVEL_EXERCISES.get(self.current_level, ())
 
     def select_level(self, level: EarTrainingLevel | int) -> EarTrainingQuestion:
-        """Select an unlocked level that has an implemented curriculum."""
+        """Select a level that has an implemented curriculum."""
 
         self.refresh_player()
 

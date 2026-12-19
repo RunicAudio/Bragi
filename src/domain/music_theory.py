@@ -6,12 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""
-src/domain/music_theory.py
-==========================
-Fundamental music theory domain rules, chromatic mappings,
-frequency math, and note spelling.
-"""
+"""Convert between musical notes, MIDI numbers, pitch classes, and frequencies."""
 
 import math
 from typing import Optional, Tuple
