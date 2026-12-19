@@ -100,27 +100,22 @@ class AudioEngine:
         except (IndexError, TypeError, ValueError, AttributeError):
             return None
 
-    def _preferred_input_host_api(self) -> str:
-        """Return the native host API preferred for the current platform."""
-        if sys.platform == "win32":
-            return "windows wasapi"
-        if sys.platform == "darwin":
-            return "core audio"
-        if sys.platform.startswith("linux"):
-            return "alsa"
-        return ""
-
     def get_input_devices(
         self,
         show_all: bool = False,
         include_technical: bool = False,
     ) -> List[Dict[str, Any]]:
-        """Return a curated set of distinct inputs, not every PortAudio alias.
+        """Return selectable input endpoints reported by PortAudio.
 
-        Standard mode shows up to six useful devices, including compatible
-        ASIO inputs. Advanced mode adds other supported APIs while suppressing
-        unselected low-level DirectSound/WDM-KS aliases. include_technical is reserved
-        for diagnostics and exposes every PortAudio endpoint.
+        Keep the same physical device selectable through different host APIs
+        (for example, WASAPI and ASIO on Windows). Duplicate labels are only
+        collapsed within the same host API. The operating-system default is
+        always retained and displayed first; ASIO is prioritized immediately
+        after it without hiding or replacing other devices.
+
+        show_all remains for compatibility with the device dialog. Both
+        normal and advanced lists expose all distinct selectable endpoints.
+        include_technical preserves every raw endpoint for diagnostics.
         """
         import re
 
@@ -130,7 +125,6 @@ class AudioEngine:
             devices = sd.query_devices()
             host_apis = sd.query_hostapis()
             system_default_id = self._get_system_default_input_id()
-            preferred_api = self._preferred_input_host_api()
             saved_key = self.db.get_setting("audio_input_device")
 
             for device_id, device in enumerate(devices):
@@ -161,27 +155,6 @@ class AudioEngine:
                     " [SYSTEM DEFAULT]" if is_default else "",
                 )
 
-                if not include_technical:
-                    api = host_api_name.casefold()
-                    if (
-                        api in {"windows directsound", "windows wdm-ks"}
-                        and not is_default
-                        and device_key != saved_key
-                    ):
-                        continue
-                    # Keep the system default, the platform's preferred API,
-                    # compatible ASIO inputs, and any previously selected input.
-                    # Advanced mode exposes the remaining supported host APIs.
-                    if (
-                        not show_all
-                        and not is_default
-                        and preferred_api
-                        and api != preferred_api
-                        and api != "asio"
-                        and f"{host_api_name}|{name}|{channels}ch" != saved_key
-                    ):
-                        continue
-
                 # Remove driver labels so one physical input is not shown multiple times.
                 identity_name = re.split(r"\s+\(", name, maxsplit=1)[0]
                 identity_name = " ".join(identity_name.casefold().split())
@@ -201,75 +174,47 @@ class AudioEngine:
                     "_identity": identity_name,
                 })
 
-            # Try the saved input first, then the operating system default,
-            # and finally the preferred audio API for this platform.
-            selected_by_name = {}
-
-            def backend_priority(candidate):
-                if candidate["key"] == saved_key:
-                    return 0
-                if candidate["is_default"]:
-                    return 1
-                if (
-                    preferred_api
-                    and candidate["host_api"].casefold() == preferred_api
-                ):
-                    return 2
-                if candidate["host_api"].casefold() == "asio":
-                    return 3
-                return 4
+            # Collapse duplicate labels only within the same host API.
+            # The same interface exposed through WASAPI and ASIO must remain
+            # independently selectable because the backends can behave differently.
+            selected_by_backend = {}
 
             if not include_technical:
                 for device in input_devices:
-                    identity = device["_identity"]
-                    existing = selected_by_name.get(identity)
-                    if (
-                        existing is None
-                        or backend_priority(device) < backend_priority(existing)
-                    ):
-                        selected_by_name[identity] = device
-
-            if include_technical:
-                # Diagnostic mode intentionally preserves every raw endpoint.
-                pass
-            else:
-                input_devices = list(selected_by_name.values())
-
-            if not include_technical and not show_all:
-                # Show physical interfaces and microphones before virtual audio devices.
-                def display_priority(device):
-                    name = device["name"].casefold()
-                    score = 0 if device["is_default"] else 10
-                    if any(token in name for token in (
-                        "usb audio", "microphone", "headset", "input",
-                    )):
-                        score -= 4
-                    if device["host_api"].casefold() == "asio":
-                        score -= 1
-                    if "virtual" in name:
-                        score += 8
-                    if (
-                        preferred_api
-                        and device["host_api"].casefold() == preferred_api
-                    ):
-                        score -= 1
-                    return (
-                        score,
-                        device["name"].casefold(),
-                        device["id"],
-                    )
-
-                input_devices.sort(key=display_priority)
-                input_devices = input_devices[:6]
-            else:
-                input_devices.sort(
-                    key=lambda device: (
-                        not device["is_default"],
-                        device["name"].casefold(),
+                    identity = (
                         device["host_api"].casefold(),
+                        device["_identity"],
+                    )
+                    existing = selected_by_backend.get(identity)
+                    candidate_priority = (
+                        device["key"] != saved_key,
+                        not device["is_default"],
                         device["id"],
                     )
+                    if existing is None:
+                        selected_by_backend[identity] = device
+                    else:
+                        existing_priority = (
+                            existing["key"] != saved_key,
+                            not existing["is_default"],
+                            existing["id"],
+                        )
+                        if candidate_priority < existing_priority:
+                            selected_by_backend[identity] = device
+
+                input_devices = list(selected_by_backend.values())
+
+            # Never let backend preference displace the OS default. ASIO is
+            # simply listed next, followed by every other available endpoint.
+            input_devices.sort(
+                key=lambda device: (
+                    not device["is_default"],
+                    device["host_api"].casefold() != "asio",
+                    device["name"].casefold(),
+                    device["host_api"].casefold(),
+                    device["id"],
                 )
+            )
 
             for device in input_devices:
                 device.pop("_identity", None)
