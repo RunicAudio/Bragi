@@ -125,7 +125,7 @@ class InstrumentModal(ft.AlertDialog):
                         color=ft.Colors.AMBER_300,
                     ),
                     ft.Text(
-                        "Instrument & Tuning",
+                        "Config",
                         weight=ft.FontWeight.BOLD,
                     ),
                 ],

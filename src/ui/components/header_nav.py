@@ -77,18 +77,36 @@ class HeaderNav(ft.Container):
             on_click=self._open_player_modal,
         )
 
-        # Add the utility controls.
-        btn_instrument = ft.IconButton(
-            icon=ft.Icons.MUSIC_NOTE,
-            icon_color=ft.Colors.AMBER_300,
-            tooltip="Instrument & Tuning Configuration",
+        # Add clearly labeled utility controls while retaining their icons.
+        btn_instrument = ft.Button(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(
+                        ft.Icons.MUSIC_NOTE,
+                        color=ft.Colors.AMBER_300,
+                        size=18,
+                    ),
+                    ft.Text("Config"),
+                ],
+                spacing=6,
+            ),
+            tooltip="Instrument and string configuration",
             on_click=lambda e: self.on_open_instrument(e),
         )
 
-        btn_audio = ft.IconButton(
-            icon=ft.Icons.MIC,
-            icon_color=ft.Colors.CYAN_300,
-            tooltip="Audio Device & Input Setup",
+        btn_audio = ft.Button(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(
+                        ft.Icons.MIC,
+                        color=ft.Colors.CYAN_300,
+                        size=18,
+                    ),
+                    ft.Text("Audio Input"),
+                ],
+                spacing=6,
+            ),
+            tooltip="Select and test your audio input",
             on_click=lambda e: self.on_open_device(e),
         )
 
