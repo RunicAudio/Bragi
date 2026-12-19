@@ -277,8 +277,15 @@ class AudioEngine:
             # If there is no operating system default, use the preferred device order.
             # The advanced list may put virtual devices first alphabetically.
             curated_devices = self.get_input_devices()
-            selected_device = (
-                curated_devices[0] if curated_devices else devices[0]
+            # Prefer a non-ASIO input when the OS has no default. ASIO is
+            # highlighted in the chooser, but must not silently take over
+            # another available backend during automatic initialization.
+            selected_device = next(
+                (
+                    device for device in curated_devices
+                    if device["host_api"].casefold() != "asio"
+                ),
+                curated_devices[0] if curated_devices else devices[0],
             )
 
         self.device_id = selected_device["id"]
