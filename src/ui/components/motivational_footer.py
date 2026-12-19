@@ -17,11 +17,11 @@ import flet as ft
 from core.app_state import AppState
 
 
-# Musician quotations are kept short and include traceable source notes.
+# Musician quotes are short and include a source so they can be checked.
 # Miles Davis: Dave Holland's recollection in Ian Carr, Miles Davis: A Biography (1982).
 # Charlie Parker: Nat Shapiro and Nat Hentoff, Hear Me Talkin' to Ya (1955).
 MESSAGES = [
-    # --- BRAGI: Encouragement & Practice Mindset ---
+    # Bragi practice messages.
     ("BRAGI", "Every master started by playing one note clumsily. Keep showing up."),
     ("BRAGI", "Your hands are learning a new language. Give them patience and repetition."),
     ("BRAGI", "Ten focused minutes today beats an unfocused hour next weekend."),
@@ -58,7 +58,7 @@ MESSAGES = [
     ("BRAGI", "Comfort with the basics is what makes advanced music sound effortless."),
     ("BRAGI", "Play gently enough to hear the buzz, the breath, or the ring of the room."),
 
-    # --- Famous Musicians (Past & Present) ---
+    # Quotes from musicians.
     ("JIMI HENDRIX", "“Sometimes you want to give up the guitar, you'll hate the guitar. But if you stick with it, you're gonna be rewarded.”"),
     ("DUKE ELLINGTON", "“It don't mean a thing if it ain't got that swing.”"),
     ("LUDWIG VAN BEETHOVEN", "“To play a wrong note is insignificant; to play without passion is inexcusable.”"),
@@ -110,7 +110,7 @@ MESSAGES = [
     ("ANDERSON .PAAK", "“Keep the pocket deep and the smile wide.”"),
     ("ST. VINCENT", "“Find the thing that makes you weird as a player and turn it up.”"),
 
-    # --- Song Lyric Quotes ---
+    # Short song lyric quotes.
     ("THE BEATLES", "“Take a sad song and make it better.”"),
     ("BOB DYLAN", "“The times they are a-changin'.”"),
     ("FLEETWOOD MAC", "“Don't stop thinking about tomorrow.”"),
@@ -160,7 +160,7 @@ class MotivationalFooter(ft.Container):
             tight=True,  # Prevents the Column from taking extra empty height
         )
         self.width = float("inf")
-        # Removed self.height = 38 so the container expands with wrapped text
+        # Let the footer grow when its message uses more than one line.
         self.padding = ft.Padding(left=18, top=6, right=18, bottom=16)
         self.alignment = ft.Alignment.CENTER
         self._select_message()
