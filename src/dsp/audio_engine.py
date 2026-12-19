@@ -162,7 +162,12 @@ class AudioEngine:
 
                 if not include_technical:
                     api = host_api_name.casefold()
-                    if api in {"windows directsound", "windows wdm-ks"}:
+                    device_key = f"{host_api_name}|{name}|{channels}ch"
+                    if (
+                        api in {"windows directsound", "windows wdm-ks"}
+                        and not is_default
+                        and device_key != saved_key
+                    ):
                         continue
                     # Keep the system default, the platform's preferred API,
                     # compatible ASIO inputs, and any previously selected input.
@@ -183,7 +188,6 @@ class AudioEngine:
                 if not identity_name:
                     identity_name = name.casefold()
 
-                device_key = f"{host_api_name}|{name}|{channels}ch"
                 input_devices.append({
                     "id": device_id,
                     "key": device_key,
@@ -242,9 +246,7 @@ class AudioEngine:
                         score -= 4
                     if device["host_api"].casefold() == "asio":
                         score -= 1
-                    if any(token in name for token in (
-                        "voicemeeter", "virtual", "reaper", "rearoute",
-                    )):
+                    if "virtual" in name:
                         score += 8
                     if (
                         preferred_api
