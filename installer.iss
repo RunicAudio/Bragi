@@ -1,5 +1,6 @@
 ; Bragi Windows installer
 ; Compiled by GitHub Actions after the Flet Windows build.
+; Installs once under Program Files for every Windows user on the device.
 
 #define AppId "{{com.runicaudio.bragi}}"
 #define AppName "Bragi"
@@ -14,10 +15,10 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=RunicAudio
 AppComments=Guitar training, fretboard learning, tuning, and ear training.
-DefaultDirName={localappdata}\Programs\Bragi
+DefaultDirName={autopf}\Bragi
 DefaultGroupName=Bragi
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
