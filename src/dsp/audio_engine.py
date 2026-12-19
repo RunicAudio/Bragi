@@ -55,21 +55,16 @@ class AudioEngine:
 
         self.stream: Optional[sd.InputStream] = None
 
-        # Persistent application-wide audio input preference.
+        # Persistent audio input preferences.
         self.db = DatabaseManager.get_instance()
-        self.asio_input_mode = self.db.get_setting(
-            "headrush_asio_input_mode", "processed_stereo"
-        )
-        if self.asio_input_mode not in {
-            "processed_stereo", "processed_left", "processed_right", "dry_guitar"
-        }:
-            self.asio_input_mode = "processed_stereo"
+        self.asio_input_channels: List[int] = []
 
         # Runtime device index and persistent device identity.
         self.device_id: Optional[int] = None
         self.device_key: Optional[str] = None
 
         self._initialize_input_device()
+        self._load_asio_input_channels()
 
         self.is_running = False
 
@@ -436,11 +431,13 @@ class AudioEngine:
 
         previous_id = self.device_id
         previous_key = self.device_key
+        previous_asio_channels = list(self.asio_input_channels)
         was_running = self.is_running
 
         self.stop()
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
+        self._load_asio_input_channels()
 
         logger.info("Switching audio input to %s (%s).", selected_device["name"], selected_device["host_api"])
 
@@ -451,45 +448,171 @@ class AudioEngine:
                 logger.warning("Selected input failed. Restoring the previous working input.")
                 self.device_id = previous_id
                 self.device_key = previous_key
+                self.asio_input_channels = previous_asio_channels
                 if previous_id is not None:
                     self.start()
                 return
 
         self.db.set_setting("audio_input_device", self.device_key)
 
-    def set_asio_input_mode(self, mode: str) -> bool:
-        """Persist the HeadRush ASIO source and restart its stream if active."""
-        selectors_by_mode = {
-            "processed_stereo": [2, 3],
-            "processed_left": [2],
-            "processed_right": [3],
-            "dry_guitar": [4],
-        }
-        if mode not in selectors_by_mode:
-            raise ValueError(f"Unsupported HeadRush ASIO input mode: {mode}")
+    def _asio_channels_setting_key(self) -> Optional[str]:
+        """Return the per-device preference key for ASIO channel routing."""
+        if not self.device_key:
+            return None
+        return f"asio_input_channels:{self.device_key}"
 
-        if mode == self.asio_input_mode:
+    def _query_selected_device_info(self) -> Tuple[Dict[str, Any], str]:
+        """Return selected input metadata and its PortAudio host API name."""
+        if self.device_id is not None:
+            info = sd.query_devices(self.device_id, "input")
+        else:
+            info = sd.query_devices(kind="input")
+
+        host_api_index = int(info.get("hostapi", -1))
+        host_apis = sd.query_hostapis()
+        host_api_name = (
+            str(host_apis[host_api_index].get("name", ""))
+            if 0 <= host_api_index < len(host_apis)
+            else ""
+        )
+        return info, host_api_name
+
+    @staticmethod
+    def _default_asio_channels(max_channels: int, device_name: str = "") -> List[int]:
+        """Choose a useful default without assuming a particular ASIO interface."""
+        if "headrush core" in device_name.casefold() and max_channels >= 4:
+            # Preserve the established HeadRush processed stereo default.
+            return [2, 3]
+        return [0, 1] if max_channels >= 2 else [0]
+
+    def _load_asio_input_channels(self) -> None:
+        """Load per-device ASIO routing, migrating the previous HeadRush preference."""
+        self.asio_input_channels = []
+        if self.device_id is None:
+            return
+
+        try:
+            info, host_api_name = self._query_selected_device_info()
+            if host_api_name.casefold() != "asio":
+                return
+
+            max_channels = int(info.get("max_input_channels", 0))
+            if max_channels < 1:
+                return
+
+            setting_key = self._asio_channels_setting_key()
+            saved_value = (
+                self.db.get_setting(setting_key)
+                if setting_key else None
+            )
+            if saved_value:
+                try:
+                    selectors = [int(value) for value in str(saved_value).split(",")]
+                    if (
+                        len(selectors) in (1, 2)
+                        and len(set(selectors)) == len(selectors)
+                        and all(0 <= value < max_channels for value in selectors)
+                    ):
+                        self.asio_input_channels = selectors
+                        return
+                except (TypeError, ValueError):
+                    logger.warning("Ignoring invalid saved ASIO channel routing.")
+
+            device_name = str(info.get("name", ""))
+            legacy_mode = self.db.get_setting("headrush_asio_input_mode")
+            legacy_selectors = {
+                "processed_stereo": [2, 3],
+                "processed_left": [2],
+                "processed_right": [3],
+                "dry_guitar": [4],
+            }
+            if "headrush core" in device_name.casefold() and legacy_mode in legacy_selectors:
+                candidate = legacy_selectors[legacy_mode]
+                if all(channel < max_channels for channel in candidate):
+                    self.asio_input_channels = candidate
+                    return
+
+            self.asio_input_channels = self._default_asio_channels(
+                max_channels, device_name
+            )
+        except Exception as error:
+            logger.warning("Could not load ASIO channel routing: %s", error)
+
+    def get_asio_input_channel_options(self) -> List[Tuple[str, str]]:
+        """Return all supported mono inputs and stereo channel pairs for the selected ASIO device."""
+        if self.device_id is None:
+            return []
+
+        try:
+            info, host_api_name = self._query_selected_device_info()
+            if host_api_name.casefold() != "asio":
+                return []
+            max_channels = int(info.get("max_input_channels", 0))
+        except Exception as error:
+            logger.warning("Could not inspect ASIO input channels: %s", error)
+            return []
+
+        options = [
+            (str(channel), f"Mono — Input {channel + 1}")
+            for channel in range(max_channels)
+        ]
+        options.extend(
+            (
+                f"{left},{right}",
+                f"Stereo — Inputs {left + 1} + {right + 1}",
+            )
+            for left in range(max_channels)
+            for right in range(left + 1, max_channels)
+        )
+        return options
+
+    def set_asio_input_channels(self, selectors: List[int]) -> bool:
+        """Set one mono channel or two independently selected ASIO channels."""
+        if self.device_id is None:
+            raise ValueError("No audio input device is selected.")
+
+        info, host_api_name = self._query_selected_device_info()
+        if host_api_name.casefold() != "asio":
+            raise ValueError("The selected audio device does not use ASIO.")
+
+        max_channels = int(info.get("max_input_channels", 0))
+        selected = [int(channel) for channel in selectors]
+        if (
+            len(selected) not in (1, 2)
+            or len(set(selected)) != len(selected)
+            or any(channel < 0 or channel >= max_channels for channel in selected)
+        ):
+            raise ValueError(
+                f"Select one or two distinct ASIO inputs between 1 and {max_channels}."
+            )
+
+        if selected == self.asio_input_channels:
             return True
 
-        previous_mode = self.asio_input_mode
+        previous = list(self.asio_input_channels)
         was_running = self.is_running
         self.stop()
-        self.asio_input_mode = mode
+        self.asio_input_channels = selected
 
         if was_running:
             self.start()
             if not self.is_running:
                 logger.warning(
-                    "HeadRush ASIO mode %s failed. Restoring %s.",
-                    mode,
-                    previous_mode,
+                    "ASIO input routing %s failed. Restoring %s.",
+                    selected,
+                    previous,
                 )
-                self.asio_input_mode = previous_mode
+                self.asio_input_channels = previous
                 self.start()
                 return False
 
-        self.db.set_setting("headrush_asio_input_mode", mode)
-        logger.info("HeadRush ASIO input mode set to %s.", mode)
+        setting_key = self._asio_channels_setting_key()
+        if setting_key:
+            self.db.set_setting(
+                setting_key,
+                ",".join(str(channel) for channel in selected),
+            )
+        logger.info("ASIO input channels set to %s.", [channel + 1 for channel in selected])
         return True
 
     def start(self) -> None:
@@ -507,45 +630,35 @@ class AudioEngine:
 
             self._dsp_thread = None
 
-        # Check which audio formats the selected device supports.
-        # The HeadRush Core processed stereo signal uses physical ASIO inputs 3 and 4.
-        # PortAudio numbers these channel selections starting at zero.
+        # Inspect the selected device and determine its native audio backend.
         asio_channel_selectors = None
         try:
-            if self.device_id is not None:
-                dev_info = sd.query_devices(self.device_id, "input")
-            else:
-                dev_info = sd.query_devices(kind="input")
-
+            dev_info, host_api_name = self._query_selected_device_info()
             native_sr = int(dev_info.get("default_samplerate", 44100))
-            max_channels = max(
-                1,
-                int(dev_info.get("max_input_channels", 1)),
-            )
+            max_channels = max(1, int(dev_info.get("max_input_channels", 1)))
 
-            host_api_index = int(dev_info.get("hostapi", -1))
-            host_apis = sd.query_hostapis()
-            host_api_name = (
-                str(host_apis[host_api_index].get("name", ""))
-                if 0 <= host_api_index < len(host_apis)
-                else ""
-            )
-            device_name = str(dev_info.get("name", ""))
-
-            if (
-                host_api_name.casefold() == "asio"
-                and "headrush core" in device_name.casefold()
-            ):
-                selectors_by_mode = {
-                    "processed_stereo": [2, 3],
-                    "processed_left": [2],
-                    "processed_right": [3],
-                    "dry_guitar": [4],
-                }
-                asio_channel_selectors = selectors_by_mode[
-                    self.asio_input_mode
-                ]
-                logger.debug("HeadRush Core ASIO mode %s uses input channel(s) %s.", self.asio_input_mode, [selector + 1 for selector in asio_channel_selectors])
+            if host_api_name.casefold() == "asio":
+                if not self.asio_input_channels:
+                    self.asio_input_channels = self._default_asio_channels(
+                        max_channels, str(dev_info.get("name", ""))
+                    )
+                asio_channel_selectors = list(self.asio_input_channels)
+                if (
+                    len(asio_channel_selectors) not in (1, 2)
+                    or len(set(asio_channel_selectors)) != len(asio_channel_selectors)
+                    or any(
+                        channel < 0 or channel >= max_channels
+                        for channel in asio_channel_selectors
+                    )
+                ):
+                    raise ValueError(
+                        f"Invalid ASIO channel selection {asio_channel_selectors} "
+                        f"for a device with {max_channels} input channel(s)."
+                    )
+                logger.debug(
+                    "ASIO input routing uses channel(s) %s.",
+                    [channel + 1 for channel in asio_channel_selectors],
+                )
 
         except Exception as error:
             logger.error(
@@ -562,19 +675,18 @@ class AudioEngine:
             48000 if native_sr != 48000 else 44100,
         ]
 
-        # The HeadRush ASIO driver needs specific physical channel selections.
-        # Other ASIO devices and other audio systems use the standard setup.
+        # ASIO requires explicit physical channel selectors. Other backends
+        # retain the existing channel-count fallback behavior.
         if asio_channel_selectors is not None:
             try:
                 channel_configs = [(
                     len(asio_channel_selectors),
-                    sd.AsioSettings(
-                        channel_selectors=asio_channel_selectors
-                    ),
+                    sd.AsioSettings(channel_selectors=asio_channel_selectors),
                 )]
             except Exception as error:
                 logger.error(
-                    "Could not configure HeadRush ASIO input channels: %s",
+                    "Could not configure ASIO input channels %s: %s",
+                    asio_channel_selectors,
                     error,
                     exc_info=logger.isEnabledFor(logging.DEBUG),
                 )
