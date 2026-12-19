@@ -1827,77 +1827,109 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
 
 class TestASIOConfigurationRegressionCoverage:
 
-    def test_restores_saved_headrush_asio_mode_on_initialization(
+    def test_migrates_saved_headrush_mode_to_per_device_channels(
         self, audio_engine, monkeypatch
     ):
-        audio_engine.db.set_setting(
-            "headrush_asio_input_mode", "dry_guitar"
+        audio_engine.db.set_setting("headrush_asio_input_mode", "dry_guitar")
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: {
+                "name": "HeadRush Core ASIO",
+                "hostapi": 2,
+                "default_samplerate": 48000,
+                "max_input_channels": 6,
+            },
         )
         monkeypatch.setattr(
-            "dsp.audio_engine.DatabaseManager.get_instance",
-            lambda: audio_engine.db,
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
         )
+        audio_engine.device_id = 12
+        audio_engine.device_key = "ASIO|HeadRush Core ASIO|6ch"
 
-        restored_engine = AudioEngine()
+        audio_engine._load_asio_input_channels()
 
-        assert restored_engine.asio_input_mode == "dry_guitar"
-        assert restored_engine.is_running is False
+        assert audio_engine.asio_input_channels == [4]
 
-    def test_invalid_saved_asio_mode_defaults_to_processed_stereo(
+    def test_switching_asio_channels_restarts_active_stream_and_persists(
         self, audio_engine, monkeypatch
     ):
-        audio_engine.db.set_setting(
-            "headrush_asio_input_mode", "invalid_mode"
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: {
+                "name": "Generic ASIO Interface",
+                "hostapi": 2,
+                "default_samplerate": 48000,
+                "max_input_channels": 4,
+            },
         )
         monkeypatch.setattr(
-            "dsp.audio_engine.DatabaseManager.get_instance",
-            lambda: audio_engine.db,
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
         )
-
-        restored_engine = AudioEngine()
-
-        assert restored_engine.asio_input_mode == "processed_stereo"
-
-    def test_switching_asio_mode_restarts_active_stream_and_persists(
-        self, audio_engine, monkeypatch
-    ):
+        audio_engine.device_id = 12
+        audio_engine.device_key = "ASIO|Generic ASIO Interface|4ch"
+        audio_engine.asio_input_channels = [0, 1]
         audio_engine.is_running = True
-        audio_engine.stream = MagicMock()
         stop = MagicMock(
             side_effect=lambda: setattr(audio_engine, "is_running", False)
         )
-        start_modes = []
+        selected_routes = []
 
         def restart():
-            start_modes.append(audio_engine.asio_input_mode)
+            selected_routes.append(list(audio_engine.asio_input_channels))
             audio_engine.is_running = True
 
         monkeypatch.setattr(audio_engine, "stop", stop)
         monkeypatch.setattr(audio_engine, "start", restart)
 
-        result = audio_engine.set_asio_input_mode("processed_right")
+        assert audio_engine.set_asio_input_channels([2, 3]) is True
 
-        assert result is True
         stop.assert_called_once()
-        assert start_modes == ["processed_right"]
+        assert selected_routes == [[2, 3]]
         assert audio_engine.is_running is True
-        assert audio_engine.asio_input_mode == "processed_right"
+        assert audio_engine.asio_input_channels == [2, 3]
         assert audio_engine.db.get_setting(
-            "headrush_asio_input_mode"
-        ) == "processed_right"
+            "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
+        ) == "2,3"
 
-    def test_failed_asio_mode_restart_rolls_back_previous_mode(
+    def test_failed_asio_channel_restart_rolls_back_previous_route(
         self, audio_engine, monkeypatch
     ):
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: {
+                "name": "Generic ASIO Interface",
+                "hostapi": 2,
+                "default_samplerate": 48000,
+                "max_input_channels": 4,
+            },
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        audio_engine.device_id = 12
+        audio_engine.device_key = "ASIO|Generic ASIO Interface|4ch"
+        audio_engine.asio_input_channels = [0, 1]
         audio_engine.is_running = True
-        audio_engine.asio_input_mode = "processed_stereo"
-        start_modes = []
+        attempted_routes = []
 
         def restart():
-            start_modes.append(audio_engine.asio_input_mode)
-            audio_engine.is_running = (
-                audio_engine.asio_input_mode == "processed_stereo"
-            )
+            attempted_routes.append(list(audio_engine.asio_input_channels))
+            audio_engine.is_running = audio_engine.asio_input_channels == [0, 1]
 
         monkeypatch.setattr(
             audio_engine,
@@ -1906,14 +1938,12 @@ class TestASIOConfigurationRegressionCoverage:
         )
         monkeypatch.setattr(audio_engine, "start", restart)
 
-        result = audio_engine.set_asio_input_mode("dry_guitar")
-
-        assert result is False
-        assert start_modes == ["dry_guitar", "processed_stereo"]
-        assert audio_engine.asio_input_mode == "processed_stereo"
+        assert audio_engine.set_asio_input_channels([2, 3]) is False
+        assert attempted_routes == [[2, 3], [0, 1]]
+        assert audio_engine.asio_input_channels == [0, 1]
         assert audio_engine.is_running is True
         assert audio_engine.db.get_setting(
-            "headrush_asio_input_mode"
+            "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
         ) is None
 
     def test_wasapi_stream_uses_generic_setup_without_asio_settings(
