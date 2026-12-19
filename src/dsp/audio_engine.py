@@ -85,6 +85,7 @@ class AudioEngine:
         self._arpeggio_history: List[Tuple[int, float]] = []
         self._last_ui_notify_time = 0.0
         self._active_strum_pcs: Set[int] = set()
+        self._last_error_log_times: Dict[str, float] = {}
 
     @classmethod
     def get_instance(cls) -> "AudioEngine":
@@ -338,6 +339,26 @@ class AudioEngine:
 
         logger.info("Audio input selected: %s (%s).", selected_device["name"], selected_device["host_api"])
 
+    def _log_throttled_error(
+        self,
+        key: str,
+        message: str,
+        error: Exception,
+        interval: float = 5.0,
+    ) -> None:
+        """Limit repeated audio-thread errors to one message per interval."""
+        now = time.monotonic()
+        last_logged = self._last_error_log_times.get(key, 0.0)
+        if now - last_logged < interval:
+            return
+
+        self._last_error_log_times[key] = now
+        logger.error(
+            "%s: %s",
+            message,
+            error,
+            exc_info=logger.isEnabledFor(logging.DEBUG),
+        )
     def set_ui_page(self, page) -> None:
         """Register or detach the Flet page safely across threads."""
         with self._ui_page_lock:
@@ -459,6 +480,7 @@ class AudioEngine:
                 return False
 
         self.db.set_setting("headrush_asio_input_mode", mode)
+        logger.info("HeadRush ASIO input mode set to %s.", mode)
         return True
 
     def start(self) -> None:
@@ -697,8 +719,12 @@ class AudioEngine:
                 except queue.Full:
                     pass
 
-        except Exception as e:
-            logger.exception("Audio callback error.")
+        except Exception as error:
+            self._log_throttled_error(
+                "audio_callback",
+                "Audio callback error",
+                error,
+            )
 
     def _process_audio_queue(self) -> None:
         """Process queued audio independently of the PortAudio callback."""
@@ -753,8 +779,12 @@ class AudioEngine:
                     if not self._dsp_stop_event.is_set():
                         self._dispatch_live_pitch(live_pitch)
 
-            except Exception as e:
-                logger.exception("DSP worker error.")
+            except Exception as error:
+                self._log_throttled_error(
+                    "dsp_worker",
+                    "DSP worker error",
+                    error,
+                )
 
 
     async def _publish_live_pitch(self, live_pitch: LivePitch) -> None:
