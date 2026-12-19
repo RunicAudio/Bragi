@@ -136,6 +136,43 @@ class TestAudioEngineInitialization:
         assert audio_engine.pitch_tracker.sample_rate == 44100
         assert audio_engine.chroma_analyzer.sample_rate == 44100
 
+    def test_does_not_auto_select_asio_when_no_system_default_exists(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "ASIO Interface",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "System Audio Input",
+                "hostapi": 1,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "ASIO"}, {"name": "Windows WASAPI"}],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.default.device",
+            [-1, -1],
+        )
+
+        engine = AudioEngine()
+        try:
+            assert engine.device_id == 1
+            assert engine.device_key.startswith("Windows WASAPI|")
+        finally:
+            engine.stop()
+
 
 class TestAudioDeviceDiscovery:
 
