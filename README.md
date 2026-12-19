@@ -87,7 +87,7 @@ Home is the central navigation screen. It provides access to the main practice s
 The header navigation includes clearly labeled utility buttons:
 
 - **Config** (music-note icon) opens the instrument and string-tuning configuration. Choose your instrument, set the number of strings and frets, and select standard or custom tuning.
-- **Audio Input** (microphone icon) opens the audio input settings. Choose the device connected to your instrument, access advanced devices and HeadRush ASIO input modes when available, and test the incoming signal.
+- **Audio Input** (microphone icon) opens the audio input settings. Choose the device connected to your instrument, configure ASIO input channels when using an ASIO interface, and test the incoming signal.
 
 The icons remain in place, but the text labels make each control easier to identify.
 
@@ -338,20 +338,20 @@ The Trainer and Tuner need an audio input that receives your instrument signal. 
 
 If you have several audio devices installed, Bragi may show a curated list of likely input devices rather than every endpoint exposed by the operating system. Advanced device options are available when you need to inspect additional inputs.
 
-### ASIO and the HeadRush Core
+### ASIO audio interfaces
 
-On Windows, Bragi supports ASIO input through PortAudio. ASIO can be useful when working with an interface that provides its own ASIO driver.
+On Windows, Bragi supports ASIO input through PortAudio for any compatible audio interface with an installed ASIO driver. ASIO devices appear in the advanced input list.
 
-The HeadRush Core has additional input modes available when selected through its ASIO driver:
+When an ASIO device is selected, use **ASIO input channels** to choose the signal Bragi receives:
 
-- **Processed Stereo:** receives the processed stereo signal.
-- **Processed Left:** receives the left processed channel.
-- **Processed Right:** receives the right processed channel.
-- **Dry Guitar:** receives the dry guitar input.
+- **Mono:** select any individual hardware input.
+- **Stereo:** select any two distinct hardware inputs as a stereo pair.
 
-Choose the mode that matches the signal you want Bragi to analyze. If you are using effects or amp processing in the HeadRush, the processed modes are generally the relevant starting point. Use Dry Guitar when you specifically want the unprocessed guitar signal.
+The available choices are detected from the selected device's reported input-channel count. Bragi remembers the channel routing separately for each ASIO device.
 
-The exact device names and available modes depend on the connected hardware and installed drivers. ASIO support described here is for Windows.
+For the HeadRush Core, Bragi keeps the established processed-stereo inputs as the default. You can change the routing to any other available mono input or stereo pair, including the dry guitar input. The channel numbers and signal paths depend on the interface and its driver documentation.
+
+ASIO support described here is Windows-specific. The interface must provide a working ASIO driver; Bragi cannot expose ASIO for hardware whose manufacturer does not provide one.
 
 ### Getting a clean signal
 
@@ -578,7 +578,7 @@ Some important boundaries of the current implementation:
 - Arpeggio recognition checks accumulated chord tones; it does not validate the exact picking sequence or rhythm.
 - Scale Recognition checks notes one at a time; it is not a general polyphonic scale-transcription system.
 - Audio-device names, driver behavior, and available input modes depend on the operating system and connected hardware.
-- ASIO and the additional HeadRush Core input modes are Windows-specific.
+- ASIO input and per-device channel routing are available on Windows for compatible interfaces with installed ASIO drivers.
 - Windows is the primary environment for audio-device development and testing. macOS and Linux packages are provided, but audio compatibility should be validated on the individual system.
 - Android and iOS are not current release targets.
 
