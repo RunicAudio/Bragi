@@ -16,9 +16,7 @@ from domain.gamification_policy import (
 )
 
 
-# ============================================================
-# LEVEL CALCULATION
-# ============================================================
+# Check player level calculations.
 
 @pytest.mark.parametrize(
     ("total_xp", "expected_level"),
@@ -50,9 +48,7 @@ def test_calculate_level_increases_at_threshold():
     assert GamificationPolicy.calculate_level(50) == 2
 
 
-# ============================================================
-# XP CALCULATION
-# ============================================================
+# Check experience point calculations.
 
 def test_incorrect_attempt_awards_zero_xp():
     assert GamificationPolicy.calculate_attempt_xp(
@@ -102,9 +98,7 @@ def test_zero_response_time_does_not_get_speed_bonus():
     ) == 15
 
 
-# ============================================================
-# STREAK BONUS
-# ============================================================
+# Check practice streak bonuses.
 
 @pytest.mark.parametrize(
     ("streak", "expected_xp"),
@@ -147,9 +141,7 @@ def test_streak_bonus_is_capped():
     ) == 35
 
 
-# ============================================================
-# HERO BOSS PROGRESS
-# ============================================================
+# Check Hero Boss progress.
 
 def test_hero_boss_default_progress():
     boss = HeroBossProgress()
@@ -227,9 +219,7 @@ def test_hero_boss_progress_can_exceed_requirement():
     assert boss.is_boss_defeated is True
 
 
-# ============================================================
-# BADGE DEFINITIONS
-# ============================================================
+# Check badge definitions.
 
 def test_system_badges_contains_40_badges():
     assert len(SYSTEM_BADGES) == 40
