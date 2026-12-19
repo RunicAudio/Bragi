@@ -226,8 +226,8 @@ class DeviceModal(ft.AlertDialog):
 
         self.audio_engine.set_device(device_key)
 
-        # set_device can reject a device whose stream cannot be opened.
-        # Re-read engine state so the selector always reflects the real input.
+        # The audio engine may reject a device if it cannot open its input stream.
+        # Refresh the selection so it shows the input that is actually active.
         self._populate_devices()
         if self.page:
             self.update()
@@ -244,7 +244,7 @@ class DeviceModal(ft.AlertDialog):
     def _refresh_devices(self, e: ft.ControlEvent) -> None:
         self.audio_engine.stop()
 
-        # Re-resolve the saved preference against currently connected devices.
+        # Match the saved device preference against the devices currently connected.
         self.audio_engine._initialize_input_device()
 
         self._populate_devices()

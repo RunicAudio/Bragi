@@ -32,7 +32,7 @@ class InstrumentModal(ft.AlertDialog):
     def __init__(self) -> None:
         self.app_state = AppState.get_instance()
 
-        # Start with the active player's saved configuration.
+        # Load the active player's saved instrument settings.
         self.configuration = self.app_state.instrument_configuration
 
         self.instrument_type = self.configuration.instrument_type

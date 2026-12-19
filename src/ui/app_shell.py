@@ -33,7 +33,7 @@ class AppShell(ft.Stack):
 
         self.app_state = AppState.get_instance()
 
-        # Background image assigned to each application view.
+        # Set the background image for each view.
         self.backgrounds = {
             ActiveViewMode.HOME: "home_bg.png",
             ActiveViewMode.TRAINER: "trainer_bg.png",
@@ -42,7 +42,7 @@ class AppShell(ft.Stack):
             ActiveViewMode.ANALYTICS: "analytic_bg.png",
         }
 
-        # Background image control.
+        # Display the selected background image.
         self.background_image = ft.Image(
             src=self.backgrounds[ActiveViewMode.HOME],
             fit="cover",
@@ -53,22 +53,22 @@ class AppShell(ft.Stack):
             ),
         )
 
-        # Header navigation.
+        # Add the navigation bar.
         self.header_nav = HeaderNav(
             on_open_device=self._open_device_modal,
             on_open_instrument=self._open_instrument_modal,
         )
 
-        # Active view container.
+        # Show the currently selected view.
         self.view_container = ft.Container(
             expand=True,
             padding=16,
         )
 
-        # Shared motivational footer: its message changes only when the active view changes.
+        # Show a practice message that changes when the selected view changes.
         self.motivational_footer = MotivationalFooter()
 
-        # Main application layout.
+        # Arrange the header, view, and footer.
         self.controls = [
             self.background_image,
             ft.Column(
@@ -87,7 +87,7 @@ class AppShell(ft.Stack):
 
         current_view = self.app_state.current_view
 
-        # Select the appropriate background.
+        # Choose the background for the selected view.
         background = self.backgrounds.get(
             current_view,
             "home_bg.png",
@@ -95,10 +95,10 @@ class AppShell(ft.Stack):
 
         self.background_image.src = background
 
-        # Update the displayed view.
+        # Replace the content with the selected view.
         self.view_container.content = view_control
 
-        # Refresh the application.
+        # Apply the layout changes.
         if self.app_page is not None:
             try:
                 self.app_page.update()
