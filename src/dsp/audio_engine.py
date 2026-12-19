@@ -283,8 +283,12 @@ class AudioEngine:
             )
             logger.debug("Returning %s input device(s) in %s mode.", len(input_devices), mode)
 
-        except Exception:
-            logger.exception("Failed to query audio devices.")
+        except Exception as error:
+            logger.error(
+                "Failed to query audio devices: %s",
+                error,
+                exc_info=logger.isEnabledFor(logging.DEBUG),
+            )
 
         return input_devices
 
@@ -543,8 +547,12 @@ class AudioEngine:
                 ]
                 logger.debug("HeadRush Core ASIO mode %s uses input channel(s) %s.", self.asio_input_mode, [selector + 1 for selector in asio_channel_selectors])
 
-        except Exception:
-            logger.exception("Could not query the selected audio device.")
+        except Exception as error:
+            logger.error(
+                "Could not query the selected audio device: %s",
+                error,
+                exc_info=logger.isEnabledFor(logging.DEBUG),
+            )
             native_sr = self.sample_rate
             max_channels = 1
 
@@ -564,8 +572,12 @@ class AudioEngine:
                         channel_selectors=asio_channel_selectors
                     ),
                 )]
-            except Exception:
-                logger.exception("Could not configure HeadRush ASIO input channels.")
+            except Exception as error:
+                logger.error(
+                    "Could not configure HeadRush ASIO input channels: %s",
+                    error,
+                    exc_info=logger.isEnabledFor(logging.DEBUG),
+                )
                 return
         else:
             channel_configs = [
