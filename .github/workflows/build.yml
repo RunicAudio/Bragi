@@ -108,7 +108,7 @@ jobs:
           name: windows-release
           path: build/installer/Bragi-${{ needs.test.outputs.version }}-setup.exe
           if-no-files-found: error
-          archive: false
+          archive: true
 
   build-linux:
     name: Build Linux tar.gz
@@ -149,7 +149,7 @@ jobs:
           name: linux-release
           path: Bragi-${{ needs.test.outputs.version }}-Linux-x64.tar.gz
           if-no-files-found: error
-          archive: false
+          archive: true
 
   build-macos:
     name: Build macOS disk image
@@ -203,7 +203,7 @@ jobs:
           name: macos-release
           path: Bragi-${{ needs.test.outputs.version }}-macOS-universal.dmg
           if-no-files-found: error
-          archive: false
+          archive: true
 
   publish-release:
     name: Publish GitHub Release
