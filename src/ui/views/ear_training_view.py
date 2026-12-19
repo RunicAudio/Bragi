@@ -108,7 +108,6 @@ class EarTrainingView(ft.Container):
             self._refresh_view()
 
     # Build the question and answer display.
-    # ------------------------------------------------------------------
 
     def _level_name(self, level: EarTrainingLevel) -> str:
         return self.LEVEL_NAMES[level]
@@ -253,9 +252,7 @@ class EarTrainingView(ft.Container):
         if target_page is not None:
             target_page.show_dialog(modal)
 
-    # ------------------------------------------------------------------
     # Handle actions in the current training session.
-    # ------------------------------------------------------------------
 
     def _select_level(self, level: EarTrainingLevel) -> None:
         try:
@@ -370,9 +367,7 @@ class EarTrainingView(ft.Container):
         if self.page is not None:
             self.update()
 
-    # ------------------------------------------------------------------
     # Arrange the Ear Training page.
-    # ------------------------------------------------------------------
 
     def _build_content(self) -> ft.Control:
         question = self.session.current_question
