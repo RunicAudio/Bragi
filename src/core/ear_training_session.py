@@ -117,7 +117,7 @@ class EarTrainingSession:
         except (ValueError, TypeError):
             raise ValueError("Invalid Ear Training level.") from None
 
-                if selected_level not in LEVEL_EXERCISES:
+        if selected_level not in LEVEL_EXERCISES:
             raise ValueError("This level is not implemented yet.")
 
         self.current_level = selected_level
