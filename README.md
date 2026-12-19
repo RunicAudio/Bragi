@@ -22,10 +22,11 @@ Bragi is developed in Python using Flet. Its audio system uses SoundDevice and P
 
 ### What's New in v1.0.1
 
-- **Expanded ASIO compatibility:** Bragi can use compatible ASIO audio interfaces on Windows, rather than being limited to a specific device.
+- **Generic audio input support:** Bragi detects supported microphones, audio interfaces, and other input devices across available audio backends.
+- **Expanded ASIO compatibility:** Compatible ASIO devices on Windows can be selected alongside other supported inputs.
 - **Flexible input routing:** Choose any available mono input or a pair of distinct inputs for stereo operation.
 - **Per-device preferences:** Bragi remembers ASIO channel routing separately for each interface.
-- **HeadRush Core support:** Processed stereo remains the default routing, with the option to select other available inputs, including the dry guitar signal.
+- **Default input selection:** Bragi starts with the operating system's default input until you select another detected device.
 - **Clearer audio configuration:** The Audio Input and Config controls have descriptive labels, making key settings easier to identify.
 
 - [Download Bragi from GitHub Releases](https://github.com/RunicAudio/Bragi/releases)
@@ -344,22 +345,22 @@ The Trainer and Tuner need an audio input that receives your instrument signal. 
 4. Confirm the device's input level is working.
 5. Return to the Trainer or Tuner and test a note.
 
-If you have several audio devices installed, Bragi may show a curated list of likely input devices rather than every endpoint exposed by the operating system. Advanced device options are available when you need to inspect additional inputs.
+Bragi initially selects the operating system's default input device. You can select any other detected input in the Audio Input settings. Your selection is saved and restored while that device remains available. Enable **Show advanced devices** to inspect additional supported inputs and driver endpoints.
+
+Bragi uses the selected device through its available PortAudio host API. Device names, available inputs, channel counts, and supported backends are detected from the system rather than assumed from a particular manufacturer or interface.
 
 ### ASIO audio interfaces
 
-On Windows, Bragi supports ASIO input through PortAudio for any compatible audio interface with an installed ASIO driver. ASIO devices appear in the advanced input list.
+On Windows, Bragi supports ASIO input through PortAudio for any compatible device with an installed ASIO driver. Compatible ASIO inputs are included in the standard input list when available; advanced device options expose additional supported endpoints.
 
 When an ASIO device is selected, use **ASIO input channels** to choose the signal Bragi receives:
 
-- **Mono:** select any individual hardware input.
-- **Stereo:** select any two distinct hardware inputs as a stereo pair.
+- **Mono:** select any individual input reported by the driver.
+- **Stereo:** select any two distinct inputs reported by the driver.
 
-The available choices are detected from the selected device's reported input-channel count. Bragi remembers the channel routing separately for each ASIO device.
+The available choices are generated from the selected device's reported input-channel count. By default, Bragi selects the first available stereo pair, or the only available mono input. You can change the routing, and Bragi remembers the selection separately for each ASIO device.
 
-For the HeadRush Core, Bragi keeps the established processed-stereo inputs as the default. You can change the routing to any other available mono input or stereo pair, including the dry guitar input. The channel numbers and signal paths depend on the interface and its driver documentation.
-
-ASIO support described here is Windows-specific. The interface must provide a working ASIO driver; Bragi cannot expose ASIO for hardware whose manufacturer does not provide one.
+ASIO support described here is Windows-specific. The device must provide a working ASIO driver; Bragi cannot expose ASIO for hardware whose manufacturer does not provide one.
 
 ### Getting a clean signal
 
