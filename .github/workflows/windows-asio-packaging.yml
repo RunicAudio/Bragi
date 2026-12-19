@@ -1,0 +1,88 @@
+name: Windows ASIO Packaging Check
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - ".github/workflows/windows-asio-packaging.yml"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - "src/**"
+      - "installer.iss"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build and verify Windows ASIO package
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out dev
+        uses: actions/checkout@v6
+        with:
+          ref: dev
+
+      - name: Build Windows application
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: windows
+          runner-python-version: "3.12"
+          bundled-python-version: "3.12"
+          build-version: "1.0.0"
+          build-number: ${{ github.run_number }}
+          output-directory: build/windows
+          archive-output: false
+
+      - name: Verify application and ASIO-capable PortAudio DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $app = "build/windows/Bragi.exe"
+          if (-not (Test-Path $app)) {
+            Get-ChildItem build/windows -Recurse | Select-Object FullName
+            throw "Bragi.exe was not produced."
+          }
+
+          $portAudioDlls = @(Get-ChildItem build/windows -Recurse -File -Filter "libportaudio64bit.dll")
+          if ($portAudioDlls.Count -eq 0) {
+            Get-ChildItem build/windows -Recurse | Select-Object FullName
+            throw "The bundled ASIO-capable libportaudio64bit.dll is missing from the Windows application."
+          }
+
+          Write-Host "Found bundled PortAudio DLL:"
+          $portAudioDlls | ForEach-Object { Write-Host $_.FullName }
+
+          $sounddeviceMetadata = @(Get-ChildItem build/windows -Recurse -File -Filter "sounddevice.py")
+          if ($sounddeviceMetadata.Count -eq 0) {
+            throw "sounddevice.py was not found in the packaged application."
+          }
+
+          Write-Host "Found packaged sounddevice module:"
+          $sounddeviceMetadata | ForEach-Object { Write-Host $_.FullName }
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          iscc "/DAppVersion=1.0.0" installer.iss
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE."
+          }
+
+          $installer = "build/installer/Bragi-1.0.0-setup.exe"
+          if (-not (Test-Path $installer)) {
+            throw "Expected installer was not produced: $installer"
+          }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: bragi-windows-asio-test
+          path: build/installer/Bragi-1.0.0-setup.exe
+          if-no-files-found: error
+          archive: false
