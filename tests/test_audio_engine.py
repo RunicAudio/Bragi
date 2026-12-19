@@ -1736,3 +1736,179 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
     assert audio_engine._dsp_thread is previous_worker
     assert previous_worker.join_calls == [3.0]
     assert audio_engine.is_running is False
+
+class TestASIOConfigurationRegressionCoverage:
+
+    def test_restores_saved_headrush_asio_mode_on_initialization(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.db.set_setting(
+            "headrush_asio_input_mode", "dry_guitar"
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.DatabaseManager.get_instance",
+            lambda: audio_engine.db,
+        )
+
+        restored_engine = AudioEngine()
+
+        assert restored_engine.asio_input_mode == "dry_guitar"
+        assert restored_engine.is_running is False
+
+    def test_invalid_saved_asio_mode_defaults_to_processed_stereo(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.db.set_setting(
+            "headrush_asio_input_mode", "invalid_mode"
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.DatabaseManager.get_instance",
+            lambda: audio_engine.db,
+        )
+
+        restored_engine = AudioEngine()
+
+        assert restored_engine.asio_input_mode == "processed_stereo"
+
+    def test_switching_asio_mode_restarts_active_stream_and_persists(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.is_running = True
+        audio_engine.stream = MagicMock()
+        stop = MagicMock(
+            side_effect=lambda: setattr(audio_engine, "is_running", False)
+        )
+        start_modes = []
+
+        def restart():
+            start_modes.append(audio_engine.asio_input_mode)
+            audio_engine.is_running = True
+
+        monkeypatch.setattr(audio_engine, "stop", stop)
+        monkeypatch.setattr(audio_engine, "start", restart)
+
+        result = audio_engine.set_asio_input_mode("processed_right")
+
+        assert result is True
+        stop.assert_called_once()
+        assert start_modes == ["processed_right"]
+        assert audio_engine.is_running is True
+        assert audio_engine.asio_input_mode == "processed_right"
+        assert audio_engine.db.get_setting(
+            "headrush_asio_input_mode"
+        ) == "processed_right"
+
+    def test_failed_asio_mode_restart_rolls_back_previous_mode(
+        self, audio_engine, monkeypatch
+    ):
+        audio_engine.is_running = True
+        audio_engine.asio_input_mode = "processed_stereo"
+        start_modes = []
+
+        def restart():
+            start_modes.append(audio_engine.asio_input_mode)
+            audio_engine.is_running = (
+                audio_engine.asio_input_mode == "processed_stereo"
+            )
+
+        monkeypatch.setattr(
+            audio_engine,
+            "stop",
+            lambda: setattr(audio_engine, "is_running", False),
+        )
+        monkeypatch.setattr(audio_engine, "start", restart)
+
+        result = audio_engine.set_asio_input_mode("dry_guitar")
+
+        assert result is False
+        assert start_modes == ["dry_guitar", "processed_stereo"]
+        assert audio_engine.asio_input_mode == "processed_stereo"
+        assert audio_engine.is_running is True
+        assert audio_engine.db.get_setting(
+            "headrush_asio_input_mode"
+        ) is None
+
+    def test_wasapi_stream_uses_generic_setup_without_asio_settings(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "Microphone Array",
+            "hostapi": 1,
+            "default_samplerate": 48000,
+            "max_input_channels": 2,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+            ],
+        )
+        asio_settings_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            asio_settings_factory,
+        )
+        stream = MagicMock()
+        stream_factory = MagicMock(return_value=stream)
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            stream_factory,
+        )
+
+        audio_engine.device_id = 1
+        audio_engine.start()
+
+        try:
+            stream_kwargs = stream_factory.call_args.kwargs
+            assert stream_kwargs["device"] == 1
+            assert stream_kwargs["samplerate"] == 48000
+            assert stream_kwargs["channels"] == 1
+            assert "extra_settings" not in stream_kwargs
+            asio_settings_factory.assert_not_called()
+            stream.start.assert_called_once()
+        finally:
+            audio_engine.stop()
+
+    def test_headrush_asio_configuration_failure_leaves_engine_stopped(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "HeadRush Core ASIO",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            MagicMock(side_effect=RuntimeError("ASIO setup unavailable")),
+        )
+        stream_factory = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            stream_factory,
+        )
+
+        audio_engine.device_id = 12
+        audio_engine.start()
+
+        assert audio_engine.is_running is False
+        assert audio_engine.stream is None
+        assert audio_engine._dsp_thread is None
+        stream_factory.assert_not_called()
