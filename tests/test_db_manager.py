@@ -1011,10 +1011,10 @@ def test_get_setting_returns_default_when_missing(db):
 
 
 def test_set_and_get_setting(db):
-    db.set_setting("audio_input_device", "Windows WASAPI|HeadRush Core|Multichannel")
+    db.set_setting("audio_input_device", "Windows WASAPI|Generic Audio Interface|Multichannel")
 
     assert db.get_setting("audio_input_device") == (
-        "Windows WASAPI|HeadRush Core|Multichannel"
+        "Windows WASAPI|Generic Audio Interface|Multichannel"
     )
 
 
@@ -1026,13 +1026,13 @@ def test_set_setting_updates_existing_value(db):
 
 
 def test_settings_are_global_across_players(db):
-    db.set_setting("audio_input_device", "Windows WASAPI|HeadRush Core|Multichannel")
+    db.set_setting("audio_input_device", "Windows WASAPI|Generic Audio Interface|Multichannel")
 
     player_id = db.create_player("Alex")
     db.set_active_player_id(player_id)
 
     assert db.get_setting("audio_input_device") == (
-        "Windows WASAPI|HeadRush Core|Multichannel"
+        "Windows WASAPI|Generic Audio Interface|Multichannel"
     )
 
 
