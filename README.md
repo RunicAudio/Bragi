@@ -20,6 +20,14 @@ Bragi is developed in Python using Flet. Its audio system uses SoundDevice and P
 
 **Current project version: 1.0.1**
 
+### What's New in v1.0.1
+
+- **Expanded ASIO compatibility:** Bragi can use compatible ASIO audio interfaces on Windows, rather than being limited to a specific device.
+- **Flexible input routing:** Choose any available mono input or a pair of distinct inputs for stereo operation.
+- **Per-device preferences:** Bragi remembers ASIO channel routing separately for each interface.
+- **HeadRush Core support:** Processed stereo remains the default routing, with the option to select other available inputs, including the dry guitar signal.
+- **Clearer audio configuration:** The Audio Input and Config controls have descriptive labels, making key settings easier to identify.
+
 - [Download Bragi from GitHub Releases](https://github.com/RunicAudio/Bragi/releases)
 - [Report a problem or request a feature](https://github.com/RunicAudio/Bragi/issues)
 - [View the source repository](https://github.com/RunicAudio/Bragi)
