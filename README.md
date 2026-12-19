@@ -364,8 +364,6 @@ When an ASIO device is selected, use **ASIO input channels** to choose the signa
 
 The available choices are generated from the selected device's reported input-channel count. By default, Bragi selects the first available stereo pair, or the only available mono input. You can change the routing, and Bragi remembers the selection separately for each ASIO device.
 
-ASIO support described here is Windows-specific. The device must provide a working ASIO driver; Bragi cannot expose ASIO for hardware whose manufacturer does not provide one.
-
 ### Getting a clean signal
 
 For reliable pitch detection:
