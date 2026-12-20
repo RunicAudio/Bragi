@@ -25,6 +25,7 @@ from storage.player_repository import (
     UserProfileData,
 )
 from storage.instrument_repository import InstrumentRepository
+from storage.practice_repository import PracticeRepository
 
 
 class DatabaseManager:
@@ -38,6 +39,7 @@ class DatabaseManager:
         self._migrations = DatabaseMigrations()
         self._players = PlayerRepository(self)
         self._instruments = InstrumentRepository(self)
+        self._practice = PracticeRepository(self)
         self._init_db()
 
     @classmethod
@@ -91,6 +93,14 @@ class DatabaseManager:
         if repository is None:
             repository = InstrumentRepository(self)
             self._instruments = repository
+        return repository
+
+    def _get_practice_repository(self) -> PracticeRepository:
+        """Return the practice repository, initializing it for legacy instances."""
+        repository = self.__dict__.get("_practice")
+        if repository is None:
+            repository = PracticeRepository(self)
+            self._practice = repository
         return repository
 
     # Player, application-setting, and player-progress operations.
@@ -203,7 +213,7 @@ class DatabaseManager:
             player_id,
         )
 
-    # Read and update player profiles and experience points.
+    # Record trainer practice attempts.
 
     def log_attempt(
         self,
@@ -215,31 +225,15 @@ class DatabaseManager:
         xp_earned: int,
         player_id: Optional[int] = None,
     ) -> None:
-        player_id = self._resolve_player_id(player_id)
-
-        with self._get_connection() as conn:
-            conn.execute(
-                """
-                INSERT INTO practice_attempts (
-                    timestamp, view_mode, trainer_submode,
-                    target_name, response_time_sec,
-                    is_correct, xp_earned, player_id
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    time.time(),
-                    view_mode,
-                    trainer_submode,
-                    target_name,
-                    response_time_sec,
-                    1 if is_correct else 0,
-                    xp_earned,
-                    player_id,
-                ),
-            )
-
-            conn.commit()
+        return self._get_practice_repository().log_attempt(
+            view_mode,
+            trainer_submode,
+            target_name,
+            response_time_sec,
+            is_correct,
+            xp_earned,
+            player_id,
+        )
 
     def get_analytics_summary(
         self,
