@@ -19,42 +19,10 @@ class HelpModal(ft.AlertDialog):
             modal=True,
             title=ft.Row(
                 controls=[
-                    ft.Icon(
-                        ft.Icons.HELP_OUTLINE,
-                        color=ft.Colors.CYAN_300,
-                        size=24,
-                    ),
-                    ft.Text("Help", weight=ft.FontWeight.BOLD),
-                    ft.VerticalDivider(
-                        width=1,
-                        color=ft.Colors.with_opacity(0.24, ft.Colors.WHITE),
-                    ),
-                    ft.Image(
-                        src="icons/bragi-icon-64x64.png",
-                        width=36,
-                        height=36,
-                        error_content=ft.Icon(ft.Icons.SPEAKER_GROUP),
-                    ),
-                    ft.Column(
-                        controls=[
-                            ft.Text(
-                                "BRAGI",
-                                size=15,
-                                weight=ft.FontWeight.BOLD,
-                                color=ft.Colors.WHITE,
-                            ),
-                            ft.Text(
-                                "Fretboard • Pitch • Ear Training",
-                                size=10,
-                                color=ft.Colors.GREY_400,
-                            ),
-                        ],
-                        spacing=0,
-                        tight=True,
-                    ),
+                    ft.Icon(ft.Icons.HELP_OUTLINE, color=ft.Colors.CYAN_300),
+                    ft.Text("Bragi Help", weight=ft.FontWeight.BOLD),
                 ],
                 spacing=8,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             content=ft.Container(
                 content=ft.Column(
@@ -165,18 +133,6 @@ class HelpModal(ft.AlertDialog):
                 ],
             ),
             self._section(
-                "Audio Input",
-                "Choose the device and input channel that actually receive your instrument or microphone signal.",
-                [
-                    "Guitar or bass connected to an audio interface: select the interface device. With ASIO, choose Mono — Input N for the physical socket your instrument is plugged into.",
-                    "USB microphone: select the device named after the microphone. Built-in laptop microphone: select Microphone or Microphone Array.",
-                    "ASIO is the interface manufacturer's dedicated driver. WASAPI is the standard Windows audio path. DirectSound, MME, and WDM-KS are alternate driver paths; the same interface may appear under more than one name.",
-                    "Avoid Speakers, Headphones, Output, Loopback, and Stereo Mix unless you intentionally route your instrument signal through them.",
-                    "For normal instrument input, choose a single Mono channel. Bragi currently analyses the first selected channel; a Stereo pair is not mixed together. Non-ASIO devices also use the first input channel exposed by the driver.",
-                    "After selecting an input, play a note and watch the Live Input Test. If it does not respond, try the matching interface entry or check the physical input routing and input level.",
-                ],
-            ),
-            self._section(
                 "Ear Training",
                 "Ear Training plays sounds for you. Listen, then choose an answer or type one. "
                 "You do not need to plug in a guitar to use this page.",
@@ -200,14 +156,13 @@ class HelpModal(ft.AlertDialog):
                 ],
             ),
             self._section(
-                "Header Controls",
-                "These labelled controls are in the top-right area of the header.",
+                "Players, Instrument & Audio",
+                "These controls are in the top-right area of the header.",
                 [
                     "Players lets different people keep their own practice progress. Choose your profile before you start.",
-                    "Config opens instrument and string configuration. Choose your instrument, tuning, string count, and any custom string notes.",
-                    "Audio Input opens the input-device selector and Live Input Test. Choose the microphone or interface input that physically receives your instrument signal.",
-                    "Help opens this guide. It explains the main screens, controls, and audio setup.",
-                    "If the note display does not react while you play, check the selected Audio Input and its signal level.",
+                    "The music-note button opens Instrument & Tuning Configuration. Choose your instrument and tuning, or set up a custom tuning.",
+                    "The microphone button opens Audio Device & Input Setup. Choose the input that your instrument is connected to and check that Bragi can hear it.",
+                    "If the note display does not react while you play, check the selected audio input, its level, and the instrument connection.",
                 ],
             ),
         ]

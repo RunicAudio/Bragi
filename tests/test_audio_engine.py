@@ -113,7 +113,7 @@ def audio_engine(monkeypatch):
 class TestAudioEngineInitialization:
 
     def test_initializes_with_default_sample_rate(self, audio_engine):
-        assert audio_engine.sample_rate == 44100
+        assert audio_engine.sample_rate == 48000
 
     def test_initializes_with_default_block_size(self, audio_engine):
         assert audio_engine.block_size == 2048
@@ -133,8 +133,8 @@ class TestAudioEngineInitialization:
     def test_initializes_dsp_components_at_matching_sample_rate(
         self, audio_engine
     ):
-        assert audio_engine.pitch_tracker.sample_rate == 44100
-        assert audio_engine.chroma_analyzer.sample_rate == 44100
+        assert audio_engine.pitch_tracker.sample_rate == 48000
+        assert audio_engine.chroma_analyzer.sample_rate == 48000
 
     def test_does_not_auto_select_asio_when_no_system_default_exists(
         self, audio_engine, monkeypatch
@@ -621,7 +621,7 @@ class TestAudioDeviceDiscovery:
 
 class TestAudioStreamLifecycle:
 
-    def test_starts_stream_at_native_sample_rate(
+    def test_prefers_48000_hz_over_device_native_rate(
         self, audio_engine, monkeypatch
     ):
         mock_stream = MagicMock()
@@ -649,7 +649,7 @@ class TestAudioStreamLifecycle:
         mock_stream.stop.assert_called_once()
         mock_stream.close.assert_called_once()
 
-    def test_falls_back_to_48000_when_native_rate_fails(
+    def test_falls_back_to_native_rate_when_48000_is_unsupported(
         self, audio_engine, monkeypatch
     ):
         streams = []
@@ -658,8 +658,8 @@ class TestAudioStreamLifecycle:
             stream = MagicMock()
             streams.append((kwargs, stream))
 
-            if kwargs["samplerate"] == 44100:
-                raise RuntimeError("Unsupported sample rate")
+            if kwargs["samplerate"] == 48000:
+                raise RuntimeError("48 kHz is unsupported by this device")
 
             return stream
 
@@ -677,10 +677,10 @@ class TestAudioStreamLifecycle:
 
         try:
             assert len(streams) == 2
-            assert streams[0][0]["samplerate"] == 44100
-            assert streams[1][0]["samplerate"] == 48000
+            assert streams[0][0]["samplerate"] == 48000
+            assert streams[1][0]["samplerate"] == 44100
 
-            assert audio_engine.sample_rate == 48000
+            assert audio_engine.sample_rate == 44100
             assert audio_engine.stream is streams[1][1]
             streams[1][1].start.assert_called_once()
         finally:
@@ -723,7 +723,7 @@ class TestAudioStreamLifecycle:
             streams[1].start.assert_called_once()
 
             assert audio_engine.stream is streams[1]
-            assert audio_engine.sample_rate == 48000
+            assert audio_engine.sample_rate == 44100
 
         finally:
             audio_engine.stop()

@@ -21,7 +21,7 @@ class PitchTracker:
 
     def __init__(
         self,
-        sample_rate: int = 44100,
+        sample_rate: int = 48000,
         min_freq: float = 27.0,
         max_freq: float = 1050.0,
     ) -> None:

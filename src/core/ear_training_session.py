@@ -100,11 +100,8 @@ class EarTrainingSession:
         return LEVEL_EXERCISES.get(self.current_level, ())
 
     def select_level(self, level: EarTrainingLevel | int) -> EarTrainingQuestion:
-        """Select any implemented level; testing mode does not enforce unlocks."""
+        """Select a level that has an implemented curriculum."""
 
-        # TESTING MODE: all curriculum levels remain accessible regardless of
-        # the player's recorded unlocked_level. Add gating only for a future
-        # public-release curriculum, if that policy is enabled.
         self.refresh_player()
 
         if isinstance(level, bool):

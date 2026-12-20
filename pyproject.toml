@@ -15,7 +15,7 @@ build-backend = "setuptools.build_meta"
 name = "Bragi"
 version = "1.0.1"
 description = "Universal Fretboard, Pitch Detection & Ear Training Suite"
-authors = [{ name = "Arthur Bélanger" }]
+authors = [{ name = "Arthur Belanger" }]
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -36,7 +36,7 @@ testpaths = ["tests"]
 org = "com.runicaudio"
 product = "Bragi"
 company = "RunicAudio"
-copyright = "Copyright (C) 2026 Arthur Belanger. All rights reserved."
+copyright = "Copyright (C) 2026 Arthur Belanger"
 icon_background = "#282A36"
 permissions = ["microphone"]
 
