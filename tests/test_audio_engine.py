@@ -640,7 +640,7 @@ class TestAudioStreamLifecycle:
 
         try:
             assert audio_engine.is_running is True
-            assert audio_engine.sample_rate == 44100
+            assert audio_engine.sample_rate == 48000
             assert audio_engine.stream is mock_stream
             mock_stream.start.assert_called_once()
         finally:

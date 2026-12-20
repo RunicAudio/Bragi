@@ -14,7 +14,7 @@ import numpy as np
 class RhodesSynthesizer:
     """Render a dry, restrained Rhodes-style electric-piano voice."""
 
-    def __init__(self, sample_rate: int = 48000) -> None:
+    def __init__(self, sample_rate: int = 44100) -> None:
         if (
             not isinstance(sample_rate, int)
             or isinstance(sample_rate, bool)

@@ -570,7 +570,7 @@ class AudioEngine:
         asio_channel_selectors = None
         try:
             dev_info, host_api_name = self._query_selected_device_info()
-            native_sr = int(dev_info.get("default_samplerate", 44100))
+            native_sr = int(dev_info.get("default_samplerate", 48000))
             max_channels = max(1, int(dev_info.get("max_input_channels", 1)))
 
             if host_api_name.casefold() == "asio":

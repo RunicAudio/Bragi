@@ -20,7 +20,7 @@ class ChromagramAnalyzer:
 
     def __init__(
         self,
-        sample_rate: int = 48000,
+        sample_rate: int = 44100,
         chroma_threshold: float = 0.22,
         integration_frames: int = 6,
         max_active_pcs: int = 5,
