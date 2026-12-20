@@ -42,7 +42,7 @@ class AudioEngine:
 
     _instance: Optional["AudioEngine"] = None
 
-    def __init__(self, sample_rate: int = 44100, block_size: int = 2048) -> None:
+    def __init__(self, sample_rate: int = 48000, block_size: int = 2048) -> None:
         self.sample_rate = sample_rate
         self.block_size = block_size
 
@@ -167,7 +167,7 @@ class AudioEngine:
                     "name": name,
                     "channels": channels,
                     "default_samplerate": device.get(
-                        "default_samplerate", 44100
+                        "default_samplerate", 48000
                     ),
                     "host_api": host_api_name,
                     "is_default": is_default,
@@ -570,7 +570,7 @@ class AudioEngine:
         asio_channel_selectors = None
         try:
             dev_info, host_api_name = self._query_selected_device_info()
-            native_sr = int(dev_info.get("default_samplerate", 44100))
+            native_sr = int(dev_info.get("default_samplerate", 48000))
             max_channels = max(1, int(dev_info.get("max_input_channels", 1)))
 
             if host_api_name.casefold() == "asio":
@@ -603,11 +603,11 @@ class AudioEngine:
             native_sr = self.sample_rate
             max_channels = 1
 
-        # Try the device's preferred sample rate before using a common fallback rate.
-        sample_rates = [
-            native_sr,
-            48000 if native_sr != 48000 else 44100,
-        ]
+        # Prefer 48 kHz for consistent capture and DSP timing. If the device
+        # cannot open at 48 kHz, fall back to its reported native sample rate.
+        sample_rates = (
+            [48000] if native_sr == 48000 else [48000, native_sr]
+        )
 
         # ASIO requires explicit physical channel selectors. Other backends
         # retain the existing channel-count fallback behavior.
