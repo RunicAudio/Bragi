@@ -1,0 +1,97 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Persist per-player instrument configurations in SQLite."""
+
+import json
+
+from domain.instrument_definitions import (
+    InstrumentConfiguration,
+    InstrumentType,
+    get_standard_configuration,
+)
+
+
+class InstrumentRepository:
+    """Handle persistence of player instrument configurations."""
+
+    def __init__(self, db_manager) -> None:
+        self._db_manager = db_manager
+
+    def get_instrument_configuration(
+        self,
+        player_id: int | None = None,
+    ) -> InstrumentConfiguration:
+        """Return the saved instrument configuration for a player."""
+        resolved_player_id = self._db_manager._resolve_player_id(player_id)
+
+        with self._db_manager._get_connection() as conn:
+            row = conn.execute(
+                """
+                SELECT configuration_json
+                FROM player_instrument_configurations
+                WHERE player_id = ?
+                """,
+                (resolved_player_id,),
+            ).fetchone()
+
+            if row is None:
+                configuration = get_standard_configuration(
+                    InstrumentType.GUITAR
+                )
+
+                conn.execute(
+                    """
+                    INSERT INTO player_instrument_configurations (
+                        player_id,
+                        configuration_json
+                    )
+                    VALUES (?, ?)
+                    """,
+                    (
+                        resolved_player_id,
+                        json.dumps(configuration.to_dict()),
+                    ),
+                )
+
+                conn.commit()
+                return configuration
+
+            data = json.loads(row["configuration_json"])
+            return InstrumentConfiguration.from_dict(data)
+
+    def save_instrument_configuration(
+        self,
+        configuration: InstrumentConfiguration,
+        player_id: int | None = None,
+    ) -> None:
+        """Save an instrument configuration for a specific player."""
+        if not isinstance(configuration, InstrumentConfiguration):
+            raise TypeError(
+                "configuration must be an InstrumentConfiguration."
+            )
+
+        resolved_player_id = self._db_manager._resolve_player_id(player_id)
+        configuration_json = json.dumps(configuration.to_dict())
+
+        with self._db_manager._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO player_instrument_configurations (
+                    player_id,
+                    configuration_json
+                )
+                VALUES (?, ?)
+                ON CONFLICT(player_id)
+                DO UPDATE SET
+                    configuration_json = excluded.configuration_json
+                """,
+                (resolved_player_id, configuration_json),
+            )
+
+            conn.commit()
