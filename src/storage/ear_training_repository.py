@@ -17,7 +17,7 @@ class EarTrainingRepository:
     """Handle persistence of Ear Training progress and attempts."""
 
     def __init__(self, db_manager) -> None:
-    self._db_manager = db_manager
+        self._db_manager = db_manager
 
     def get_ear_training_progress(
         self,
