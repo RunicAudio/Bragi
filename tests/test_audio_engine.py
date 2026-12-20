@@ -1097,47 +1097,21 @@ class TestAudioCallback:
         assert "Simulated audio error" in caplog.text
         assert audio_engine.is_running is True
 
-class TestAudioCallbackChannelConversion:
+class TestAudioCallbackChannelSelection:
 
-    def test_averages_in_phase_stereo_channels(self, audio_engine):
+    def test_uses_only_first_selected_input_channel(self, audio_engine):
         audio_engine.is_running = True
-        stereo = np.array(
-            [[0.2, 0.2], [-0.4, -0.4], [0.6, 0.6]],
-            dtype=np.float32,
-        )
+        guitar = np.array([0.2, -0.4, 0.6], dtype=np.float32)
+        unrelated_input = np.array([0.8, 0.1, -0.7], dtype=np.float32)
+        captured = np.column_stack((guitar, unrelated_input))
 
-        audio_engine._audio_callback(stereo, 3, None, None)
+        audio_engine._audio_callback(captured, 3, None, None)
 
         result = audio_engine._audio_queue.get_nowait()
-        np.testing.assert_allclose(result, [0.2, -0.4, 0.6])
+        np.testing.assert_array_equal(result, guitar)
         assert result.dtype == np.float32
         assert result.ndim == 1
-
-    def test_averages_stereo_channels_without_amplitude_doubling(
-        self, audio_engine
-    ):
-        audio_engine.is_running = True
-        stereo = np.array(
-            [[0.2, 0.6], [-0.4, 0.0], [0.2, -0.2]],
-            dtype=np.float32,
-        )
-
-        audio_engine._audio_callback(stereo, 3, None, None)
-
-        result = audio_engine._audio_queue.get_nowait()
-        np.testing.assert_allclose(result, [0.4, -0.2, 0.0])
-
-    def test_uses_stronger_channel_when_stereo_is_phase_canceled(
-        self, audio_engine
-    ):
-        audio_engine.is_running = True
-        left = np.array([0.2, -0.4, 0.6, -0.8], dtype=np.float32)
-        stereo = np.column_stack((left, -left))
-
-        audio_engine._audio_callback(stereo, 4, None, None)
-
-        result = audio_engine._audio_queue.get_nowait()
-        np.testing.assert_array_equal(result, left)
+        assert not np.shares_memory(result, captured)
 
     def test_preserves_single_channel_input(self, audio_engine):
         audio_engine.is_running = True
