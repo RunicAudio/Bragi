@@ -27,7 +27,7 @@ class SamplePlayer:
 
     _audio_lock = threading.Lock()
 
-    def __init__(self, sample_rate: int = 44100) -> None:
+    def __init__(self, sample_rate: int = 48000) -> None:
         if not isinstance(sample_rate, int) or isinstance(sample_rate, bool):
             raise ValueError("Sample rate must be an integer.")
         if sample_rate <= 0:
