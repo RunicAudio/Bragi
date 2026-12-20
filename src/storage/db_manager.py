@@ -7,13 +7,7 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Save player profiles, instrument settings, practice history, and progress in SQLite."""
-import json
-
-from domain.instrument_definitions import (
-    InstrumentConfiguration,
-    InstrumentType,
-    get_standard_configuration,
-)
+from domain.instrument_definitions import InstrumentConfiguration
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -30,6 +24,7 @@ from storage.player_repository import (
     PlayerRepository,
     UserProfileData,
 )
+from storage.instrument_repository import InstrumentRepository
 
 
 class DatabaseManager:
@@ -42,6 +37,7 @@ class DatabaseManager:
         self.db_path = get_db_path()
         self._migrations = DatabaseMigrations()
         self._players = PlayerRepository(self)
+        self._instruments = InstrumentRepository(self)
         self._init_db()
 
     @classmethod
@@ -87,6 +83,14 @@ class DatabaseManager:
         if repository is None:
             repository = PlayerRepository(self)
             self._players = repository
+        return repository
+
+    def _get_instrument_repository(self) -> InstrumentRepository:
+        """Return the instrument repository, initializing it for legacy instances."""
+        repository = self.__dict__.get("_instruments")
+        if repository is None:
+            repository = InstrumentRepository(self)
+            self._instruments = repository
         return repository
 
     # Player, application-setting, and player-progress operations.
@@ -185,77 +189,19 @@ class DatabaseManager:
         self,
         player_id: Optional[int] = None,
     ) -> InstrumentConfiguration:
-        """Return the saved instrument configuration for a player."""
-
-        resolved_player_id = self._resolve_player_id(player_id)
-
-        with self._get_connection() as conn:
-            row = conn.execute(
-                """
-                SELECT configuration_json
-                FROM player_instrument_configurations
-                WHERE player_id = ?
-                """,
-                (resolved_player_id,),
-            ).fetchone()
-
-            if row is None:
-                configuration = get_standard_configuration(
-                    InstrumentType.GUITAR
-                )
-
-                conn.execute(
-                    """
-                    INSERT INTO player_instrument_configurations (
-                        player_id,
-                        configuration_json
-                    )
-                    VALUES (?, ?)
-                    """,
-                    (
-                        resolved_player_id,
-                        json.dumps(configuration.to_dict()),
-                    ),
-                )
-
-                conn.commit()
-                return configuration
-
-            data = json.loads(row["configuration_json"])
-            return InstrumentConfiguration.from_dict(data)
+        return self._get_instrument_repository().get_instrument_configuration(
+            player_id
+        )
 
     def save_instrument_configuration(
         self,
         configuration: InstrumentConfiguration,
         player_id: Optional[int] = None,
     ) -> None:
-        """Save an instrument configuration for a specific player."""
-
-        if not isinstance(configuration, InstrumentConfiguration):
-            raise TypeError(
-                "configuration must be an InstrumentConfiguration."
-            )
-
-        resolved_player_id = self._resolve_player_id(player_id)
-
-        configuration_json = json.dumps(configuration.to_dict())
-
-        with self._get_connection() as conn:
-            conn.execute(
-                """
-                INSERT INTO player_instrument_configurations (
-                    player_id,
-                    configuration_json
-                )
-                VALUES (?, ?)
-                ON CONFLICT(player_id)
-                DO UPDATE SET
-                    configuration_json = excluded.configuration_json
-                """,
-                (resolved_player_id, configuration_json),
-            )
-
-            conn.commit()
+        return self._get_instrument_repository().save_instrument_configuration(
+            configuration,
+            player_id,
+        )
 
     # Read and update player profiles and experience points.
 
