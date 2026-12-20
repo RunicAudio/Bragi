@@ -99,8 +99,8 @@ jobs:
       - name: Verify Bragi Windows icon was packaged
         shell: pwsh
         run: |
-          $sourceIcon = (Get-FileHash "src/assets/icon_windows.ico" -Algorithm SHA256).Hash
+          $sourceIcon = (Get-FileHash "src/assets/icons/icon_windows.ico" -Algorithm SHA256).Hash
           $builtIcon = (Get-FileHash "build/flutter/windows/runner/resources/app_icon.ico" -Algorithm SHA256).Hash
           if ($sourceIcon -ne $builtIcon) {
-            throw "The packaged Windows icon does not match src/assets/icon_windows.ico."
+            throw "The packaged Windows icon does not match src/assets/icons/icon_windows.ico."
           }

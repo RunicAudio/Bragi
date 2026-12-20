@@ -35,11 +35,11 @@ class AppShell(ft.Stack):
 
         # Set the background image for each view.
         self.backgrounds = {
-            ActiveViewMode.HOME: "home_bg.png",
-            ActiveViewMode.TRAINER: "trainer_bg.png",
-            ActiveViewMode.TUNER: "tuner_bg.png",
-            ActiveViewMode.EAR_TRAINING: "ear_trainer_bg.png",
-            ActiveViewMode.ANALYTICS: "analytic_bg.png",
+            ActiveViewMode.HOME: "home_bg.webp",
+            ActiveViewMode.TRAINER: "trainer_bg.webp",
+            ActiveViewMode.TUNER: "tuner_bg.webp",
+            ActiveViewMode.EAR_TRAINING: "ear_trainer_bg.webp",
+            ActiveViewMode.ANALYTICS: "analytic_bg.webp",
         }
 
         # Display the selected background image.
@@ -90,7 +90,7 @@ class AppShell(ft.Stack):
         # Choose the background for the selected view.
         background = self.backgrounds.get(
             current_view,
-            "home_bg.png",
+            "home_bg.webp",
         )
 
         self.background_image.src = background

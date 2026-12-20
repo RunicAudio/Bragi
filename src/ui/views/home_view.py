@@ -99,7 +99,7 @@ class HomeView(ft.Container):
                             content=ft.Column(
                                 controls=[
                                     ft.Image(
-                                        src="icon.png",
+                                        src="icons/icon.png",
                                         width=64,
                                         height=64,
                                         error_content=ft.Icon(
