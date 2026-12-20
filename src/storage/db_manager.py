@@ -81,46 +81,54 @@ class DatabaseManager:
 
             conn.execute("PRAGMA user_version = 3")
             conn.commit()
+    def _get_player_repository(self) -> PlayerRepository:
+        """Return the player repository, initializing it for legacy instances."""
+        repository = self.__dict__.get("_players")
+        if repository is None:
+            repository = PlayerRepository(self)
+            self._players = repository
+        return repository
+
     # Player, application-setting, and player-progress operations.
     def get_players(self) -> List[PlayerData]:
-        return self._players.get_players()
+        return self._get_player_repository().get_players()
 
     def get_player(self, player_id: int) -> Optional[PlayerData]:
-        return self._players.get_player(player_id)
+        return self._get_player_repository().get_player(player_id)
 
     def create_player(self, name: str) -> int:
-        return self._players.create_player(name)
+        return self._get_player_repository().create_player(name)
 
     def get_active_player_id(self) -> int:
-        return self._players.get_active_player_id()
+        return self._get_player_repository().get_active_player_id()
 
     def set_active_player_id(self, player_id: int) -> None:
-        return self._players.set_active_player_id(player_id)
+        return self._get_player_repository().set_active_player_id(player_id)
 
     def get_setting(
         self,
         key: str,
         default: Optional[str] = None,
     ) -> Optional[str]:
-        return self._players.get_setting(key, default)
+        return self._get_player_repository().get_setting(key, default)
 
     def set_setting(self, key: str, value: str) -> None:
-        return self._players.set_setting(key, value)
+        return self._get_player_repository().set_setting(key, value)
 
     def rename_player(self, player_id: int, name: str) -> None:
-        return self._players.rename_player(player_id, name)
+        return self._get_player_repository().rename_player(player_id, name)
 
     def delete_player(self, player_id: int) -> int:
-        return self._players.delete_player(player_id)
+        return self._get_player_repository().delete_player(player_id)
 
     def _resolve_player_id(self, player_id: Optional[int]) -> int:
-        return self._players._resolve_player_id(player_id)
+        return self._get_player_repository()._resolve_player_id(player_id)
 
     def get_user_profile(
         self,
         player_id: Optional[int] = None,
     ) -> UserProfileData:
-        return self._players.get_user_profile(player_id)
+        return self._get_player_repository().get_user_profile(player_id)
 
     def update_user_profile(
         self,
@@ -130,7 +138,7 @@ class DatabaseManager:
         last_practice_date: str,
         player_id: Optional[int] = None,
     ) -> None:
-        return self._players.update_user_profile(
+        return self._get_player_repository().update_user_profile(
             total_xp,
             user_level,
             current_streak,
@@ -142,20 +150,20 @@ class DatabaseManager:
         self,
         player_id: Optional[int] = None,
     ) -> Set[str]:
-        return self._players.get_unlocked_badge_ids(player_id)
+        return self._get_player_repository().get_unlocked_badge_ids(player_id)
 
     def unlock_badge(
         self,
         badge_id: str,
         player_id: Optional[int] = None,
     ) -> bool:
-        return self._players.unlock_badge(badge_id, player_id)
+        return self._get_player_repository().unlock_badge(badge_id, player_id)
 
     def get_hero_boss_progress(
         self,
         player_id: Optional[int] = None,
     ) -> HeroBossData:
-        return self._players.get_hero_boss_progress(player_id)
+        return self._get_player_repository().get_hero_boss_progress(player_id)
 
     def update_hero_boss_progress(
         self,
@@ -164,7 +172,7 @@ class DatabaseManager:
         arpeggios: int,
         player_id: Optional[int] = None,
     ) -> None:
-        return self._players.update_hero_boss_progress(
+        return self._get_player_repository().update_hero_boss_progress(
             notes,
             chords,
             arpeggios,
