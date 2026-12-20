@@ -23,7 +23,7 @@ Since v1.0.0, Bragi has received improvements to audio setup, device compatibili
 
 - **More audio input choices:** select supported microphones, audio interfaces, and other input devices exposed by your computer.
 - **General ASIO support on Windows:** use compatible ASIO audio interfaces without needing a specific brand or model.
-- **Flexible ASIO channel selection:** choose one input for mono or two separate inputs for stereo.
+- **ASIO input selection:** choose the physical mono input connected to your instrument.
 - **Saved device settings:** Bragi remembers your ASIO channel selection for each interface.
 - **Improved device selection:** the operating system's default input remains available, with options to view advanced devices when needed.
 - **Clearer controls:** the instrument settings and audio settings are labelled **Config** and **Audio Input**.
@@ -162,7 +162,7 @@ Active Recall removes the multiple-choice answers. Listen to the question and ty
 - Use **Next Question** when you are ready to continue.
 - Bragi records your answers, response time, and manual replays.
 
-All four levels are currently available. Progress is still recorded toward level milestones. The milestone standard is 20 attempts with at least 16 correct answers.
+**Testing mode:** all four levels are open so students can try any difficulty without unlocking them first. Bragi still records progress milestones (20 attempts with at least 16 correct answers), but those milestones do not restrict access. Level locks may be introduced if Bragi is prepared for a public curriculum release.
 
 ### Analytics
 
@@ -234,16 +234,37 @@ Bragi starts with your computer's default input device. You can select another d
 
 If you do not see the input you expect, check that the device is connected, powered on, and recognized by your operating system. **Show advanced devices** displays additional driver entries that may help when troubleshooting.
 
-### ASIO on Windows
+### Which input signal should I choose?
 
-Bragi supports compatible ASIO audio interfaces on Windows. You must have the interface's ASIO driver installed.
+Choose the input that receives the sound from your instrument or microphone. The device name should match the hardware your cable or microphone is connected to—not your speakers or an output device.
 
-When you select an ASIO device, you can choose which input channels Bragi uses:
+| Your setup | What to select |
+|---|---|
+| Guitar or bass plugged into an audio interface | Select the audio interface's input device. If ASIO is available, select the matching **Mono — Input N** channel for the physical socket your instrument uses. |
+| Microphone plugged into an audio interface | Select the interface's input device and the mono channel connected to that microphone. |
+| USB microphone | Select the device named after the USB microphone. |
+| Computer's built-in microphone | Select **Microphone**, **Microphone Array**, or the equivalent built-in input. |
+| Instrument connected through a different supported input device | Select the endpoint that actually receives that instrument signal. |
 
-- **Mono:** choose one input channel.
-- **Stereo:** choose two different input channels.
+**Do not normally select** Speakers, Headphones, Output, Loopback, Stereo Mix, or a monitor endpoint. Those capture or play computer audio rather than the direct instrument input. Use one only if you intentionally route your instrument signal through it.
 
-The available channels depend on the selected interface and its driver. Bragi remembers the channel selection separately for each ASIO device.
+### Windows device names
+
+The same physical interface may appear more than once because Windows exposes it through different audio drivers:
+
+- **ASIO** — the interface manufacturer's dedicated driver. Prefer this when it is installed and working correctly; it allows Bragi to select a specific physical input channel.
+- **WASAPI** — Windows' standard audio interface. Use this when ASIO is unavailable or you prefer the Windows audio path.
+- **DirectSound, MME, or WDM-KS** — alternate Windows audio paths. Try one if another driver entry does not provide a usable signal.
+
+Start with the device entry that matches your interface and produces a clear response in the **Live Input Test**. If the same interface appears under several driver names, they are different ways of accessing the hardware; they are not separate physical sockets.
+
+### ASIO input channels on Windows
+
+Bragi supports compatible ASIO audio interfaces on Windows. You must have the interface's ASIO driver installed. The channel list uses the driver's input numbering. Match the number to the physical input socket your instrument is plugged into; check the interface's control panel or manual if its numbering is unclear.
+
+For normal guitar, bass, or microphone use, choose **Mono — Input N** for the socket carrying your signal. Bragi currently analyses the first selected channel; choosing a **Stereo** pair does not combine both channels into a mono signal. For reliable pitch detection, select the single mono input that contains your instrument.
+
+If you use a non-ASIO device, Bragi analyses the first input channel exposed by that device. If your instrument is plugged into a different channel and no channel selector is available, use the device's ASIO driver if supported or change the input routing in the interface's own control software.
 
 ASIO is optional. You can also use other supported audio inputs listed by your system.
 

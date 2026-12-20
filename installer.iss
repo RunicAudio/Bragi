@@ -13,8 +13,12 @@
 AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=RunicAudio
-AppComments=Guitar training, fretboard learning, tuning, and ear training.
+AppPublisher=Arthur Belanger (RunicAudio)
+AppCopyright=Copyright (C) 2026 Arthur Belanger. All rights reserved.
+AppPublisherURL=https://github.com/RunicAudio
+AppSupportURL=https://github.com/RunicAudio/Bragi/issues
+AppUpdatesURL=https://github.com/RunicAudio/Bragi/releases
+AppComments=Developed and owned by Arthur Belanger under RunicAudio. All rights reserved.
 DefaultDirName={autopf}\Bragi
 DefaultGroupName=Bragi
 DisableProgramGroupPage=yes

@@ -114,9 +114,10 @@ class EarTrainingView(ft.Container):
     def _build_level_buttons(self) -> list[ft.Control]:
         buttons = []
 
+        # TESTING MODE: every implemented level is intentionally selectable.
+        # Public-release progression locks can be added when that curriculum is ready.
         for level in LEVEL_EXERCISES:
             is_selected = level == self.session.current_level
-            is_unlocked = level.value <= self.session.unlocked_level
 
             buttons.append(
                 ft.Button(
@@ -128,11 +129,7 @@ class EarTrainingView(ft.Container):
                             if is_selected
                             else None
                         ),
-                        color=(
-                            ft.Colors.WHITE
-                            if is_unlocked
-                            else ft.Colors.GREY_600
-                        ),
+                        color=ft.Colors.WHITE,
                         shape=ft.RoundedRectangleBorder(radius=10),
                     ),
                     on_click=lambda _, selected=level: (
@@ -425,6 +422,12 @@ class EarTrainingView(ft.Container):
                             spacing=10,
                             wrap=True,
                         ),
+                        ft.Text(
+                            "TESTING MODE — All four levels are open so students can try any difficulty. Progress milestones are recorded but do not restrict access.",
+                            size=11,
+                            color=ft.Colors.AMBER_300,
+                            text_align=ft.TextAlign.CENTER,
+                        ),
                     ],
                     spacing=8,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -518,13 +521,9 @@ class EarTrainingView(ft.Container):
                     padding=32,
                 ),
 
-                # Show the player's progress.
+                # Progression is tracked for testing, but it does not lock levels.
                 ft.Text(
-                    (
-                        f"Unlocked level: {self.session.unlocked_level}/4"
-                        " | Progression requirement: "
-                        "20 attempts with at least 80% accuracy"
-                    ),
+                    "All levels are currently available. Progression locks are reserved for a future public curriculum release.",
                     size=12,
                     color=ft.Colors.GREY_400,
                     text_align=ft.TextAlign.CENTER,
