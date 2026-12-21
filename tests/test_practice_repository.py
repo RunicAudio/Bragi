@@ -6,9 +6,6 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-import math
-import sqlite3
-
 import pytest
 
 from storage.db_manager import DatabaseManager
@@ -101,10 +98,9 @@ def test_log_attempt_rejects_non_boolean_correctness(db, is_correct):
     assert db.get_analytics_summary()["total_attempts"] == 0
 
 
-@pytest.mark.parametrize("xp_earned", [-1])
-def test_log_attempt_rejects_negative_xp(db, xp_earned):
+def test_log_attempt_rejects_negative_xp(db):
     with pytest.raises(ValueError, match="cannot be negative"):
-        _log_valid_attempt(db, xp_earned=xp_earned)
+        _log_valid_attempt(db, xp_earned=-1)
 
     assert db.get_analytics_summary()["total_attempts"] == 0
 
