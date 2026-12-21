@@ -629,7 +629,7 @@ def test_failed_atomic_recording_preserves_app_state(
     def fail_recording(**kwargs):
         raise RuntimeError("Simulated persistence failure")
 
-    monkeypatch.setattr(fake_db, record_method, fail_recording)
+    monkeypatch.setattr(fake_db, record_method, fail_recording, raising=False)
 
     with pytest.raises(RuntimeError, match="Simulated persistence failure"):
         if record_method == "record_practice_attempt":
