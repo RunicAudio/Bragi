@@ -39,6 +39,24 @@ class EarTrainingRepository:
             (player_id, datetime.now(timezone.utc).isoformat()),
         )
 
+    def reset_player_progress_records(self, conn, player_id: int) -> None:
+        """Reset Ear Training progress and history in the caller's transaction."""
+        conn.execute(
+            "DELETE FROM ear_training_attempts WHERE player_id = ?",
+            (player_id,),
+        )
+        conn.execute(
+            """
+            UPDATE ear_training_progress
+            SET current_level = 1,
+                unlocked_level = 1,
+                updated_at = ?
+            WHERE player_id = ?
+            """,
+            (datetime.now(timezone.utc).isoformat(), player_id),
+        )
+
+
     def get_ear_training_progress(
         self,
         player_id: Optional[int] = None,

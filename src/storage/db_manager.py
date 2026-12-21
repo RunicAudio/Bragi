@@ -375,63 +375,16 @@ class DatabaseManager:
         player_id: Optional[int] = None,
     ) -> None:
         """Reset all progress for one player without deleting the player."""
+        players = self._get_player_repository()
+        practice = self._get_practice_repository()
+        ear_training = self._get_ear_training_repository()
 
         with self._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            player_id = self._resolve_player_id_in_connection(
+            resolved_player_id = self._resolve_player_id_in_connection(
                 conn,
                 player_id,
             )
-
-            conn.execute(
-                """
-                UPDATE user_profile
-                SET total_xp = 0,
-                    user_level = 1,
-                    current_streak = 0,
-                    last_practice_date = ''
-                WHERE player_id = ?
-                """,
-                (player_id,),
-            )
-
-            conn.execute(
-                "DELETE FROM practice_attempts WHERE player_id = ?",
-                (player_id,),
-            )
-
-            conn.execute(
-                "DELETE FROM ear_training_attempts WHERE player_id = ?",
-                (player_id,),
-            )
-
-            conn.execute(
-                """
-                UPDATE ear_training_progress
-                SET current_level = 1,
-                    unlocked_level = 1,
-                    updated_at = ?
-                WHERE player_id = ?
-                """,
-                (
-                    datetime.now(timezone.utc).isoformat(),
-                    player_id,
-                ),
-            )
-
-            conn.execute(
-                "DELETE FROM unlocked_badges WHERE player_id = ?",
-                (player_id,),
-            )
-
-            conn.execute(
-                """
-                UPDATE hero_boss_progress
-                SET consecutive_notes = 0,
-                    consecutive_chords = 0,
-                    consecutive_arpeggios = 0
-                WHERE player_id = ?
-                """,
-                (player_id,),
-            )
-
+            players.reset_progress_records(conn, resolved_player_id)
+            practice.delete_attempts_for_player(conn, resolved_player_id)
+            ear_training.reset_player_progress_records(conn, resolved_player_id)

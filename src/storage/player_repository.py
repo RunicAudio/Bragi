@@ -392,6 +392,35 @@ class PlayerRepository:
             )
 
 
+    def reset_progress_records(self, conn, player_id: int) -> None:
+        """Reset player profile, badge, and Hero Boss records in the caller's transaction."""
+        conn.execute(
+            """
+            UPDATE user_profile
+            SET total_xp = 0,
+                user_level = 1,
+                current_streak = 0,
+                last_practice_date = ''
+            WHERE player_id = ?
+            """,
+            (player_id,),
+        )
+        conn.execute(
+            "DELETE FROM unlocked_badges WHERE player_id = ?",
+            (player_id,),
+        )
+        conn.execute(
+            """
+            UPDATE hero_boss_progress
+            SET consecutive_notes = 0,
+                consecutive_chords = 0,
+                consecutive_arpeggios = 0
+            WHERE player_id = ?
+            """,
+            (player_id,),
+        )
+
+
     # Save practice attempts and build analytics.
 
 

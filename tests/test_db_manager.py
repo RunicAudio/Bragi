@@ -1546,6 +1546,35 @@ def test_reset_player_progress_resolves_player_inside_transaction(db, monkeypatc
     assert db.get_user_profile(1).total_xp == 0
 
 
+
+def test_reset_player_progress_delegates_to_owning_repositories(db, monkeypatch):
+    """The manager coordinates reset while each repository owns its tables."""
+    repositories = (
+        (db._get_player_repository(), "reset_progress_records"),
+        (db._get_practice_repository(), "delete_attempts_for_player"),
+        (db._get_ear_training_repository(), "reset_player_progress_records"),
+    )
+    calls = []
+
+    for repository, method_name in repositories:
+        original = getattr(repository, method_name)
+
+        def tracked(conn, player_id, *, _original=original, _name=method_name):
+            calls.append((_name, conn, player_id))
+            return _original(conn, player_id)
+
+        monkeypatch.setattr(repository, method_name, tracked)
+
+    db.reset_player_progress()
+
+    assert [name for name, _, _ in calls] == [
+        "reset_progress_records",
+        "delete_attempts_for_player",
+        "reset_player_progress_records",
+    ]
+    assert len({id(conn) for _, conn, _ in calls}) == 1
+    assert all(player_id == 1 for _, _, player_id in calls)
+
 def test_player_resolution_rejects_missing_player_on_operation_connection(db, monkeypatch):
     """Invalid player IDs fail before the repository query or write."""
     original_get_connection = db._get_connection

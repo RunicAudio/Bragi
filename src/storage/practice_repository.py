@@ -83,3 +83,9 @@ class PracticeRepository:
                 ),
             )
 
+    def delete_attempts_for_player(self, conn, player_id: int) -> None:
+        """Delete trainer attempts using the caller's transaction."""
+        conn.execute(
+            "DELETE FROM practice_attempts WHERE player_id = ?",
+            (player_id,),
+        )
