@@ -43,9 +43,11 @@ class EarTrainingRepository:
         self,
         player_id: Optional[int] = None,
     ) -> Dict[str, int]:
-        player_id = self._db_manager._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             row = conn.execute(
                 """
                 SELECT current_level, unlocked_level
@@ -69,8 +71,6 @@ class EarTrainingRepository:
         unlocked_level: int,
         player_id: Optional[int] = None,
     ) -> None:
-        player_id = self._db_manager._resolve_player_id(player_id)
-
         for name, value in (
             ("current_level", current_level),
             ("unlocked_level", unlocked_level),
@@ -85,6 +85,10 @@ class EarTrainingRepository:
                 )
 
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             row = conn.execute(
                 """
                 SELECT unlocked_level
@@ -135,8 +139,6 @@ class EarTrainingRepository:
         replay_count: int,
         player_id: Optional[int] = None,
     ) -> None:
-        player_id = self._db_manager._resolve_player_id(player_id)
-
         if isinstance(level, bool) or not isinstance(level, int) or not 1 <= level <= 4:
             raise ValueError("Level must be an integer between 1 and 4.")
 
@@ -174,6 +176,10 @@ class EarTrainingRepository:
             raise ValueError("Replay count must be a non-negative integer.")
 
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             conn.execute(
                 """
                 INSERT INTO ear_training_attempts (
@@ -210,8 +216,6 @@ class EarTrainingRepository:
         level: Optional[int] = None,
         exercise_type: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        player_id = self._db_manager._resolve_player_id(player_id)
-
         if limit is not None:
             if (
                 isinstance(limit, bool)
@@ -232,38 +236,42 @@ class EarTrainingRepository:
             if not isinstance(exercise_type, str) or not exercise_type.strip():
                 raise ValueError("Exercise type cannot be empty.")
 
-        query = """
-            SELECT
-                id,
-                timestamp,
-                level,
-                exercise_type,
-                target_answer,
-                submitted_answer,
-                is_correct,
-                response_time_sec,
-                replay_count
-            FROM ear_training_attempts
-            WHERE player_id = ?
-        """
-
-        parameters: tuple = (player_id,)
-
-        if level is not None:
-            query += " AND level = ?"
-            parameters += (level,)
-
-        if exercise_type is not None:
-            query += " AND exercise_type = ?"
-            parameters += (exercise_type,)
-
-        query += " ORDER BY timestamp DESC, id DESC"
-
-        if limit is not None:
-            query += " LIMIT ?"
-            parameters += (limit,)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
+            query = """
+                SELECT
+                    id,
+                    timestamp,
+                    level,
+                    exercise_type,
+                    target_answer,
+                    submitted_answer,
+                    is_correct,
+                    response_time_sec,
+                    replay_count
+                FROM ear_training_attempts
+                WHERE player_id = ?
+            """
+
+            parameters: tuple = (player_id,)
+
+            if level is not None:
+                query += " AND level = ?"
+                parameters += (level,)
+
+            if exercise_type is not None:
+                query += " AND exercise_type = ?"
+                parameters += (exercise_type,)
+
+            query += " ORDER BY timestamp DESC, id DESC"
+
+            if limit is not None:
+                query += " LIMIT ?"
+                parameters += (limit,)
+
             rows = conn.execute(query, parameters).fetchall()
 
             return [

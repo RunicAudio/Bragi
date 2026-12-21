@@ -186,6 +186,17 @@ class DatabaseManager:
     def _resolve_player_id(self, player_id: Optional[int]) -> int:
         return self._get_player_repository()._resolve_player_id(player_id)
 
+    def _resolve_player_id_in_connection(
+        self,
+        conn: sqlite3.Connection,
+        player_id: Optional[int],
+    ) -> int:
+        """Resolve a player without opening a second connection."""
+        return self._get_player_repository()._resolve_player_id_in_connection(
+            conn,
+            player_id,
+        )
+
     def get_user_profile(
         self,
         player_id: Optional[int] = None,
@@ -365,10 +376,12 @@ class DatabaseManager:
     ) -> None:
         """Reset all progress for one player without deleting the player."""
 
-        player_id = self._resolve_player_id(player_id)
-
         with self._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
+            player_id = self._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
 
             conn.execute(
                 """

@@ -295,17 +295,37 @@ class PlayerRepository:
             return new_active_player_id
 
 
-    def _resolve_player_id(self, player_id: Optional[int]) -> int:
-        resolved = (
-            self.get_active_player_id()
-            if player_id is None
-            else player_id
-        )
+    def _resolve_player_id_in_connection(
+        self,
+        conn,
+        player_id: Optional[int],
+    ) -> int:
+        """Resolve and validate a player using the caller's connection."""
+        if player_id is None:
+            row = conn.execute(
+                """
+                SELECT setting_value
+                FROM app_settings
+                WHERE setting_key = 'active_player_id'
+                """
+            ).fetchone()
+            resolved = int(row["setting_value"]) if row else 1
+        else:
+            resolved = player_id
 
-        if self.get_player(resolved) is None:
+        exists = conn.execute(
+            "SELECT id FROM players WHERE id = ?",
+            (resolved,),
+        ).fetchone()
+        if exists is None:
             raise ValueError(f"Player {resolved} does not exist.")
 
         return resolved
+
+    def _resolve_player_id(self, player_id: Optional[int]) -> int:
+        """Retain the standalone resolver for compatibility."""
+        with self._db_manager._get_connection() as conn:
+            return self._resolve_player_id_in_connection(conn, player_id)
 
     # Save instrument and tuning settings.
 
@@ -314,9 +334,11 @@ class PlayerRepository:
         self,
         player_id: Optional[int] = None,
     ) -> UserProfileData:
-        player_id = self._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             row = conn.execute(
                 """
                 SELECT total_xp, user_level,
@@ -346,9 +368,11 @@ class PlayerRepository:
         last_practice_date: str,
         player_id: Optional[int] = None,
     ) -> None:
-        player_id = self._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             conn.execute(
                 """
                 UPDATE user_profile
@@ -375,9 +399,11 @@ class PlayerRepository:
         self,
         player_id: Optional[int] = None,
     ) -> Set[str]:
-        player_id = self._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             rows = conn.execute(
                 """
                 SELECT badge_id
@@ -395,9 +421,11 @@ class PlayerRepository:
         badge_id: str,
         player_id: Optional[int] = None,
     ) -> bool:
-        player_id = self._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             cursor = conn.execute(
                 """
                 INSERT OR IGNORE INTO unlocked_badges (
@@ -417,9 +445,11 @@ class PlayerRepository:
         self,
         player_id: Optional[int] = None,
     ) -> HeroBossData:
-        player_id = self._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             row = conn.execute(
                 """
                 SELECT consecutive_notes,
@@ -448,9 +478,11 @@ class PlayerRepository:
         arpeggios: int,
         player_id: Optional[int] = None,
     ) -> None:
-        player_id = self._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             conn.execute(
                 """
                 UPDATE hero_boss_progress

@@ -7,6 +7,7 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import sqlite3
+from contextlib import contextmanager
 
 import pytest
 
@@ -1478,3 +1479,87 @@ def test_analytics_summary_tracks_consecutive_correct_single_notes(db):
     summary = db.get_analytics_summary()
 
     assert summary["recent_trainer_note_streak"] == 1
+
+
+def test_player_resolution_uses_operation_connection(db, monkeypatch):
+    """Player lookup and the repository operation share one connection."""
+    original_get_connection = db._get_connection
+    opened_connections = []
+
+    @contextmanager
+    def tracked_get_connection():
+        with original_get_connection() as conn:
+            opened_connections.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "_get_connection", tracked_get_connection)
+
+    second_player_id = db.create_player("Second Player")
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    assert db.get_user_profile().user_level == 1
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    assert db.get_user_profile(second_player_id).user_level == 1
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    db.get_instrument_configuration(second_player_id)
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    db.get_ear_training_attempts()
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    db.get_analytics_summary()
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    assert db._resolve_player_id(None) == second_player_id
+    assert len(opened_connections) == 1
+
+
+def test_reset_player_progress_resolves_player_inside_transaction(db, monkeypatch):
+    """Reset resolves the active player on its transaction connection."""
+    second_player_id = db.create_player("Second Player")
+    db.set_active_player_id(second_player_id)
+    db.update_user_profile(100, 2, 3, "2026-12-20", second_player_id)
+
+    original_get_connection = db._get_connection
+    opened_connections = []
+
+    @contextmanager
+    def tracked_get_connection():
+        with original_get_connection() as conn:
+            opened_connections.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "_get_connection", tracked_get_connection)
+
+    db.reset_player_progress()
+
+    assert len(opened_connections) == 1
+    assert db.get_user_profile(second_player_id).total_xp == 0
+    assert db.get_user_profile(1).total_xp == 0
+
+
+def test_player_resolution_rejects_missing_player_on_operation_connection(db, monkeypatch):
+    """Invalid player IDs fail before the repository query or write."""
+    original_get_connection = db._get_connection
+    opened_connections = []
+
+    @contextmanager
+    def tracked_get_connection():
+        with original_get_connection() as conn:
+            opened_connections.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "_get_connection", tracked_get_connection)
+
+    with pytest.raises(ValueError, match="Player 9999 does not exist"):
+        db.get_user_profile(9999)
+
+    assert len(opened_connections) == 1

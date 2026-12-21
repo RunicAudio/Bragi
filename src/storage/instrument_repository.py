@@ -46,9 +46,11 @@ class InstrumentRepository:
         player_id: int | None = None,
     ) -> InstrumentConfiguration:
         """Return the saved instrument configuration for a player."""
-        resolved_player_id = self._db_manager._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             row = conn.execute(
                 """
                 SELECT configuration_json
@@ -93,10 +95,13 @@ class InstrumentRepository:
                 "configuration must be an InstrumentConfiguration."
             )
 
-        resolved_player_id = self._db_manager._resolve_player_id(player_id)
         configuration_json = json.dumps(configuration.to_dict())
 
         with self._db_manager._get_connection() as conn:
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             conn.execute(
                 """
                 INSERT INTO player_instrument_configurations (

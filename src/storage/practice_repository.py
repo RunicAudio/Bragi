@@ -57,9 +57,11 @@ class PracticeRepository:
         if xp_earned < 0:
             raise ValueError("xp_earned cannot be negative.")
 
-        resolved_player_id = self._db_manager._resolve_player_id(player_id)
-
         with self._db_manager._get_connection() as conn:
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
             conn.execute(
                 """
                 INSERT INTO practice_attempts (
