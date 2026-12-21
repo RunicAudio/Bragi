@@ -77,7 +77,6 @@ class InstrumentRepository:
                     ),
                 )
 
-                conn.commit()
                 return configuration
 
             data = json.loads(row["configuration_json"])
@@ -112,4 +111,3 @@ class InstrumentRepository:
                 (resolved_player_id, configuration_json),
             )
 
-            conn.commit()
