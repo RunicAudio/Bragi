@@ -594,6 +594,68 @@ def test_ear_training_attempt_does_not_change_hero_boss_progress(
 
     assert fake_db.boss_updates == []
 
+@pytest.mark.parametrize("record_method", [
+    "record_practice_attempt",
+    "record_ear_training_attempt",
+])
+def test_failed_atomic_recording_preserves_app_state(
+    app_state,
+    monkeypatch,
+    record_method,
+):
+    state, fake_db = app_state
+    state.user_profile = UserProfileData(
+        total_xp=120,
+        user_level=2,
+        current_streak=4,
+        last_practice_date="2026-12-20",
+    )
+    state.hero_boss.consecutive_notes_under_2s = 7
+    state.hero_boss.consecutive_chords_under_2s = 8
+    state.hero_boss.consecutive_arpeggios_under_2s = 9
+    state.target_start_time = 95.0
+
+    original_profile = state.user_profile
+    original_boss = (
+        state.hero_boss.consecutive_notes_under_2s,
+        state.hero_boss.consecutive_chords_under_2s,
+        state.hero_boss.consecutive_arpeggios_under_2s,
+    )
+    notifications = []
+    state.add_gamification_listener(
+        lambda: notifications.append("notified")
+    )
+
+    def fail_recording(**kwargs):
+        raise RuntimeError("Simulated persistence failure")
+
+    monkeypatch.setattr(fake_db, record_method, fail_recording)
+
+    with pytest.raises(RuntimeError, match="Simulated persistence failure"):
+        if record_method == "record_practice_attempt":
+            state.record_attempt(True, "F#")
+        else:
+            state.record_ear_training_attempt(
+                is_correct=True,
+                target_name="Ear: F#",
+                response_time_sec=1.0,
+                level=1,
+                exercise_type="single_note",
+                target_answer="F#",
+                submitted_answer="F#",
+                replay_count=0,
+            )
+
+    assert state.user_profile is original_profile
+    assert (
+        state.hero_boss.consecutive_notes_under_2s,
+        state.hero_boss.consecutive_chords_under_2s,
+        state.hero_boss.consecutive_arpeggios_under_2s,
+    ) == original_boss
+    assert state.target_start_time == 95.0
+    assert notifications == []
+
+
 # Check experience points and response time.
 
 def test_correct_attempt_awards_base_and_speed_xp(app_state):
