@@ -98,7 +98,7 @@ class AnalyticsRepository:
                 FROM practice_attempts
                 WHERE player_id = ?
                   AND timestamp >= strftime('%s', 'now', '-13 days')
-                GROUP BY date(timestamp, 'unixepoch')
+                GROUP BY date(timestamp, 'unixepoch', 'localtime')
                 ORDER BY practice_date
                 """,
                 (player_id,),
