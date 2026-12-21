@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from domain.gamification_policy import SYSTEM_BADGES, GamificationPolicy, HeroBossProgress
 from domain.instrument_definitions import InstrumentConfiguration
-from storage.db_manager import DatabaseManager, UserProfileData
+from storage.db_manager import DatabaseManager, HeroBossData, UserProfileData
 
 
 class ActiveViewMode(str, Enum):
@@ -266,35 +266,57 @@ class AppState:
     # Record practice results and update progress.
 
     def record_attempt(self, is_correct: bool, target_name: str) -> int:
+        """Persist one practice result before changing in-memory progress."""
         now = time.time()
         response_time = max(0.1, now - self.target_start_time)
-        self.reset_target_timer()
 
-        if is_correct:
-            self.user_profile.current_streak += 1
-        else:
-            self.user_profile.current_streak = 0
-
-        # Calculate experience points.
+        next_streak = (
+            self.user_profile.current_streak + 1 if is_correct else 0
+        )
         xp_earned = GamificationPolicy.calculate_attempt_xp(
             is_correct=is_correct,
             response_time_sec=response_time,
-            streak=self.user_profile.current_streak,
+            streak=next_streak,
         )
-        self.user_profile.total_xp += xp_earned
-        self.user_profile.user_level = GamificationPolicy.calculate_level(self.user_profile.total_xp)
-        today_str = time.strftime("%Y-%m-%d")
-        self.user_profile.last_practice_date = today_str
+        next_total_xp = self.user_profile.total_xp + xp_earned
+        next_profile = UserProfileData(
+            total_xp=next_total_xp,
+            user_level=GamificationPolicy.calculate_level(next_total_xp),
+            current_streak=next_streak,
+            last_practice_date=time.strftime("%Y-%m-%d"),
+        )
 
-        # Save the profile and practice attempt.
-        self.db.update_user_profile(
-            total_xp=self.user_profile.total_xp,
-            user_level=self.user_profile.user_level,
-            current_streak=self.user_profile.current_streak,
-            last_practice_date=today_str,
-            player_id=self.active_player_id,
-        )
-        self.db.log_attempt(
+        next_boss = None
+        if self.current_view == ActiveViewMode.TRAINER:
+            notes = self.hero_boss.consecutive_notes_under_2s
+            chords = self.hero_boss.consecutive_chords_under_2s
+            arpeggios = self.hero_boss.consecutive_arpeggios_under_2s
+
+            if self.trainer_mode == TrainerSubMode.SINGLE_NOTE:
+                notes = notes + 1 if is_correct and response_time <= 2.0 else 0
+            elif self.trainer_mode == TrainerSubMode.STRUMMED_CHORD:
+                chords = chords + 1 if is_correct and response_time <= 2.0 else 0
+            elif self.trainer_mode == TrainerSubMode.ARPEGGIO_CHORD:
+                arpeggios = (
+                    arpeggios + 1
+                    if is_correct and response_time <= 2.0
+                    else 0
+                )
+
+            next_boss = HeroBossProgress(
+                consecutive_notes_under_2s=notes,
+                consecutive_chords_under_2s=chords,
+                consecutive_arpeggios_under_2s=arpeggios,
+                target_required_per_stage=(
+                    self.hero_boss.target_required_per_stage
+                ),
+            )
+
+        self.db.record_practice_attempt(
+            total_xp=next_profile.total_xp,
+            user_level=next_profile.user_level,
+            current_streak=next_profile.current_streak,
+            last_practice_date=next_profile.last_practice_date,
             view_mode=self.current_view.value,
             trainer_submode=self.trainer_mode.value,
             target_name=target_name,
@@ -302,33 +324,25 @@ class AppState:
             is_correct=is_correct,
             xp_earned=xp_earned,
             player_id=self.active_player_id,
+            hero_boss=(
+                HeroBossData(
+                    consecutive_notes=next_boss.consecutive_notes_under_2s,
+                    consecutive_chords=next_boss.consecutive_chords_under_2s,
+                    consecutive_arpeggios=(
+                        next_boss.consecutive_arpeggios_under_2s
+                    ),
+                )
+                if next_boss is not None
+                else None
+            ),
         )
 
-        # Update the Hero Boss challenge during Trainer practice.
-        if self.current_view == ActiveViewMode.TRAINER:
-            if is_correct and response_time <= 2.0:
-                if self.trainer_mode == TrainerSubMode.SINGLE_NOTE:
-                    self.hero_boss.consecutive_notes_under_2s += 1
-                elif self.trainer_mode == TrainerSubMode.STRUMMED_CHORD:
-                    self.hero_boss.consecutive_chords_under_2s += 1
-                elif self.trainer_mode == TrainerSubMode.ARPEGGIO_CHORD:
-                    self.hero_boss.consecutive_arpeggios_under_2s += 1
-            else:
-                if self.trainer_mode == TrainerSubMode.SINGLE_NOTE:
-                    self.hero_boss.consecutive_notes_under_2s = 0
-                elif self.trainer_mode == TrainerSubMode.STRUMMED_CHORD:
-                    self.hero_boss.consecutive_chords_under_2s = 0
-                elif self.trainer_mode == TrainerSubMode.ARPEGGIO_CHORD:
-                    self.hero_boss.consecutive_arpeggios_under_2s = 0
+        # Apply state changes only after the database transaction commits.
+        self.user_profile = next_profile
+        if next_boss is not None:
+            self.hero_boss = next_boss
+        self.reset_target_timer()
 
-            self.db.update_hero_boss_progress(
-                notes=self.hero_boss.consecutive_notes_under_2s,
-                chords=self.hero_boss.consecutive_chords_under_2s,
-                arpeggios=self.hero_boss.consecutive_arpeggios_under_2s,
-                player_id=self.active_player_id,
-            )
-
-        # Check whether the player has earned any badges.
         self._evaluate_badges()
         self.notify_gamification_changed()
 
