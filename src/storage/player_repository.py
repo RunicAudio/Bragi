@@ -369,27 +369,47 @@ class PlayerRepository:
         player_id: Optional[int] = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
-            player_id = self._db_manager._resolve_player_id_in_connection(
-                conn,
-                player_id,
-            )
-            conn.execute(
-                """
-                UPDATE user_profile
-                SET total_xp = ?,
-                    user_level = ?,
-                    current_streak = ?,
-                    last_practice_date = ?
-                WHERE player_id = ?
-                """,
-                (
-                    total_xp,
-                    user_level,
-                    current_streak,
-                    last_practice_date,
+            resolved_player_id = (
+                self._db_manager._resolve_player_id_in_connection(
+                    conn,
                     player_id,
-                ),
+                )
             )
+            self.update_user_profile_in_connection(
+                conn,
+                total_xp,
+                user_level,
+                current_streak,
+                last_practice_date,
+                resolved_player_id,
+            )
+
+    def update_user_profile_in_connection(
+        self,
+        conn,
+        total_xp: int,
+        user_level: int,
+        current_streak: int,
+        last_practice_date: str,
+        player_id: int,
+    ) -> None:
+        conn.execute(
+            """
+            UPDATE user_profile
+            SET total_xp = ?,
+                user_level = ?,
+                current_streak = ?,
+                last_practice_date = ?
+            WHERE player_id = ?
+            """,
+            (
+                total_xp,
+                user_level,
+                current_streak,
+                last_practice_date,
+                player_id,
+            ),
+        )
 
 
     def reset_progress_records(self, conn, player_id: int) -> None:
@@ -470,34 +490,46 @@ class PlayerRepository:
     # Save progress for the Hero Boss challenge.
 
 
-    def get_hero_boss_progress(
+    def update_hero_boss_progress(
         self,
+        notes: int,
+        chords: int,
+        arpeggios: int,
         player_id: Optional[int] = None,
-    ) -> HeroBossData:
+    ) -> None:
         with self._db_manager._get_connection() as conn:
-            player_id = self._db_manager._resolve_player_id_in_connection(
-                conn,
-                player_id,
-            )
-            row = conn.execute(
-                """
-                SELECT consecutive_notes,
-                    consecutive_chords,
-                    consecutive_arpeggios
-                FROM hero_boss_progress
-                WHERE player_id = ?
-                """,
-                (player_id,),
-            ).fetchone()
-
-            if row:
-                return HeroBossData(
-                    consecutive_notes=row["consecutive_notes"],
-                    consecutive_chords=row["consecutive_chords"],
-                    consecutive_arpeggios=row["consecutive_arpeggios"],
+            resolved_player_id = (
+                self._db_manager._resolve_player_id_in_connection(
+                    conn,
+                    player_id,
                 )
+            )
+            self.update_hero_boss_progress_in_connection(
+                conn,
+                notes,
+                chords,
+                arpeggios,
+                resolved_player_id,
+            )
 
-            return HeroBossData()
+    def update_hero_boss_progress_in_connection(
+        self,
+        conn,
+        notes: int,
+        chords: int,
+        arpeggios: int,
+        player_id: int,
+    ) -> None:
+        conn.execute(
+            """
+            UPDATE hero_boss_progress
+            SET consecutive_notes = ?,
+                consecutive_chords = ?,
+                consecutive_arpeggios = ?
+            WHERE player_id = ?
+            """,
+            (notes, chords, arpeggios, player_id),
+        )
 
 
     def update_hero_boss_progress(
