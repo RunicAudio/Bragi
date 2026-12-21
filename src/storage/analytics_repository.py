@@ -24,7 +24,7 @@ class AnalyticsRepository:
         """Return player-scoped practice totals and actionable performance breakdowns."""
         player_id = self._db_manager._resolve_player_id(player_id)
 
-        with self._get_connection() as conn:
+        with self._db_manager._get_connection() as conn:
             summary = conn.execute(
                 """
                 SELECT
@@ -198,7 +198,7 @@ class AnalyticsRepository:
     ) -> Dict[str, Any]:
         player_id = self._db_manager._resolve_player_id(player_id)
 
-        with self._get_connection() as conn:
+        with self._db_manager._get_connection() as conn:
             summary = conn.execute(
                 """
                 SELECT
