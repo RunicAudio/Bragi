@@ -9,6 +9,7 @@
 """Persist Ear Training progress and attempts in SQLite."""
 
 from datetime import datetime, timezone
+import math
 import time
 from typing import Any, Dict, List, Optional
 
@@ -155,9 +156,16 @@ class EarTrainingRepository:
         if (
             isinstance(response_time_sec, bool)
             or not isinstance(response_time_sec, (int, float))
-            or response_time_sec < 0
         ):
-            raise ValueError("Response time must be non-negative.")
+            raise ValueError("Response time must be a finite, non-negative number.")
+
+        try:
+            response_time_is_finite = math.isfinite(response_time_sec)
+        except OverflowError:
+            response_time_is_finite = False
+
+        if not response_time_is_finite or response_time_sec < 0:
+            raise ValueError("Response time must be a finite, non-negative number.")
 
         if (
             isinstance(replay_count, bool)
