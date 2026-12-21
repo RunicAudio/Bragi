@@ -34,6 +34,69 @@ def db(tmp_path, monkeypatch):
     )
     return DatabaseManager()
 
+def test_get_connection_commits_rolls_back_and_closes(db, monkeypatch):
+    """Connections are closed after success and failure; writes are atomic."""
+    original_connect = sqlite3.connect
+    probe_table = "connection_lifecycle_probe"
+
+    setup_conn = original_connect(str(db.db_path))
+    setup_conn.execute(
+        f"CREATE TABLE {probe_table} (value TEXT NOT NULL)"
+    )
+    setup_conn.commit()
+    setup_conn.close()
+
+    tracked_connections = []
+
+    class TrackingConnection(sqlite3.Connection):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.was_closed = False
+
+        def close(self):
+            self.was_closed = True
+            super().close()
+
+    def tracked_connect(*args, **kwargs):
+        kwargs["factory"] = TrackingConnection
+        conn = original_connect(*args, **kwargs)
+        tracked_connections.append(conn)
+        return conn
+
+    monkeypatch.setattr(sqlite3, "connect", tracked_connect)
+
+    with db._get_connection() as conn:
+        conn.execute(
+            f"INSERT INTO {probe_table} (value) VALUES (?)",
+            ("committed",),
+        )
+        assert not conn.was_closed
+
+    assert tracked_connections[-1].was_closed
+
+    with pytest.raises(RuntimeError, match="simulated failure"):
+        with db._get_connection() as conn:
+            conn.execute(
+                f"INSERT INTO {probe_table} (value) VALUES (?)",
+                ("rolled back",),
+            )
+            raise RuntimeError("simulated failure")
+
+    assert len(tracked_connections) == 2
+    assert all(conn.was_closed for conn in tracked_connections)
+
+    verify_conn = original_connect(str(db.db_path))
+    values = [
+        row[0]
+        for row in verify_conn.execute(
+            f"SELECT value FROM {probe_table} ORDER BY rowid"
+        ).fetchall()
+    ]
+    verify_conn.close()
+
+    assert values == ["committed"]
+
+
 def make_drop_d_configuration():
     """Create a six-string Drop D guitar configuration."""
 
