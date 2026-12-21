@@ -440,6 +440,25 @@ def test_get_players_returns_all_players(db):
     assert names == {"Player 1", "Alex", "Jordan"}
 
 
+def test_create_player_initializes_all_records_atomically(db, monkeypatch):
+    instrument_repository = db._get_instrument_repository()
+
+    def fail_default_configuration(conn, player_id):
+        raise RuntimeError("Simulated instrument initialization failure")
+
+    monkeypatch.setattr(
+        instrument_repository,
+        "create_default_configuration",
+        fail_default_configuration,
+    )
+
+    with pytest.raises(RuntimeError, match="Simulated instrument initialization failure"):
+        db.create_player("Atomicity Test")
+
+    assert {player.name for player in db.get_players()} == {"Player 1"}
+    assert db.get_active_player_id() == 1
+
+
 def test_new_player_becomes_active(db):
     player_id = db.create_player("Alex")
 
