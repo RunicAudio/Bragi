@@ -11,7 +11,6 @@ from domain.instrument_definitions import InstrumentConfiguration
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
 import sqlite3
 import threading
 from typing import Any, Dict, Iterator, List, Optional, Set
