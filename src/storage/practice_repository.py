@@ -29,6 +29,34 @@ class PracticeRepository:
         xp_earned: int,
         player_id: Optional[int] = None,
     ) -> None:
+        with self._db_manager._get_connection() as conn:
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
+            self.log_attempt_in_connection(
+                conn,
+                view_mode,
+                trainer_submode,
+                target_name,
+                response_time_sec,
+                is_correct,
+                xp_earned,
+                resolved_player_id,
+            )
+
+    def log_attempt_in_connection(
+        self,
+        conn,
+        view_mode: str,
+        trainer_submode: str,
+        target_name: str,
+        response_time_sec: float,
+        is_correct: bool,
+        xp_earned: int,
+        player_id: int,
+    ) -> None:
+        """Insert a validated practice attempt using the caller's transaction."""
         for field_name, value in (
             ("view_mode", view_mode),
             ("trainer_submode", trainer_submode),
@@ -57,31 +85,26 @@ class PracticeRepository:
         if xp_earned < 0:
             raise ValueError("xp_earned cannot be negative.")
 
-        with self._db_manager._get_connection() as conn:
-            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
-                conn,
+        conn.execute(
+            """
+            INSERT INTO practice_attempts (
+                timestamp, view_mode, trainer_submode,
+                target_name, response_time_sec,
+                is_correct, xp_earned, player_id
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                time.time(),
+                view_mode,
+                trainer_submode,
+                target_name,
+                response_time_sec,
+                1 if is_correct else 0,
+                xp_earned,
                 player_id,
-            )
-            conn.execute(
-                """
-                INSERT INTO practice_attempts (
-                    timestamp, view_mode, trainer_submode,
-                    target_name, response_time_sec,
-                    is_correct, xp_earned, player_id
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    time.time(),
-                    view_mode,
-                    trainer_submode,
-                    target_name,
-                    response_time_sec,
-                    1 if is_correct else 0,
-                    xp_earned,
-                    resolved_player_id,
-                ),
-            )
+            ),
+        )
 
     def delete_attempts_for_player(self, conn, player_id: int) -> None:
         """Delete trainer attempts using the caller's transaction."""
