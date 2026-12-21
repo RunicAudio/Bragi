@@ -213,6 +213,54 @@ class FakeDatabase:
             consecutive_arpeggios=arpeggios,
         )
 
+    # Atomic practice result persistence.
+    def record_practice_attempt(
+        self,
+        total_xp,
+        user_level,
+        current_streak,
+        last_practice_date,
+        view_mode,
+        trainer_submode,
+        target_name,
+        response_time_sec,
+        is_correct,
+        xp_earned,
+        player_id=None,
+        hero_boss=None,
+    ):
+        player_id = player_id or self.active_player_id
+        self.profiles[player_id] = UserProfileData(
+            total_xp=total_xp,
+            user_level=user_level,
+            current_streak=current_streak,
+            last_practice_date=last_practice_date,
+        )
+        self.profile_updates.append({
+            "total_xp": total_xp,
+            "user_level": user_level,
+            "current_streak": current_streak,
+            "last_practice_date": last_practice_date,
+        })
+        self.profile_updates_by_player[player_id].append(
+            self.profile_updates[-1].copy()
+        )
+        self.attempts_by_player[player_id].append({
+            "view_mode": view_mode,
+            "trainer_submode": trainer_submode,
+            "target_name": target_name,
+            "response_time_sec": response_time_sec,
+            "is_correct": is_correct,
+            "xp_earned": xp_earned,
+        })
+        if hero_boss is not None:
+            self.update_hero_boss_progress(
+                hero_boss.consecutive_notes,
+                hero_boss.consecutive_chords,
+                hero_boss.consecutive_arpeggios,
+                player_id=player_id,
+            )
+
     # Practice attempts and analytics.
     def log_attempt(self, **kwargs):
         player_id = kwargs.pop("player_id", self.active_player_id)
@@ -545,6 +593,68 @@ def test_ear_training_attempt_does_not_change_hero_boss_progress(
     assert state.hero_boss.consecutive_arpeggios_under_2s == 6
 
     assert fake_db.boss_updates == []
+
+@pytest.mark.parametrize("record_method", [
+    "record_practice_attempt",
+    "record_ear_training_attempt",
+])
+def test_failed_atomic_recording_preserves_app_state(
+    app_state,
+    monkeypatch,
+    record_method,
+):
+    state, fake_db = app_state
+    state.user_profile = UserProfileData(
+        total_xp=120,
+        user_level=2,
+        current_streak=4,
+        last_practice_date="2026-12-20",
+    )
+    state.hero_boss.consecutive_notes_under_2s = 7
+    state.hero_boss.consecutive_chords_under_2s = 8
+    state.hero_boss.consecutive_arpeggios_under_2s = 9
+    state.target_start_time = 95.0
+
+    original_profile = state.user_profile
+    original_boss = (
+        state.hero_boss.consecutive_notes_under_2s,
+        state.hero_boss.consecutive_chords_under_2s,
+        state.hero_boss.consecutive_arpeggios_under_2s,
+    )
+    notifications = []
+    state.add_gamification_listener(
+        lambda: notifications.append("notified")
+    )
+
+    def fail_recording(**kwargs):
+        raise RuntimeError("Simulated persistence failure")
+
+    monkeypatch.setattr(fake_db, record_method, fail_recording, raising=False)
+
+    with pytest.raises(RuntimeError, match="Simulated persistence failure"):
+        if record_method == "record_practice_attempt":
+            state.record_attempt(True, "F#")
+        else:
+            state.record_ear_training_attempt(
+                is_correct=True,
+                target_name="Ear: F#",
+                response_time_sec=1.0,
+                level=1,
+                exercise_type="single_note",
+                target_answer="F#",
+                submitted_answer="F#",
+                replay_count=0,
+            )
+
+    assert state.user_profile is original_profile
+    assert (
+        state.hero_boss.consecutive_notes_under_2s,
+        state.hero_boss.consecutive_chords_under_2s,
+        state.hero_boss.consecutive_arpeggios_under_2s,
+    ) == original_boss
+    assert state.target_start_time == 95.0
+    assert notifications == []
+
 
 # Check experience points and response time.
 

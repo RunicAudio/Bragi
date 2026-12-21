@@ -552,6 +552,60 @@ def test_correct_answer_is_recorded(session_context):
     assert session.is_answered is True
 
 
+def test_failed_answer_recording_leaves_question_retryable(
+    session_context,
+    monkeypatch,
+):
+    session = session_context["session"]
+    db = session_context["db"]
+    app_state = session_context["app_state"]
+    question = session.current_question
+
+    original_profile = app_state.user_profile
+    original_record = db.record_ear_training_attempt
+
+    def fail_recording(**kwargs):
+        raise RuntimeError("Simulated persistence failure")
+
+    monkeypatch.setattr(db, "record_ear_training_attempt", fail_recording)
+
+    with pytest.raises(RuntimeError, match="Simulated persistence failure"):
+        session.submit_answer(question.target_answer)
+
+    assert session.is_answered is False
+    assert app_state.user_profile is original_profile
+
+    with db._get_connection() as conn:
+        practice_count = conn.execute(
+            "SELECT COUNT(*) FROM practice_attempts"
+        ).fetchone()[0]
+        ear_count = conn.execute(
+            "SELECT COUNT(*) FROM ear_training_attempts"
+        ).fetchone()[0]
+
+    assert practice_count == 0
+    assert ear_count == 0
+
+    monkeypatch.setattr(db, "record_ear_training_attempt", original_record)
+
+    result = session.submit_answer(question.target_answer)
+
+    assert result.is_correct is True
+    assert session.is_answered is True
+    assert app_state.user_profile.total_xp == result.xp_earned
+
+    with db._get_connection() as conn:
+        practice_count = conn.execute(
+            "SELECT COUNT(*) FROM practice_attempts"
+        ).fetchone()[0]
+        ear_count = conn.execute(
+            "SELECT COUNT(*) FROM ear_training_attempts"
+        ).fetchone()[0]
+
+    assert practice_count == 1
+    assert ear_count == 1
+
+
 def test_incorrect_answer_is_recorded(session_context):
     session = session_context["session"]
     db = session_context["db"]

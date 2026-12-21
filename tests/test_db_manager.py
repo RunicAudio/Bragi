@@ -7,6 +7,7 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import sqlite3
+from contextlib import contextmanager
 
 import pytest
 
@@ -33,6 +34,69 @@ def db(tmp_path, monkeypatch):
         lambda: db_file,
     )
     return DatabaseManager()
+
+def test_get_connection_commits_rolls_back_and_closes(db, monkeypatch):
+    """Connections are closed after success and failure; writes are atomic."""
+    original_connect = sqlite3.connect
+    probe_table = "connection_lifecycle_probe"
+
+    setup_conn = original_connect(str(db.db_path))
+    setup_conn.execute(
+        f"CREATE TABLE {probe_table} (value TEXT NOT NULL)"
+    )
+    setup_conn.commit()
+    setup_conn.close()
+
+    tracked_connections = []
+
+    class TrackingConnection(sqlite3.Connection):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.was_closed = False
+
+        def close(self):
+            self.was_closed = True
+            super().close()
+
+    def tracked_connect(*args, **kwargs):
+        kwargs["factory"] = TrackingConnection
+        conn = original_connect(*args, **kwargs)
+        tracked_connections.append(conn)
+        return conn
+
+    monkeypatch.setattr(sqlite3, "connect", tracked_connect)
+
+    with db._get_connection() as conn:
+        conn.execute(
+            f"INSERT INTO {probe_table} (value) VALUES (?)",
+            ("committed",),
+        )
+        assert not conn.was_closed
+
+    assert tracked_connections[-1].was_closed
+
+    with pytest.raises(RuntimeError, match="simulated failure"):
+        with db._get_connection() as conn:
+            conn.execute(
+                f"INSERT INTO {probe_table} (value) VALUES (?)",
+                ("rolled back",),
+            )
+            raise RuntimeError("simulated failure")
+
+    assert len(tracked_connections) == 2
+    assert all(conn.was_closed for conn in tracked_connections)
+
+    verify_conn = original_connect(str(db.db_path))
+    values = [
+        row[0]
+        for row in verify_conn.execute(
+            f"SELECT value FROM {probe_table} ORDER BY rowid"
+        ).fetchall()
+    ]
+    verify_conn.close()
+
+    assert values == ["committed"]
+
 
 def make_drop_d_configuration():
     """Create a six-string Drop D guitar configuration."""
@@ -213,6 +277,116 @@ def test_multiple_attempts_are_stored(db):
         ).fetchone()[0]
 
     assert count == 5
+
+
+def _atomic_recording_arguments():
+    return {
+        "total_xp": 40,
+        "user_level": 1,
+        "current_streak": 2,
+        "last_practice_date": "2026-12-21",
+        "view_mode": "trainer",
+        "trainer_submode": "single_note",
+        "target_name": "C",
+        "response_time_sec": 1.25,
+        "is_correct": True,
+        "xp_earned": 25,
+        "player_id": 1,
+    }
+
+
+def _assert_atomic_recording_rolled_back(db):
+    assert db.get_user_profile(1) == UserProfileData()
+    assert db.get_hero_boss_progress(1) == HeroBossData()
+
+    with db._get_connection() as conn:
+        practice_count = conn.execute(
+            "SELECT COUNT(*) FROM practice_attempts WHERE player_id = 1"
+        ).fetchone()[0]
+        ear_count = conn.execute(
+            "SELECT COUNT(*) FROM ear_training_attempts WHERE player_id = 1"
+        ).fetchone()[0]
+
+    assert practice_count == 0
+    assert ear_count == 0
+
+
+@pytest.mark.parametrize(
+    "repository_getter, method_name, include_boss",
+    [
+        ("_get_player_repository", "update_user_profile_in_connection", True),
+        ("_get_practice_repository", "log_attempt_in_connection", True),
+        ("_get_player_repository", "update_hero_boss_progress_in_connection", True),
+    ],
+)
+def test_record_practice_attempt_rolls_back_when_any_write_fails(
+    db,
+    monkeypatch,
+    repository_getter,
+    method_name,
+    include_boss,
+):
+    repository = getattr(db, repository_getter)()
+    original_method = getattr(repository, method_name)
+
+    def fail_after_write(*args, **kwargs):
+        original_method(*args, **kwargs)
+        raise RuntimeError("Simulated transactional write failure")
+
+    monkeypatch.setattr(repository, method_name, fail_after_write)
+
+    arguments = _atomic_recording_arguments()
+    arguments["hero_boss"] = HeroBossData(
+        consecutive_notes=4,
+        consecutive_chords=5,
+        consecutive_arpeggios=6,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated transactional write failure",
+    ):
+        db.record_practice_attempt(**arguments)
+
+    _assert_atomic_recording_rolled_back(db)
+
+
+def test_record_ear_training_attempt_rolls_back_when_ear_insert_fails(
+    db,
+    monkeypatch,
+):
+    repository = db._get_ear_training_repository()
+    original_method = repository.log_ear_training_attempt_in_connection
+
+    def fail_after_write(*args, **kwargs):
+        original_method(*args, **kwargs)
+        raise RuntimeError("Simulated Ear Training write failure")
+
+    monkeypatch.setattr(
+        repository,
+        "log_ear_training_attempt_in_connection",
+        fail_after_write,
+    )
+
+    arguments = _atomic_recording_arguments()
+    arguments.update({
+        "view_mode": "ear_training",
+        "trainer_submode": "single_note",
+        "target_name": "Ear: C",
+        "level": 1,
+        "exercise_type": "single_note",
+        "target_answer": "C",
+        "submitted_answer": "C",
+        "replay_count": 1,
+    })
+
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated Ear Training write failure",
+    ):
+        db.record_ear_training_attempt(**arguments)
+
+    _assert_atomic_recording_rolled_back(db)
 
 
 # Check analytics data.
@@ -438,6 +612,25 @@ def test_get_players_returns_all_players(db):
     names = {player.name for player in players}
 
     assert names == {"Player 1", "Alex", "Jordan"}
+
+
+def test_create_player_initializes_all_records_atomically(db, monkeypatch):
+    instrument_repository = db._get_instrument_repository()
+
+    def fail_default_configuration(conn, player_id):
+        raise RuntimeError("Simulated instrument initialization failure")
+
+    monkeypatch.setattr(
+        instrument_repository,
+        "create_default_configuration",
+        fail_default_configuration,
+    )
+
+    with pytest.raises(RuntimeError, match="Simulated instrument initialization failure"):
+        db.create_player("Atomicity Test")
+
+    assert {player.name for player in db.get_players()} == {"Player 1"}
+    assert db.get_active_player_id() == 1
 
 
 def test_new_player_becomes_active(db):
@@ -1396,3 +1589,116 @@ def test_analytics_summary_tracks_consecutive_correct_single_notes(db):
     summary = db.get_analytics_summary()
 
     assert summary["recent_trainer_note_streak"] == 1
+
+
+def test_player_resolution_uses_operation_connection(db, monkeypatch):
+    """Player lookup and the repository operation share one connection."""
+    original_get_connection = db._get_connection
+    opened_connections = []
+
+    @contextmanager
+    def tracked_get_connection():
+        with original_get_connection() as conn:
+            opened_connections.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "_get_connection", tracked_get_connection)
+
+    second_player_id = db.create_player("Second Player")
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    assert db.get_user_profile().user_level == 1
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    assert db.get_user_profile(second_player_id).user_level == 1
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    db.get_instrument_configuration(second_player_id)
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    db.get_ear_training_attempts()
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    db.get_analytics_summary()
+    assert len(opened_connections) == 1
+
+    opened_connections.clear()
+    assert db._resolve_player_id(None) == second_player_id
+    assert len(opened_connections) == 1
+
+
+def test_reset_player_progress_resolves_player_inside_transaction(db, monkeypatch):
+    """Reset resolves the active player on its transaction connection."""
+    second_player_id = db.create_player("Second Player")
+    db.set_active_player_id(second_player_id)
+    db.update_user_profile(100, 2, 3, "2026-12-20", second_player_id)
+
+    original_get_connection = db._get_connection
+    opened_connections = []
+
+    @contextmanager
+    def tracked_get_connection():
+        with original_get_connection() as conn:
+            opened_connections.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "_get_connection", tracked_get_connection)
+
+    db.reset_player_progress()
+
+    assert len(opened_connections) == 1
+    assert db.get_user_profile(second_player_id).total_xp == 0
+    assert db.get_user_profile(1).total_xp == 0
+
+
+
+def test_reset_player_progress_delegates_to_owning_repositories(db, monkeypatch):
+    """The manager coordinates reset while each repository owns its tables."""
+    repositories = (
+        (db._get_player_repository(), "reset_progress_records"),
+        (db._get_practice_repository(), "delete_attempts_for_player"),
+        (db._get_ear_training_repository(), "reset_player_progress_records"),
+    )
+    calls = []
+
+    for repository, method_name in repositories:
+        original = getattr(repository, method_name)
+
+        def tracked(conn, player_id, *, _original=original, _name=method_name):
+            calls.append((_name, conn, player_id))
+            return _original(conn, player_id)
+
+        monkeypatch.setattr(repository, method_name, tracked)
+
+    db.reset_player_progress()
+
+    assert [name for name, _, _ in calls] == [
+        "reset_progress_records",
+        "delete_attempts_for_player",
+        "reset_player_progress_records",
+    ]
+    assert len({id(conn) for _, conn, _ in calls}) == 1
+    assert all(player_id == 1 for _, _, player_id in calls)
+
+def test_player_resolution_rejects_missing_player_on_operation_connection(db, monkeypatch):
+    """Invalid player IDs fail before the repository query or write."""
+    original_get_connection = db._get_connection
+    opened_connections = []
+
+    @contextmanager
+    def tracked_get_connection():
+        with original_get_connection() as conn:
+            opened_connections.append(conn)
+            yield conn
+
+    monkeypatch.setattr(db, "_get_connection", tracked_get_connection)
+
+    with pytest.raises(ValueError, match="Player 9999 does not exist"):
+        db.get_user_profile(9999)
+
+    assert len(opened_connections) == 1
