@@ -279,6 +279,116 @@ def test_multiple_attempts_are_stored(db):
     assert count == 5
 
 
+def _atomic_recording_arguments():
+    return {
+        "total_xp": 40,
+        "user_level": 1,
+        "current_streak": 2,
+        "last_practice_date": "2026-12-21",
+        "view_mode": "trainer",
+        "trainer_submode": "single_note",
+        "target_name": "C",
+        "response_time_sec": 1.25,
+        "is_correct": True,
+        "xp_earned": 25,
+        "player_id": 1,
+    }
+
+
+def _assert_atomic_recording_rolled_back(db):
+    assert db.get_user_profile(1) == UserProfileData()
+    assert db.get_hero_boss_progress(1) == HeroBossData()
+
+    with db._get_connection() as conn:
+        practice_count = conn.execute(
+            "SELECT COUNT(*) FROM practice_attempts WHERE player_id = 1"
+        ).fetchone()[0]
+        ear_count = conn.execute(
+            "SELECT COUNT(*) FROM ear_training_attempts WHERE player_id = 1"
+        ).fetchone()[0]
+
+    assert practice_count == 0
+    assert ear_count == 0
+
+
+@pytest.mark.parametrize(
+    "repository_getter, method_name, include_boss",
+    [
+        ("_get_player_repository", "update_user_profile_in_connection", True),
+        ("_get_practice_repository", "log_attempt_in_connection", True),
+        ("_get_player_repository", "update_hero_boss_progress_in_connection", True),
+    ],
+)
+def test_record_practice_attempt_rolls_back_when_any_write_fails(
+    db,
+    monkeypatch,
+    repository_getter,
+    method_name,
+    include_boss,
+):
+    repository = getattr(db, repository_getter)()
+    original_method = getattr(repository, method_name)
+
+    def fail_after_write(*args, **kwargs):
+        original_method(*args, **kwargs)
+        raise RuntimeError("Simulated transactional write failure")
+
+    monkeypatch.setattr(repository, method_name, fail_after_write)
+
+    arguments = _atomic_recording_arguments()
+    arguments["hero_boss"] = HeroBossData(
+        consecutive_notes=4,
+        consecutive_chords=5,
+        consecutive_arpeggios=6,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated transactional write failure",
+    ):
+        db.record_practice_attempt(**arguments)
+
+    _assert_atomic_recording_rolled_back(db)
+
+
+def test_record_ear_training_attempt_rolls_back_when_ear_insert_fails(
+    db,
+    monkeypatch,
+):
+    repository = db._get_ear_training_repository()
+    original_method = repository.log_ear_training_attempt_in_connection
+
+    def fail_after_write(*args, **kwargs):
+        original_method(*args, **kwargs)
+        raise RuntimeError("Simulated Ear Training write failure")
+
+    monkeypatch.setattr(
+        repository,
+        "log_ear_training_attempt_in_connection",
+        fail_after_write,
+    )
+
+    arguments = _atomic_recording_arguments()
+    arguments.update({
+        "view_mode": "ear_training",
+        "trainer_submode": "single_note",
+        "target_name": "Ear: C",
+        "level": 1,
+        "exercise_type": "single_note",
+        "target_answer": "C",
+        "submitted_answer": "C",
+        "replay_count": 1,
+    })
+
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated Ear Training write failure",
+    ):
+        db.record_ear_training_attempt(**arguments)
+
+    _assert_atomic_recording_rolled_back(db)
+
+
 # Check analytics data.
 
 def test_empty_analytics_returns_zero_values(db):
