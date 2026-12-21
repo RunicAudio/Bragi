@@ -348,6 +348,61 @@ class AppState:
 
         return xp_earned
 
+    def record_ear_training_attempt(
+        self,
+        is_correct: bool,
+        target_name: str,
+        response_time_sec: float,
+        level: int,
+        exercise_type: str,
+        target_answer: str,
+        submitted_answer: str,
+        replay_count: int,
+    ) -> int:
+        """Atomically persist an Ear Training result and profile progress."""
+        next_streak = (
+            self.user_profile.current_streak + 1 if is_correct else 0
+        )
+        xp_earned = GamificationPolicy.calculate_attempt_xp(
+            is_correct=is_correct,
+            response_time_sec=response_time_sec,
+            streak=next_streak,
+        )
+        next_total_xp = self.user_profile.total_xp + xp_earned
+        next_profile = UserProfileData(
+            total_xp=next_total_xp,
+            user_level=GamificationPolicy.calculate_level(next_total_xp),
+            current_streak=next_streak,
+            last_practice_date=time.strftime("%Y-%m-%d"),
+        )
+
+        self.db.record_ear_training_attempt(
+            total_xp=next_profile.total_xp,
+            user_level=next_profile.user_level,
+            current_streak=next_profile.current_streak,
+            last_practice_date=next_profile.last_practice_date,
+            view_mode=self.current_view.value,
+            trainer_submode=self.trainer_mode.value,
+            target_name=target_name,
+            response_time_sec=response_time_sec,
+            is_correct=is_correct,
+            xp_earned=xp_earned,
+            level=level,
+            exercise_type=exercise_type,
+            target_answer=target_answer,
+            submitted_answer=submitted_answer,
+            replay_count=replay_count,
+            player_id=self.active_player_id,
+        )
+
+        # Apply state changes only after the database transaction commits.
+        self.user_profile = next_profile
+        self.reset_target_timer()
+        self._evaluate_badges()
+        self.notify_gamification_changed()
+
+        return xp_earned
+
     def unlock_badge(self, badge_id: str) -> bool:
         """Unlock an available badge and notify the UI when it is newly earned."""
         badge = next(
