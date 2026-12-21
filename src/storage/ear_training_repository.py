@@ -123,7 +123,6 @@ class EarTrainingRepository:
                 ),
             )
 
-            conn.commit()
 
     def log_ear_training_attempt(
         self,
@@ -203,7 +202,6 @@ class EarTrainingRepository:
                 ),
             )
 
-            conn.commit()
 
     def get_ear_training_attempts(
         self,
