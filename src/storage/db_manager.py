@@ -94,7 +94,6 @@ class DatabaseManager:
             self._migrations._create_missing_rows(conn)
 
             conn.execute("PRAGMA user_version = 3")
-            conn.commit()
     def _get_player_repository(self) -> PlayerRepository:
         """Return the player repository, initializing it for legacy instances."""
         repository = self.__dict__.get("_players")
@@ -159,7 +158,6 @@ class DatabaseManager:
             ear_training.create_default_progress(conn, player_id)
             instruments.create_default_configuration(conn, player_id)
             players.set_active_player_id_in_connection(conn, player_id)
-            conn.commit()
 
         return player_id
 
@@ -424,4 +422,3 @@ class DatabaseManager:
                 (player_id,),
             )
 
-            conn.commit()
