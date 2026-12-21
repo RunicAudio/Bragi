@@ -130,7 +130,25 @@ class DatabaseManager:
         return self._get_player_repository().get_player(player_id)
 
     def create_player(self, name: str) -> int:
-        return self._get_player_repository().create_player(name)
+        """Create a player and all initial records in one transaction."""
+        name = name.strip()
+        if not name:
+            raise ValueError("Player name cannot be empty.")
+
+        players = self._get_player_repository()
+        instruments = self._get_instrument_repository()
+        ear_training = self._get_ear_training_repository()
+
+        with self._get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            player_id = players.create_player_record(conn, name)
+            players.create_initial_progress_records(conn, player_id)
+            ear_training.create_default_progress(conn, player_id)
+            instruments.create_default_configuration(conn, player_id)
+            players.set_active_player_id_in_connection(conn, player_id)
+            conn.commit()
+
+        return player_id
 
     def get_active_player_id(self) -> int:
         return self._get_player_repository().get_active_player_id()
