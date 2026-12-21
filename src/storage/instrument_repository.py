@@ -23,6 +23,24 @@ class InstrumentRepository:
     def __init__(self, db_manager) -> None:
         self._db_manager = db_manager
 
+    def create_default_configuration(
+        self,
+        conn,
+        player_id: int,
+    ) -> None:
+        """Create the default guitar configuration in the caller's transaction."""
+        configuration = get_standard_configuration(InstrumentType.GUITAR)
+        conn.execute(
+            """
+            INSERT INTO player_instrument_configurations (
+                player_id,
+                configuration_json
+            )
+            VALUES (?, ?)
+            """,
+            (player_id, json.dumps(configuration.to_dict())),
+        )
+
     def get_instrument_configuration(
         self,
         player_id: int | None = None,
