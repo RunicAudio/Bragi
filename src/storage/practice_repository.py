@@ -81,4 +81,3 @@ class PracticeRepository:
                 ),
             )
 
-            conn.commit()
