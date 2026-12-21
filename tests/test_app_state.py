@@ -213,6 +213,54 @@ class FakeDatabase:
             consecutive_arpeggios=arpeggios,
         )
 
+    # Atomic practice result persistence.
+    def record_practice_attempt(
+        self,
+        total_xp,
+        user_level,
+        current_streak,
+        last_practice_date,
+        view_mode,
+        trainer_submode,
+        target_name,
+        response_time_sec,
+        is_correct,
+        xp_earned,
+        player_id=None,
+        hero_boss=None,
+    ):
+        player_id = player_id or self.active_player_id
+        self.profiles[player_id] = UserProfileData(
+            total_xp=total_xp,
+            user_level=user_level,
+            current_streak=current_streak,
+            last_practice_date=last_practice_date,
+        )
+        self.profile_updates.append({
+            "total_xp": total_xp,
+            "user_level": user_level,
+            "current_streak": current_streak,
+            "last_practice_date": last_practice_date,
+        })
+        self.profile_updates_by_player[player_id].append(
+            self.profile_updates[-1].copy()
+        )
+        self.attempts_by_player[player_id].append({
+            "view_mode": view_mode,
+            "trainer_submode": trainer_submode,
+            "target_name": target_name,
+            "response_time_sec": response_time_sec,
+            "is_correct": is_correct,
+            "xp_earned": xp_earned,
+        })
+        if hero_boss is not None:
+            self.update_hero_boss_progress(
+                hero_boss.consecutive_notes,
+                hero_boss.consecutive_chords,
+                hero_boss.consecutive_arpeggios,
+                player_id=player_id,
+            )
+
     # Practice attempts and analytics.
     def log_attempt(self, **kwargs):
         player_id = kwargs.pop("player_id", self.active_player_id)
