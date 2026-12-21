@@ -157,6 +157,36 @@ class EarTrainingRepository:
         replay_count: int,
         player_id: Optional[int] = None,
     ) -> None:
+        with self._db_manager._get_connection() as conn:
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
+            self.log_ear_training_attempt_in_connection(
+                conn,
+                level,
+                exercise_type,
+                target_answer,
+                submitted_answer,
+                is_correct,
+                response_time_sec,
+                replay_count,
+                resolved_player_id,
+            )
+
+    def log_ear_training_attempt_in_connection(
+        self,
+        conn,
+        level: int,
+        exercise_type: str,
+        target_answer: str,
+        submitted_answer: str,
+        is_correct: bool,
+        response_time_sec: float,
+        replay_count: int,
+        player_id: int,
+    ) -> None:
+        """Insert a validated Ear Training attempt in the caller's transaction."""
         if isinstance(level, bool) or not isinstance(level, int) or not 1 <= level <= 4:
             raise ValueError("Level must be an integer between 1 and 4.")
 
@@ -193,39 +223,33 @@ class EarTrainingRepository:
         ):
             raise ValueError("Replay count must be a non-negative integer.")
 
-        with self._db_manager._get_connection() as conn:
-            player_id = self._db_manager._resolve_player_id_in_connection(
-                conn,
+        conn.execute(
+            """
+            INSERT INTO ear_training_attempts (
                 player_id,
+                timestamp,
+                level,
+                exercise_type,
+                target_answer,
+                submitted_answer,
+                is_correct,
+                response_time_sec,
+                replay_count
             )
-            conn.execute(
-                """
-                INSERT INTO ear_training_attempts (
-                    player_id,
-                    timestamp,
-                    level,
-                    exercise_type,
-                    target_answer,
-                    submitted_answer,
-                    is_correct,
-                    response_time_sec,
-                    replay_count
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    player_id,
-                    time.time(),
-                    level,
-                    exercise_type.strip(),
-                    target_answer.strip(),
-                    submitted_answer.strip(),
-                    1 if is_correct else 0,
-                    float(response_time_sec),
-                    replay_count,
-                ),
-            )
-
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                player_id,
+                time.time(),
+                level,
+                exercise_type.strip(),
+                target_answer.strip(),
+                submitted_answer.strip(),
+                1 if is_correct else 0,
+                float(response_time_sec),
+                replay_count,
+            ),
+        )
 
     def get_ear_training_attempts(
         self,
