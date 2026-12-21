@@ -155,7 +155,6 @@ class PlayerRepository:
                 (str(player_id),),
             )
 
-            conn.commit()
 
     # Read and save application settings.
 
@@ -195,7 +194,6 @@ class PlayerRepository:
                 (key, value),
             )
 
-            conn.commit()
 
 
     def rename_player(self, player_id: int, name: str) -> None:
@@ -218,7 +216,6 @@ class PlayerRepository:
             if cursor.rowcount == 0:
                 raise ValueError(f"Player {player_id} does not exist.")
 
-            conn.commit()
 
 
     def delete_player(self, player_id: int) -> int:
@@ -294,7 +291,6 @@ class PlayerRepository:
                 (player_id,),
             )
 
-            conn.commit()
 
             return new_active_player_id
 
@@ -371,7 +367,6 @@ class PlayerRepository:
                 ),
             )
 
-            conn.commit()
 
     # Save practice attempts and build analytics.
 
@@ -413,7 +408,6 @@ class PlayerRepository:
                 (player_id, badge_id, time.time()),
             )
 
-            conn.commit()
             return cursor.rowcount == 1
 
     # Save progress for the Hero Boss challenge.
@@ -468,7 +462,6 @@ class PlayerRepository:
                 (notes, chords, arpeggios, player_id),
             )
 
-            conn.commit()
 
     # Reset practice progress for a player.
 
