@@ -8,13 +8,11 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Player profiles, application settings, and player-scoped progress storage."""
 
-import json
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional, Set
 
-from domain.instrument_definitions import InstrumentType, get_standard_configuration
 
 
 @dataclass
@@ -86,80 +84,43 @@ class PlayerRepository:
             )
 
 
-    def create_player(self, name: str) -> int:
-        name = name.strip()
-
-        if not name:
-            raise ValueError("Player name cannot be empty.")
-
+    def create_player_record(self, conn, name: str) -> int:
+        """Insert the player row using the caller's transaction."""
         now = datetime.now(timezone.utc).isoformat()
+        cursor = conn.execute(
+            """
+            INSERT INTO players (name, created_at)
+            VALUES (?, ?)
+            """,
+            (name, now),
+        )
+        return cursor.lastrowid
 
-        with self._db_manager._get_connection() as conn:
-            cursor = conn.execute(
-                """
-                INSERT INTO players (name, created_at)
-                VALUES (?, ?)
-                """,
-                (name, now),
-            )
+    def create_initial_progress_records(self, conn, player_id: int) -> None:
+        """Create player-owned progress rows within the caller's transaction."""
+        conn.execute(
+            "INSERT INTO user_profile (player_id) VALUES (?)",
+            (player_id,),
+        )
+        conn.execute(
+            "INSERT INTO hero_boss_progress (player_id) VALUES (?)",
+            (player_id,),
+        )
 
-            player_id = cursor.lastrowid
-
-            conn.execute(
-                "INSERT INTO user_profile (player_id) VALUES (?)",
-                (player_id,),
-            )
-
-            conn.execute(
-                "INSERT INTO hero_boss_progress (player_id) VALUES (?)",
-                (player_id,),
-            )
-
-            conn.execute(
-                """
-                INSERT INTO ear_training_progress (
-                    player_id,
-                    current_level,
-                    unlocked_level,
-                    updated_at
-                )
-                VALUES (?, 1, 1, ?)
-                """,
-                (
-                    player_id,
-                    datetime.now(timezone.utc).isoformat(),
-                ),
-            )
-
-            default_configuration = get_standard_configuration(
-                InstrumentType.GUITAR
-            )
-
-            conn.execute(
-                """
-                INSERT INTO player_instrument_configurations (
-                    player_id,
-                    configuration_json
-                )
-                VALUES (?, ?)
-                """,
-                (
-                    player_id,
-                    json.dumps(default_configuration.to_dict()),
-                ),
-            )
-
-            conn.execute(
-                """
-                UPDATE app_settings
-                SET setting_value = ?
-                WHERE setting_key = 'active_player_id'
-                """,
-                (str(player_id),),
-            )
-
-            conn.commit()
-            return player_id
+    def set_active_player_id_in_connection(
+        self,
+        conn,
+        player_id: int,
+    ) -> None:
+        """Set the active player without opening or committing a connection."""
+        conn.execute(
+            """
+            UPDATE app_settings
+            SET setting_value = ?
+            WHERE setting_key = 'active_player_id'
+            """,
+            (str(player_id),),
+        )
 
 
     def get_active_player_id(self) -> int:
