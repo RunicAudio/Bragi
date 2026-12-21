@@ -490,6 +490,38 @@ class PlayerRepository:
     # Save progress for the Hero Boss challenge.
 
 
+    def get_hero_boss_progress(
+        self,
+        player_id: Optional[int] = None,
+    ) -> HeroBossData:
+        with self._db_manager._get_connection() as conn:
+            resolved_player_id = (
+                self._db_manager._resolve_player_id_in_connection(
+                    conn,
+                    player_id,
+                )
+            )
+            row = conn.execute(
+                """
+                SELECT consecutive_notes,
+                       consecutive_chords,
+                       consecutive_arpeggios
+                FROM hero_boss_progress
+                WHERE player_id = ?
+                """,
+                (resolved_player_id,),
+            ).fetchone()
+
+            if row is None:
+                return HeroBossData()
+
+            return HeroBossData(
+                consecutive_notes=row["consecutive_notes"],
+                consecutive_chords=row["consecutive_chords"],
+                consecutive_arpeggios=row["consecutive_arpeggios"],
+            )
+
+
     def update_hero_boss_progress(
         self,
         notes: int,
@@ -530,30 +562,6 @@ class PlayerRepository:
             """,
             (notes, chords, arpeggios, player_id),
         )
-
-
-    def update_hero_boss_progress(
-        self,
-        notes: int,
-        chords: int,
-        arpeggios: int,
-        player_id: Optional[int] = None,
-    ) -> None:
-        with self._db_manager._get_connection() as conn:
-            player_id = self._db_manager._resolve_player_id_in_connection(
-                conn,
-                player_id,
-            )
-            conn.execute(
-                """
-                UPDATE hero_boss_progress
-                SET consecutive_notes = ?,
-                    consecutive_chords = ?,
-                    consecutive_arpeggios = ?
-                WHERE player_id = ?
-                """,
-                (notes, chords, arpeggios, player_id),
-            )
 
 
     # Reset practice progress for a player.
