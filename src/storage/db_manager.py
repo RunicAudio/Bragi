@@ -251,6 +251,118 @@ class DatabaseManager:
             player_id,
         )
 
+    def record_practice_attempt(
+        self,
+        total_xp: int,
+        user_level: int,
+        current_streak: int,
+        last_practice_date: str,
+        view_mode: str,
+        trainer_submode: str,
+        target_name: str,
+        response_time_sec: float,
+        is_correct: bool,
+        xp_earned: int,
+        player_id: Optional[int] = None,
+        hero_boss: Optional[HeroBossData] = None,
+    ) -> None:
+        """Persist a trainer result and its progress changes atomically."""
+        players = self._get_player_repository()
+        practice = self._get_practice_repository()
+
+        with self._get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            resolved_player_id = self._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
+            players.update_user_profile_in_connection(
+                conn,
+                total_xp,
+                user_level,
+                current_streak,
+                last_practice_date,
+                resolved_player_id,
+            )
+            practice.log_attempt_in_connection(
+                conn,
+                view_mode,
+                trainer_submode,
+                target_name,
+                response_time_sec,
+                is_correct,
+                xp_earned,
+                resolved_player_id,
+            )
+            if hero_boss is not None:
+                players.update_hero_boss_progress_in_connection(
+                    conn,
+                    hero_boss.consecutive_notes,
+                    hero_boss.consecutive_chords,
+                    hero_boss.consecutive_arpeggios,
+                    resolved_player_id,
+                )
+
+    def record_ear_training_attempt(
+        self,
+        total_xp: int,
+        user_level: int,
+        current_streak: int,
+        last_practice_date: str,
+        view_mode: str,
+        trainer_submode: str,
+        target_name: str,
+        response_time_sec: float,
+        is_correct: bool,
+        xp_earned: int,
+        level: int,
+        exercise_type: str,
+        target_answer: str,
+        submitted_answer: str,
+        replay_count: int,
+        player_id: Optional[int] = None,
+    ) -> None:
+        """Persist an Ear Training result and its progress changes atomically."""
+        players = self._get_player_repository()
+        practice = self._get_practice_repository()
+        ear_training = self._get_ear_training_repository()
+
+        with self._get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            resolved_player_id = self._resolve_player_id_in_connection(
+                conn,
+                player_id,
+            )
+            players.update_user_profile_in_connection(
+                conn,
+                total_xp,
+                user_level,
+                current_streak,
+                last_practice_date,
+                resolved_player_id,
+            )
+            practice.log_attempt_in_connection(
+                conn,
+                view_mode,
+                trainer_submode,
+                target_name,
+                response_time_sec,
+                is_correct,
+                xp_earned,
+                resolved_player_id,
+            )
+            ear_training.log_ear_training_attempt_in_connection(
+                conn,
+                level,
+                exercise_type,
+                target_answer,
+                submitted_answer,
+                is_correct,
+                response_time_sec,
+                replay_count,
+                resolved_player_id,
+            )
+
     # Save instrument and tuning settings.
 
     def get_instrument_configuration(
