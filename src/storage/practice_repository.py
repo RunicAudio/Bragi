@@ -1,13 +1,14 @@
 # Bragi
 # Created by Arthur Bélanger
 # GitHub: https://github.com/RunicAudio
-# Project: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
 # This project is shared publicly so students can help test it.
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Persist trainer practice attempts in SQLite."""
 
+import math
 import time
 from typing import Optional
 
@@ -28,6 +29,34 @@ class PracticeRepository:
         xp_earned: int,
         player_id: Optional[int] = None,
     ) -> None:
+        for field_name, value in (
+            ("view_mode", view_mode),
+            ("trainer_submode", trainer_submode),
+            ("target_name", target_name),
+        ):
+            if not isinstance(value, str):
+                raise TypeError(f"{field_name} must be a string.")
+            if not value.strip():
+                raise ValueError(f"{field_name} cannot be empty.")
+
+        if (
+            isinstance(response_time_sec, bool)
+            or not isinstance(response_time_sec, (int, float))
+        ):
+            raise TypeError("response_time_sec must be a number.")
+        if not math.isfinite(response_time_sec) or response_time_sec < 0:
+            raise ValueError(
+                "response_time_sec must be finite and non-negative."
+            )
+
+        if not isinstance(is_correct, bool):
+            raise TypeError("is_correct must be a boolean.")
+
+        if isinstance(xp_earned, bool) or not isinstance(xp_earned, int):
+            raise TypeError("xp_earned must be an integer.")
+        if xp_earned < 0:
+            raise ValueError("xp_earned cannot be negative.")
+
         resolved_player_id = self._db_manager._resolve_player_id(player_id)
 
         with self._db_manager._get_connection() as conn:
