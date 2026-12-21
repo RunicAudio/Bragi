@@ -19,6 +19,25 @@ class EarTrainingRepository:
     def __init__(self, db_manager) -> None:
         self._db_manager = db_manager
 
+    def create_default_progress(
+        self,
+        conn,
+        player_id: int,
+    ) -> None:
+        """Create initial Ear Training progress in the caller's transaction."""
+        conn.execute(
+            """
+            INSERT INTO ear_training_progress (
+                player_id,
+                current_level,
+                unlocked_level,
+                updated_at
+            )
+            VALUES (?, 1, 1, ?)
+            """,
+            (player_id, datetime.now(timezone.utc).isoformat()),
+        )
+
     def get_ear_training_progress(
         self,
         player_id: Optional[int] = None,
