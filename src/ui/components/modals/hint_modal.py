@@ -11,13 +11,13 @@
 import flet as ft
 
 from core.app_state import AppState, TrainerSubMode
-from domain.chord_theory import CHORD_FORMULAS, explain_chord
 from domain.chord_definitions import get_chord_pitch_classes
+from domain.chord_theory import CHORD_FORMULAS, explain_chord
 from domain.fretboard_engine import FretboardEngine
-from ui.components.fretboard_visualizer import FretboardVisualizer
 from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
 from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
+from ui.components.fretboard_visualizer import FretboardVisualizer
 
 
 SCALE_DEGREES = {
@@ -145,7 +145,6 @@ class HintModal(ft.AlertDialog):
         note_name = self.app_state.target_note_name
         midi_number = self.app_state.target_midi_number
         pitch_class = midi_number % 12
-        note_pc_name = MusicTheory.pitch_class_to_note(pitch_class)
         flat_name = CHROMATIC_FLATS[pitch_class]
         sharp_name = CHROMATIC_SHARPS[pitch_class]
         string_number = self.app_state.target_string_num
