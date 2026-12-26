@@ -33,7 +33,7 @@ def test_neck_svg_renders_wood_frets_strings_and_position_markers(
     assert "<linearGradient id=\"wood\"" in svg
     assert "<linearGradient id=\"wire\"" in svg
     assert "<linearGradient id=\"string\"" in svg
-    assert 'stroke="#eee6d1"' in svg
+    assert 'fill="#eee6d1"' in svg
     assert 'r="7.5"' in svg
     assert svg.count('stroke="url(#string)"') == 6
 
