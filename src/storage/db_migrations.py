@@ -40,9 +40,7 @@ class DatabaseMigrations:
 
         for table in legacy_tables:
             if table in existing_tables:
-                conn.execute(
-                    f"ALTER TABLE {table} RENAME TO {table}_legacy"
-                )
+                conn.execute(f"ALTER TABLE {table} RENAME TO {table}_legacy")
                 existing_tables.add(f"{table}_legacy")
 
         self._create_schema(conn)
@@ -60,9 +58,7 @@ class DatabaseMigrations:
 
         # Copy experience points and profile details into the new tables.
         if "user_profile_legacy" in existing_tables:
-            row = conn.execute(
-                "SELECT * FROM user_profile_legacy LIMIT 1"
-            ).fetchone()
+            row = conn.execute("SELECT * FROM user_profile_legacy LIMIT 1").fetchone()
 
             if row:
                 conn.execute(
@@ -163,17 +159,11 @@ class DatabaseMigrations:
             """
         )
 
-        default_configuration = get_standard_configuration(
-            InstrumentType.GUITAR
-        )
+        default_configuration = get_standard_configuration(InstrumentType.GUITAR)
 
-        configuration_json = json.dumps(
-            default_configuration.to_dict()
-        )
+        configuration_json = json.dumps(default_configuration.to_dict())
 
-        players = conn.execute(
-            "SELECT id FROM players"
-        ).fetchall()
+        players = conn.execute("SELECT id FROM players").fetchall()
 
         for player in players:
             conn.execute(
@@ -379,9 +369,7 @@ class DatabaseMigrations:
                 (
                     player_id,
                     json.dumps(
-                        get_standard_configuration(
-                            InstrumentType.GUITAR
-                        ).to_dict()
+                        get_standard_configuration(InstrumentType.GUITAR).to_dict()
                     ),
                 ),
             )

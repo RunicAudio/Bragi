@@ -137,12 +137,10 @@ class AnalyticsRepository:
                     result[str(row[0])] = {
                         "attempts": attempts,
                         "correct": row_correct,
-                        "accuracy_percentage": round(
-                            row_correct / attempts * 100.0, 1
-                        ) if attempts else 0.0,
-                        "avg_response_speed_sec": round(
-                            row["avg_speed"] or 0.0, 2
-                        ),
+                        "accuracy_percentage": round(row_correct / attempts * 100.0, 1)
+                        if attempts
+                        else 0.0,
+                        "avg_response_speed_sec": round(row["avg_speed"] or 0.0, 2),
                     }
                 return result
 
@@ -153,17 +151,16 @@ class AnalyticsRepository:
                 trainer_breakdown[str(row["trainer_submode"])] = {
                     "attempts": attempts,
                     "correct": row_correct,
-                    "accuracy_percentage": round(
-                        row_correct / attempts * 100.0, 1
-                    ) if attempts else 0.0,
-                    "avg_response_speed_sec": round(
-                        row["avg_speed"] or 0.0, 2
-                    ),
+                    "accuracy_percentage": round(row_correct / attempts * 100.0, 1)
+                    if attempts
+                    else 0.0,
+                    "avg_response_speed_sec": round(row["avg_speed"] or 0.0, 2),
                     "correct_under_3s": row["correct_under_3s"],
                     "correct_under_2s": row["correct_under_2s"],
                     "fastest_correct_sec": (
                         round(row["fastest_correct"], 2)
-                        if row["fastest_correct"] is not None else None
+                        if row["fastest_correct"] is not None
+                        else None
                     ),
                 }
 
@@ -171,9 +168,7 @@ class AnalyticsRepository:
                 "total_attempts": total,
                 "correct_attempts": correct,
                 "accuracy_percentage": round(accuracy, 1),
-                "avg_response_speed_sec": round(
-                    summary["avg_speed"] or 0.0, 2
-                ),
+                "avg_response_speed_sec": round(summary["avg_speed"] or 0.0, 2),
                 "target_breakdown": {
                     row["target_name"]: {
                         "attempts": row["attempts"],
@@ -277,11 +272,7 @@ class AnalyticsRepository:
             total = summary["total"] or 0
             correct = summary["correct"] or 0
 
-            accuracy = (
-                correct / total * 100.0
-                if total > 0
-                else 0.0
-            )
+            accuracy = correct / total * 100.0 if total > 0 else 0.0
 
             def build_breakdown(rows: list) -> dict[str, Any]:
                 return {
@@ -301,26 +292,20 @@ class AnalyticsRepository:
                 exercise = row["exercise_type"]
                 attempts = row["attempts"]
                 correct_count = row["correct"] or 0
-                answer_breakdown.setdefault(exercise, {})[
-                    row["target_answer"]
-                ] = {
+                answer_breakdown.setdefault(exercise, {})[row["target_answer"]] = {
                     "attempts": attempts,
                     "correct": correct_count,
-                    "accuracy_percentage": round(
-                        correct_count / attempts * 100.0, 1
-                    ) if attempts else 0.0,
+                    "accuracy_percentage": round(correct_count / attempts * 100.0, 1)
+                    if attempts
+                    else 0.0,
                 }
 
             return {
                 "total_attempts": total,
                 "correct_attempts": correct,
                 "accuracy_percentage": round(accuracy, 1),
-                "avg_response_speed_sec": round(
-                    summary["avg_speed"] or 0.0, 2
-                ),
-                "avg_replay_count": round(
-                    summary["avg_replays"] or 0.0, 2
-                ),
+                "avg_response_speed_sec": round(summary["avg_speed"] or 0.0, 2),
+                "avg_replay_count": round(summary["avg_replays"] or 0.0, 2),
                 "exercise_breakdown": build_breakdown(exercise_rows),
                 "level_breakdown": build_breakdown(level_rows),
                 "answer_breakdown": answer_breakdown,

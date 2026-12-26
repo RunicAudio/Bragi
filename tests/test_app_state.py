@@ -115,9 +115,7 @@ class FakeDatabase:
             raise ValueError("Cannot delete the last remaining player.")
 
         if player_id == self.active_player_id:
-            replacement_id = next(
-                pid for pid in self.profiles if pid != player_id
-            )
+            replacement_id = next(pid for pid in self.profiles if pid != player_id)
             self.active_player_id = replacement_id
 
         for collection in (
@@ -135,9 +133,7 @@ class FakeDatabase:
         return self.active_player_id
 
     def reset_player_progress(self, player_id=None):
-        player_id = (
-            self.active_player_id if player_id is None else player_id
-        )
+        player_id = self.active_player_id if player_id is None else player_id
 
         profile = self.profiles[player_id]
         profile.total_xp = 0
@@ -150,6 +146,7 @@ class FakeDatabase:
         self.bosses[player_id] = HeroBossData()
 
         # Instrument configuration.
+
     def get_instrument_configuration(self, player_id=None):
         player_id = player_id or self.active_player_id
         return self.instrument_configurations[player_id]
@@ -234,23 +231,27 @@ class FakeDatabase:
             current_streak=current_streak,
             last_practice_date=last_practice_date,
         )
-        self.profile_updates.append({
-            "total_xp": total_xp,
-            "user_level": user_level,
-            "current_streak": current_streak,
-            "last_practice_date": last_practice_date,
-        })
+        self.profile_updates.append(
+            {
+                "total_xp": total_xp,
+                "user_level": user_level,
+                "current_streak": current_streak,
+                "last_practice_date": last_practice_date,
+            }
+        )
         self.profile_updates_by_player[player_id].append(
             self.profile_updates[-1].copy()
         )
-        self.attempts_by_player[player_id].append({
-            "view_mode": view_mode,
-            "trainer_submode": trainer_submode,
-            "target_name": target_name,
-            "response_time_sec": response_time_sec,
-            "is_correct": is_correct,
-            "xp_earned": xp_earned,
-        })
+        self.attempts_by_player[player_id].append(
+            {
+                "view_mode": view_mode,
+                "trainer_submode": trainer_submode,
+                "target_name": target_name,
+                "response_time_sec": response_time_sec,
+                "is_correct": is_correct,
+                "xp_earned": xp_earned,
+            }
+        )
         if hero_boss is not None:
             self.update_hero_boss_progress(
                 hero_boss.consecutive_notes,
@@ -274,8 +275,7 @@ class FakeDatabase:
         total = len(attempts)
         correct = sum(a["is_correct"] for a in attempts)
         trainer_attempts = [
-            attempt for attempt in attempts
-            if attempt.get("view_mode") == "TRAINER"
+            attempt for attempt in attempts if attempt.get("view_mode") == "TRAINER"
         ]
         trainer_modes = {}
         for attempt in trainer_attempts:
@@ -302,22 +302,20 @@ class FakeDatabase:
                     values["correct_under_2s"] += 1
                 fastest = values["fastest_correct_sec"]
                 values["fastest_correct_sec"] = (
-                    response_time if fastest is None
-                    else min(fastest, response_time)
+                    response_time if fastest is None else min(fastest, response_time)
                 )
         for values in trainer_modes.values():
             values["accuracy_percentage"] = (
                 values["correct"] / values["attempts"] * 100.0
-                if values["attempts"] else 0.0
+                if values["attempts"]
+                else 0.0
             )
 
         trainer_correct = sum(a["is_correct"] for a in trainer_attempts)
         return {
             "total_attempts": total,
             "correct_attempts": correct,
-            "accuracy_percentage": (
-                correct / total * 100 if total else 0.0
-            ),
+            "accuracy_percentage": (correct / total * 100 if total else 0.0),
             "avg_response_speed_sec": 0.0,
             "target_breakdown": {},
             "trainer_mode_breakdown": trainer_modes,
@@ -327,11 +325,15 @@ class FakeDatabase:
                     "correct": trainer_correct,
                     "accuracy_percentage": (
                         trainer_correct / len(trainer_attempts) * 100.0
-                        if trainer_attempts else 0.0
+                        if trainer_attempts
+                        else 0.0
                     ),
                 }
-            } if trainer_attempts else {},
+            }
+            if trainer_attempts
+            else {},
         }
+
 
 @pytest.fixture
 def app_state(monkeypatch):
@@ -357,6 +359,7 @@ def app_state(monkeypatch):
 
     return state, fake_db
 
+
 def make_drop_d_configuration():
     """Create a six-string Drop D guitar configuration."""
 
@@ -374,7 +377,9 @@ def make_drop_d_configuration():
         ),
     )
 
+
 # Set up the application state.
+
 
 def test_initial_state_defaults(app_state):
     state, _ = app_state
@@ -409,6 +414,7 @@ def test_initial_gamification_state_loads_from_database(app_state):
 
 # Check view changes.
 
+
 def test_set_view_changes_current_view(app_state):
     state, _ = app_state
 
@@ -441,7 +447,8 @@ def test_duplicate_view_listener_is_not_registered(app_state):
     state, _ = app_state
     calls = []
 
-    listener = lambda: calls.append("changed")
+    def listener():
+        calls.append("changed")
 
     state.subscribe_view(listener)
     state.subscribe_view(listener)
@@ -451,6 +458,7 @@ def test_duplicate_view_listener_is_not_registered(app_state):
 
 
 # Check Trainer modes.
+
 
 @pytest.mark.parametrize(
     "mode",
@@ -481,6 +489,7 @@ def test_set_trainer_mode_notifies_view_listeners(app_state):
 
 # Check note-hold timing.
 
+
 @pytest.mark.parametrize(
     ("requested", "expected"),
     [
@@ -501,6 +510,7 @@ def test_hold_duration_is_clamped(app_state, requested, expected):
 
 
 # Check live pitch updates.
+
 
 def test_update_live_pitch_replaces_current_pitch(app_state):
     state, _ = app_state
@@ -526,9 +536,7 @@ def test_update_live_pitch_notifies_listeners(app_state):
 
     state.subscribe_pitch(lambda: calls.append("changed"))
 
-    state.update_live_pitch(
-        LivePitch(note_name="A", frequency=440.0)
-    )
+    state.update_live_pitch(LivePitch(note_name="A", frequency=440.0))
 
     assert calls == ["changed"]
 
@@ -537,18 +545,19 @@ def test_unsubscribe_pitch_stops_future_notifications(app_state):
     state, _ = app_state
     calls = []
 
-    listener = lambda: calls.append("changed")
+    def listener():
+        calls.append("changed")
+
     state.subscribe_pitch(listener)
     state.unsubscribe_pitch(listener)
 
-    state.update_live_pitch(
-        LivePitch(note_name="A", frequency=440.0)
-    )
+    state.update_live_pitch(LivePitch(note_name="A", frequency=440.0))
 
     assert calls == []
 
 
 # Check how listener errors are handled.
+
 
 def test_listener_exception_does_not_prevent_other_listeners(app_state):
     state, _ = app_state
@@ -567,12 +576,12 @@ def test_listener_exception_does_not_prevent_other_listeners(app_state):
 
     assert calls == ["working"]
 
+
 # Check that Hero Boss progress stays with the correct view.
 
+
 @pytest.mark.parametrize("is_correct", [True, False])
-def test_ear_training_attempt_does_not_change_hero_boss_progress(
-    app_state, is_correct
-):
+def test_ear_training_attempt_does_not_change_hero_boss_progress(app_state, is_correct):
     state, fake_db = app_state
 
     state.set_view(ActiveViewMode.EAR_TRAINING)
@@ -592,10 +601,14 @@ def test_ear_training_attempt_does_not_change_hero_boss_progress(
 
     assert fake_db.boss_updates == []
 
-@pytest.mark.parametrize("record_method", [
-    "record_practice_attempt",
-    "record_ear_training_attempt",
-])
+
+@pytest.mark.parametrize(
+    "record_method",
+    [
+        "record_practice_attempt",
+        "record_ear_training_attempt",
+    ],
+)
 def test_failed_atomic_recording_preserves_app_state(
     app_state,
     monkeypatch,
@@ -620,9 +633,7 @@ def test_failed_atomic_recording_preserves_app_state(
         state.hero_boss.consecutive_arpeggios_under_2s,
     )
     notifications = []
-    state.add_gamification_listener(
-        lambda: notifications.append("notified")
-    )
+    state.add_gamification_listener(lambda: notifications.append("notified"))
 
     def fail_recording(**kwargs):
         raise RuntimeError("Simulated persistence failure")
@@ -655,6 +666,7 @@ def test_failed_atomic_recording_preserves_app_state(
 
 
 # Check experience points and response time.
+
 
 def test_correct_attempt_awards_base_and_speed_xp(app_state):
     state, fake_db = app_state
@@ -724,16 +736,18 @@ def test_record_attempt_persists_profile_and_logs_attempt(app_state):
     assert attempt["response_time_sec"] == 2.0
     assert attempt["xp_earned"] == xp_earned
 
+
 # Check experience points from practice streaks.
+
 
 @pytest.mark.parametrize(
     "starting_streak, expected_xp",
     [
-        (0, 25),   # First correct answer: base + speed
-        (1, 25),   # Second correct answer
-        (2, 30),   # Third correct answer: +5 streak bonus
-        (5, 35),   # Sixth correct answer: +10 streak bonus
-        (8, 40),   # Ninth correct answer: +15 streak bonus
+        (0, 25),  # First correct answer: base + speed
+        (1, 25),  # Second correct answer
+        (2, 30),  # Third correct answer: +5 streak bonus
+        (5, 35),  # Sixth correct answer: +10 streak bonus
+        (8, 40),  # Ninth correct answer: +15 streak bonus
         (11, 45),  # Twelfth correct answer: +20 streak bonus
         (20, 45),  # Bonus remains capped at +20
     ],
@@ -754,7 +768,9 @@ def test_correct_attempt_awards_expected_streak_xp(
     assert xp_earned == expected_xp
     assert state.user_profile.current_streak == starting_streak + 1
 
+
 # Check Hero Boss progress during Trainer practice.
+
 
 @pytest.mark.parametrize(
     "trainer_mode, counter_name, db_key",
@@ -877,7 +893,9 @@ def test_slow_correct_attempt_resets_only_relevant_hero_boss_progress(
 
     assert len(fake_db.boss_updates) == 1
 
+
 # Check badge requirements.
+
 
 def test_incorrect_attempt_does_not_unlock_first_note_badge(app_state):
     state, fake_db = app_state
@@ -975,13 +993,12 @@ def test_hero_badge_does_not_unlock_until_all_stages_are_completed(app_state):
 
 # Check progress update notifications.
 
+
 def test_record_attempt_notifies_gamification_listeners(app_state):
     state, fake_db = app_state
 
     notifications = []
-    state.add_gamification_listener(
-        lambda: notifications.append("notified")
-    )
+    state.add_gamification_listener(lambda: notifications.append("notified"))
 
     state.record_attempt(
         is_correct=True,
@@ -1002,9 +1019,7 @@ def test_gamification_listener_exception_does_not_block_other_listeners(
         raise RuntimeError("Test listener failure")
 
     state.subscribe_gamification(failing_listener)
-    state.add_gamification_listener(
-        lambda: notifications.append("notified")
-    )
+    state.add_gamification_listener(lambda: notifications.append("notified"))
 
     xp_earned = state.record_attempt(
         is_correct=True,
@@ -1015,7 +1030,9 @@ def test_gamification_listener_exception_does_not_block_other_listeners(
     assert notifications == ["notified"]
     assert len(fake_db.attempts) == 1
 
+
 # Check that player data stays separate.
+
 
 def test_initialization_loads_active_player_id(app_state):
     state, fake_db = app_state
@@ -1061,12 +1078,8 @@ def test_switching_players_notifies_listeners(app_state):
     view_notifications = []
     gamification_notifications = []
 
-    state.subscribe_view(
-        lambda: view_notifications.append(True)
-    )
-    state.subscribe_gamification(
-        lambda: gamification_notifications.append(True)
-    )
+    state.subscribe_view(lambda: view_notifications.append(True))
+    state.subscribe_gamification(lambda: gamification_notifications.append(True))
 
     assert state.switch_player(2) is True
 
@@ -1080,12 +1093,8 @@ def test_switching_to_current_player_does_nothing(app_state):
     view_notifications = []
     gamification_notifications = []
 
-    state.subscribe_view(
-        lambda: view_notifications.append(True)
-    )
-    state.subscribe_gamification(
-        lambda: gamification_notifications.append(True)
-    )
+    state.subscribe_view(lambda: view_notifications.append(True))
+    state.subscribe_gamification(lambda: gamification_notifications.append(True))
 
     assert state.switch_player(1) is False
 
@@ -1163,6 +1172,7 @@ def test_switching_back_restores_previous_player_state(app_state):
     assert state.user_profile.current_streak == 4
     assert state.unlocked_badge_ids == {"an_b2"}
 
+
 def test_initialization_loads_default_instrument_configuration(app_state):
     state, fake_db = app_state
 
@@ -1190,9 +1200,7 @@ def test_instrument_configuration_is_player_scoped(app_state):
 
     state.switch_player(2)
 
-    player_two_default = get_standard_configuration(
-        InstrumentType.GUITAR
-    )
+    player_two_default = get_standard_configuration(InstrumentType.GUITAR)
 
     assert state.instrument_configuration == player_two_default
     assert fake_db.instrument_configurations[1] == configuration
@@ -1217,9 +1225,7 @@ def test_switching_back_restores_previous_instrument_configuration(
     state, fake_db = app_state
 
     player_one_configuration = make_drop_d_configuration()
-    player_two_configuration = get_standard_configuration(
-        InstrumentType.BASS
-    )
+    player_two_configuration = get_standard_configuration(InstrumentType.BASS)
 
     state.set_instrument_configuration(player_one_configuration)
     state.switch_player(2)
@@ -1242,10 +1248,8 @@ def test_set_instrument_configuration_rejects_invalid_type(app_state):
         state.set_instrument_configuration("Drop D")
 
     assert state.instrument_configuration == original_configuration
-    assert (
-        fake_db.instrument_configurations[1]
-        == original_configuration
-    )
+    assert fake_db.instrument_configurations[1] == original_configuration
+
 
 def test_reset_active_player_progress_refreshes_app_state(app_state):
     state, fake_db = app_state
@@ -1271,9 +1275,7 @@ def test_reset_active_player_progress_refreshes_app_state(app_state):
     gamification_notifications = []
 
     state.subscribe_view(lambda: view_notifications.append(True))
-    state.subscribe_gamification(
-        lambda: gamification_notifications.append(True)
-    )
+    state.subscribe_gamification(lambda: gamification_notifications.append(True))
 
     state.reset_player_progress(1)
 
@@ -1306,9 +1308,7 @@ def test_reset_inactive_player_does_not_change_active_state(app_state):
     gamification_notifications = []
 
     state.subscribe_view(lambda: view_notifications.append(True))
-    state.subscribe_gamification(
-        lambda: gamification_notifications.append(True)
-    )
+    state.subscribe_gamification(lambda: gamification_notifications.append(True))
 
     state.reset_player_progress(2)
 
@@ -1323,7 +1323,9 @@ def test_reset_inactive_player_does_not_change_active_state(app_state):
     assert view_notifications == []
     assert gamification_notifications == []
 
+
 # PLAYER RENAME AND DELETE
+
 
 def test_rename_player_updates_name_without_changing_progress(app_state):
     state, fake_db = app_state
@@ -1418,12 +1420,8 @@ def test_delete_active_player_notifies_listeners(app_state):
     view_notifications = []
     gamification_notifications = []
 
-    state.subscribe_view(
-        lambda: view_notifications.append(True)
-    )
-    state.subscribe_gamification(
-        lambda: gamification_notifications.append(True)
-    )
+    state.subscribe_view(lambda: view_notifications.append(True))
+    state.subscribe_gamification(lambda: gamification_notifications.append(True))
 
     state.delete_player(1)
 
@@ -1437,12 +1435,8 @@ def test_delete_inactive_player_only_notifies_view(app_state):
     view_notifications = []
     gamification_notifications = []
 
-    state.subscribe_view(
-        lambda: view_notifications.append(True)
-    )
-    state.subscribe_gamification(
-        lambda: gamification_notifications.append(True)
-    )
+    state.subscribe_view(lambda: view_notifications.append(True))
+    state.subscribe_gamification(lambda: gamification_notifications.append(True))
 
     state.delete_player(2)
 
@@ -1467,6 +1461,7 @@ def test_delete_last_remaining_player_is_rejected(app_state):
 
     assert state.active_player_id == 1
     assert 1 in fake_db.profiles
+
 
 def test_ear_training_badges_use_detailed_attempt_analytics(app_state):
     state, fake_db = app_state

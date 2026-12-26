@@ -21,10 +21,22 @@ class FilterModal(ft.AlertDialog):
         self.radio_mode = ft.RadioGroup(
             content=ft.Column(
                 controls=[
-                    ft.Radio(value=TrainerSubMode.SINGLE_NOTE.value, label="Single Note Auto-Advance"),
-                    ft.Radio(value=TrainerSubMode.STRUMMED_CHORD.value, label="Strummed Chord Auto-Advance"),
-                    ft.Radio(value=TrainerSubMode.ARPEGGIO_CHORD.value, label="Arpeggio Chord Auto-Advance"),
-                    ft.Radio(value=TrainerSubMode.SCALE_RECOGNITION.value, label="Scale Recognition Auto-Advance"),
+                    ft.Radio(
+                        value=TrainerSubMode.SINGLE_NOTE.value,
+                        label="Single Note Auto-Advance",
+                    ),
+                    ft.Radio(
+                        value=TrainerSubMode.STRUMMED_CHORD.value,
+                        label="Strummed Chord Auto-Advance",
+                    ),
+                    ft.Radio(
+                        value=TrainerSubMode.ARPEGGIO_CHORD.value,
+                        label="Arpeggio Chord Auto-Advance",
+                    ),
+                    ft.Radio(
+                        value=TrainerSubMode.SCALE_RECOGNITION.value,
+                        label="Scale Recognition Auto-Advance",
+                    ),
                 ],
                 spacing=8,
                 tight=True,
@@ -45,13 +57,25 @@ class FilterModal(ft.AlertDialog):
             content=ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Text("Practice Mode", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                        ft.Text(
+                            "Practice Mode",
+                            size=16,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.CYAN_300,
+                        ),
                         self.radio_mode,
-                        ft.Divider(height=16, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                        ft.Divider(
+                            height=16,
+                            color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
+                        ),
                         ft.Row(
                             controls=[
                                 ft.Icon(ft.Icons.TIMER, color=ft.Colors.GREEN_300),
-                                ft.Text("Auto-Advance Timing", size=16, weight=ft.FontWeight.BOLD),
+                                ft.Text(
+                                    "Auto-Advance Timing",
+                                    size=16,
+                                    weight=ft.FontWeight.BOLD,
+                                ),
                             ],
                             spacing=8,
                         ),

@@ -25,7 +25,9 @@ class DeviceModal(ft.AlertDialog):
         self.app_state = AppState.get_instance()
 
         self.pb_level = ft.ProgressBar(value=0.0, width=320, color=ft.Colors.GREEN_400)
-        self.txt_live_status = ft.Text("Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
+        self.txt_live_status = ft.Text(
+            "Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE
+        )
 
         self.show_all_devices = ft.Checkbox(
             label="Show advanced devices",
@@ -93,7 +95,10 @@ class DeviceModal(ft.AlertDialog):
                             border_radius=8,
                             padding=8,
                         ),
-                        ft.Divider(height=12, color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+                        ft.Divider(
+                            height=12,
+                            color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
+                        ),
                         ft.Text(
                             "LIVE INPUT TEST",
                             size=11,
@@ -110,7 +115,10 @@ class DeviceModal(ft.AlertDialog):
                 padding=12,
             ),
             actions=[
-                ft.Button(content=ft.Text("Refresh List"), on_click=lambda e: self._refresh_devices(e)),
+                ft.Button(
+                    content=ft.Text("Refresh List"),
+                    on_click=lambda e: self._refresh_devices(e),
+                ),
                 ft.Button(content=ft.Text("Done"), on_click=lambda e: self._close(e)),
             ],
             actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -169,8 +177,7 @@ class DeviceModal(ft.AlertDialog):
                     "name": key_parts[1],
                 }
         is_asio_device = bool(
-            active_device
-            and active_device["host_api"].casefold() == "asio"
+            active_device and active_device["host_api"].casefold() == "asio"
         )
         self.asio_channels_container.visible = is_asio_device
         if is_asio_device:
@@ -186,9 +193,7 @@ class DeviceModal(ft.AlertDialog):
         if current_key in available_keys:
             self.radio_group.value = current_key
         elif current_key:
-            active_name = (
-                active_device["name"] if active_device else "the active input"
-            )
+            active_name = active_device["name"] if active_device else "the active input"
             self.txt_device_notice.value = (
                 f"Currently active: {active_name}. "
                 "Enable advanced devices to select it."
@@ -270,10 +275,14 @@ class DeviceModal(ft.AlertDialog):
         self.pb_level.value = level
 
         if live.is_silent or live.note_name == "--":
-            self.txt_live_status.value = f"Signal Level: {int(level * 100)}% (Listening...)"
+            self.txt_live_status.value = (
+                f"Signal Level: {int(level * 100)}% (Listening...)"
+            )
             self.txt_live_status.color = ft.Colors.WHITE
         else:
-            self.txt_live_status.value = f"Detected: {live.note_name} ({live.cents_deviation:+.1f}c)"
+            self.txt_live_status.value = (
+                f"Detected: {live.note_name} ({live.cents_deviation:+.1f}c)"
+            )
             self.txt_live_status.color = ft.Colors.GREEN_400
 
         if self.page:

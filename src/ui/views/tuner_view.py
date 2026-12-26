@@ -27,17 +27,21 @@ class TunerView(ft.Container):
         self.alignment = ft.Alignment.CENTER
         self.app_state = AppState.get_instance()
         # Smooth the tuner display without changing the raw pitch reading.
-        self._pitch_smoother = TunerPitchSmoother(
-            time_constant=0.18
-        )
+        self._pitch_smoother = TunerPitchSmoother(time_constant=0.18)
         self._display_interval = 0.10
         self._last_display_update = 0.0
         self._displayed_midi_number = None
 
         # Keep the tuner controls available while the view is open.
-        self.txt_note = ft.Text("--", size=72, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
-        self.txt_cents = ft.Text("--", size=20, color=ft.Colors.with_opacity(0.9, ft.Colors.WHITE))
-        self.txt_status = ft.Text("PLAY A STRING", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
+        self.txt_note = ft.Text(
+            "--", size=72, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE
+        )
+        self.txt_cents = ft.Text(
+            "--", size=20, color=ft.Colors.with_opacity(0.9, ft.Colors.WHITE)
+        )
+        self.txt_status = ft.Text(
+            "PLAY A STRING", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE
+        )
 
         self.needle_container = ft.Container(
             alignment=ft.Alignment(0, 0),
@@ -75,9 +79,7 @@ class TunerView(ft.Container):
                         ),
                         width=280,
                         height=40,
-                        bgcolor=ft.Colors.with_opacity(
-                            0.38, ft.Colors.BLACK
-                        ),
+                        bgcolor=ft.Colors.with_opacity(0.38, ft.Colors.BLACK),
                         border_radius=20,
                     ),
                     self.txt_status,
@@ -98,7 +100,12 @@ class TunerView(ft.Container):
 
         self.content = ft.Column(
             controls=[
-                ft.Text("CHROMATIC TUNER", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                ft.Text(
+                    "CHROMATIC TUNER",
+                    size=18,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.CYAN_300,
+                ),
                 self.gauge_container,
             ],
             alignment=ft.MainAxisAlignment.CENTER,
@@ -128,18 +135,14 @@ class TunerView(ft.Container):
             ):
                 return
 
-            self.gauge_container.bgcolor = ft.Colors.with_opacity(
-                0.6, "#2A2A3C"
-            )
+            self.gauge_container.bgcolor = ft.Colors.with_opacity(0.6, "#2A2A3C")
             self.txt_status.value = "PLAY A STRING"
             self.txt_note.value = "--"
             self.txt_cents.value = "--"
             self.needle_container.alignment = ft.Alignment(0, 0)
 
         else:
-            note_changed = (
-                self._displayed_midi_number != live.midi_number
-            )
+            note_changed = self._displayed_midi_number != live.midi_number
 
             # Process each pitch reading, even when the display is not refreshing.
             cents = self._pitch_smoother.update(
@@ -151,8 +154,7 @@ class TunerView(ft.Container):
             # Refresh the display about 10 times per second without delaying note changes.
             if (
                 not note_changed
-                and now - self._last_display_update
-                < self._display_interval
+                and now - self._last_display_update < self._display_interval
             ):
                 return
 
@@ -179,9 +181,7 @@ class TunerView(ft.Container):
 
             cents_clamped = max(-50.0, min(50.0, cents))
             needle_x = cents_clamped / 50.0
-            self.needle_container.alignment = ft.Alignment(
-                needle_x, 0
-            )
+            self.needle_container.alignment = ft.Alignment(needle_x, 0)
 
         self._last_display_update = now
 

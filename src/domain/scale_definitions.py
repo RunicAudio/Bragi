@@ -31,13 +31,18 @@ class ScaleDefinition:
 
     def __init__(self, root_note: str, scale_type: ScaleType):
         from domain.music_theory import MusicTheory
+
         self.root_note = root_note.strip().upper()
         self.scale_type = scale_type
         self.root_pitch_class = MusicTheory.note_to_pitch_class(self.root_note)
 
         offsets = SCALE_FORMULAS.get(scale_type, [0, 2, 4, 5, 7, 9, 11])
-        self.pitch_classes: set[int] = {(self.root_pitch_class + offset) % 12 for offset in offsets}
-        self.ordered_pitch_classes: list[int] = [(self.root_pitch_class + offset) % 12 for offset in offsets]
+        self.pitch_classes: set[int] = {
+            (self.root_pitch_class + offset) % 12 for offset in offsets
+        }
+        self.ordered_pitch_classes: list[int] = [
+            (self.root_pitch_class + offset) % 12 for offset in offsets
+        ]
 
     def get_midi_sequence(self, root_midi: int) -> list[int]:
         """Return the scale from its root through the octave above."""
@@ -52,8 +57,7 @@ class ScaleDefinition:
             raise ValueError("Root MIDI note does not match this scale's root.")
 
         sequence = [
-            root_midi + interval
-            for interval in SCALE_FORMULAS[self.scale_type]
+            root_midi + interval for interval in SCALE_FORMULAS[self.scale_type]
         ]
         sequence.append(root_midi + 12)
         return sequence

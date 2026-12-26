@@ -49,9 +49,7 @@ class EarTrainingSession:
         self.db = self.app_state.db
 
         self.sample_player = sample_player or SamplePlayer()
-        self.question_generator = (
-            question_generator or EarTrainingQuestionGenerator()
-        )
+        self.question_generator = question_generator or EarTrainingQuestionGenerator()
 
         self.current_question: EarTrainingQuestion | None = None
         self.selected_exercise: ExerciseType | None = None
@@ -68,9 +66,7 @@ class EarTrainingSession:
     # Load and update player progress.
 
     def _load_progress(self) -> None:
-        progress = self.db.get_ear_training_progress(
-            player_id=self._loaded_player_id
-        )
+        progress = self.db.get_ear_training_progress(player_id=self._loaded_player_id)
 
         self.current_level = EarTrainingLevel(progress["current_level"])
         self.unlocked_level = progress["unlocked_level"]
@@ -208,10 +204,7 @@ class EarTrainingSession:
         generation = self.question_generation
 
         def playback_completed() -> None:
-            if (
-                generation == self.question_generation
-                and not self.is_answered
-            ):
+            if generation == self.question_generation and not self.is_answered:
                 self._question_started_at = time.time()
                 self.app_state.reset_target_timer()
 
@@ -243,9 +236,7 @@ class EarTrainingSession:
 
         notes = list(question.midi_notes)
         completion_options = (
-            {"on_complete": on_complete}
-            if on_complete is not None
-            else {}
+            {"on_complete": on_complete} if on_complete is not None else {}
         )
 
         if question.exercise_type in (
@@ -298,9 +289,7 @@ class EarTrainingSession:
             )
 
         else:
-            raise ValueError(
-                f"Unsupported exercise type: {question.exercise_type}"
-            )
+            raise ValueError(f"Unsupported exercise type: {question.exercise_type}")
 
     # Check answers and save results.
 
@@ -382,10 +371,7 @@ class EarTrainingSession:
         if len(attempts) < 20:
             return
 
-        correct_count = sum(
-            1 for attempt in attempts
-            if attempt["is_correct"]
-        )
+        correct_count = sum(1 for attempt in attempts if attempt["is_correct"])
 
         if correct_count >= 16:
             self.unlocked_level = max(
@@ -398,6 +384,3 @@ class EarTrainingSession:
             unlocked_level=self.unlocked_level,
             player_id=self._loaded_player_id,
         )
-
-
-

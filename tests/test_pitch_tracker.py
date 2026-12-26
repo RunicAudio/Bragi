@@ -12,16 +12,19 @@ import pytest
 from dsp.pitch_tracker import PitchTracker
 
 
-@pytest.mark.parametrize("frequency", [
-    82.41,   # E2 - low E string
-    110.00,  # A2
-    146.83,  # D3
-    196.00,  # G3
-    246.94,  # B3
-    329.63,  # E4 - high E string
-    440.00,  # A4
-    659.25,  # E5
-])
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        82.41,  # E2 - low E string
+        110.00,  # A2
+        146.83,  # D3
+        196.00,  # G3
+        246.94,  # B3
+        329.63,  # E4 - high E string
+        440.00,  # A4
+        659.25,  # E5
+    ],
+)
 def test_pitch_detection_accuracy(frequency):
     sample_rate = 48000
     duration = 4096 / sample_rate
@@ -62,6 +65,7 @@ def test_sample_rate_can_be_changed():
 
     assert tracker.sample_rate == 48000
 
+
 def test_harmonic_rich_signal_detects_fundamental():
     sample_rate = 48000
     frequency = 110.0
@@ -81,6 +85,7 @@ def test_harmonic_rich_signal_detects_fundamental():
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
 
 def test_noisy_harmonic_signal_detects_fundamental():
     sample_rate = 48000
@@ -107,13 +112,17 @@ def test_noisy_harmonic_signal_detects_fundamental():
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
-@pytest.mark.parametrize("amplitude", [
-    0.05,
-    0.10,
-    0.25,
-    0.50,
-    0.90,
-])
+
+@pytest.mark.parametrize(
+    "amplitude",
+    [
+        0.05,
+        0.10,
+        0.25,
+        0.50,
+        0.90,
+    ],
+)
 def test_pitch_detection_across_amplitudes(amplitude):
     sample_rate = 48000
     frequency = 220.0
@@ -127,6 +136,7 @@ def test_pitch_detection_across_amplitudes(amplitude):
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
 
 def test_tracks_consecutive_frequency_changes():
     sample_rate = 48000
@@ -151,13 +161,17 @@ def test_tracks_consecutive_frequency_changes():
         assert not result.is_silent
         assert result.frequency == pytest.approx(frequency, rel=0.03)
 
-@pytest.mark.parametrize("frequency", [
-    66.0,
-    70.0,
-    80.0,
-    1000.0,
-    1050.0,
-])
+
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        66.0,
+        70.0,
+        80.0,
+        1000.0,
+        1050.0,
+    ],
+)
 def test_pitch_detection_near_frequency_boundaries(frequency):
     sample_rate = 48000
     n = 4096
@@ -171,14 +185,18 @@ def test_pitch_detection_near_frequency_boundaries(frequency):
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
-@pytest.mark.parametrize("frequency", [
-    82.41,   # Low E2
-    110.00,  # A2
-    146.83,  # D3
-    196.00,  # G3
-    246.94,  # B3
-    329.63,  # High E4
-])
+
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        82.41,  # Low E2
+        110.00,  # A2
+        146.83,  # D3
+        196.00,  # G3
+        246.94,  # B3
+        329.63,  # High E4
+    ],
+)
 def test_standard_guitar_open_strings(frequency):
     sample_rate = 48000
     n = 4096
@@ -192,13 +210,17 @@ def test_standard_guitar_open_strings(frequency):
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
-@pytest.mark.parametrize("frequency", [
-    30.87,  # B0 - 5-string bass low B
-    41.20,  # E1 - 4/5-string bass low E
-    55.00,  # A1
-    73.42,  # D2
-    98.00,  # G2
-])
+
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        30.87,  # B0 - 5-string bass low B
+        41.20,  # E1 - 4/5-string bass low E
+        55.00,  # A1
+        73.42,  # D2
+        98.00,  # G2
+    ],
+)
 def test_standard_bass_open_strings(frequency):
     sample_rate = 48000
     n = 4096
@@ -215,6 +237,7 @@ def test_standard_bass_open_strings(frequency):
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
 
 def test_bass_detection_with_stronger_second_harmonic():
     sample_rate = 48000
@@ -239,6 +262,7 @@ def test_bass_detection_with_stronger_second_harmonic():
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
+
 def test_bass_detection_with_dc_offset():
     sample_rate = 48000
     frequency = 41.20
@@ -246,10 +270,7 @@ def test_bass_detection_with_dc_offset():
 
     time = np.arange(n) / sample_rate
 
-    signal = (
-        0.35 * np.sin(2 * np.pi * frequency * time)
-        + 0.20
-    )
+    signal = 0.35 * np.sin(2 * np.pi * frequency * time) + 0.20
 
     tracker = PitchTracker(
         sample_rate=sample_rate,
@@ -260,6 +281,7 @@ def test_bass_detection_with_dc_offset():
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
 
 def test_low_bass_detection_with_noise():
     sample_rate = 48000
@@ -284,11 +306,15 @@ def test_low_bass_detection_with_noise():
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
-@pytest.mark.parametrize("frequency", [
-    30.87,  # B0
-    41.20,  # E1
-    55.00,  # A1
-])
+
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        30.87,  # B0
+        41.20,  # E1
+        55.00,  # A1
+    ],
+)
 def test_bass_detection_with_stronger_third_harmonic(frequency):
     sample_rate = 48000
     n = 4096
@@ -312,11 +338,15 @@ def test_bass_detection_with_stronger_third_harmonic(frequency):
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
-@pytest.mark.parametrize("frequency", [
-    30.87,  # B0
-    41.20,  # E1
-    55.00,  # A1
-])
+
+@pytest.mark.parametrize(
+    "frequency",
+    [
+        30.87,  # B0
+        41.20,  # E1
+        55.00,  # A1
+    ],
+)
 def test_default_tracker_detects_low_bass_strings(frequency):
     sample_rate = 48000
     n = 4096

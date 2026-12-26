@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 # Bragi
 # Created by Arthur Bélanger
 # GitHub: https://github.com/RunicAudio

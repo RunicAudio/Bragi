@@ -24,7 +24,6 @@ from domain.note_spelling import parse_note
 
 
 class TestChordIntervalOffsets:
-
     @pytest.mark.parametrize(
         "quality, expected",
         [
@@ -50,7 +49,6 @@ class TestChordIntervalOffsets:
 
 
 class TestChordPitchClasses:
-
     @pytest.mark.parametrize(
         "root_note, root_pitch_class",
         list(zip(CHROMATIC_SHARPS, range(12))),
@@ -66,10 +64,7 @@ class TestChordPitchClasses:
         quality,
         intervals,
     ):
-        expected = [
-            (root_pitch_class + interval) % 12
-            for interval in intervals
-        ]
+        expected = [(root_pitch_class + interval) % 12 for interval in intervals]
 
         result = get_chord_pitch_classes(root_note, quality)
 
@@ -83,13 +78,10 @@ class TestChordPitchClasses:
         assert get_chord_pitch_classes("A", "Minor") == [9, 0, 4]
 
     def test_e_dominant_seventh_pitch_classes(self):
-        assert get_chord_pitch_classes("E", "Dominant 7th") == [
-            4, 8, 11, 2
-        ]
+        assert get_chord_pitch_classes("E", "Dominant 7th") == [4, 8, 11, 2]
 
 
 class TestAvailableChordNames:
-
     def test_generates_96_chord_names(self):
         names = get_available_chord_names()
         assert len(names) == 96
@@ -102,10 +94,7 @@ class TestAvailableChordNames:
         names = get_available_chord_names()
 
         for root in CHROMATIC_SHARPS:
-            root_chords = [
-                name for name in names
-                if name.startswith(f"{root} ")
-            ]
+            root_chords = [name for name in names if name.startswith(f"{root} ")]
 
             assert len(root_chords) == 8
 
@@ -120,7 +109,6 @@ class TestAvailableChordNames:
 
 
 class TestRandomChordSelection:
-
     def test_selected_chord_is_supported(self):
         selected = select_random_chord()
 
@@ -182,7 +170,6 @@ class TestRandomChordSelection:
 
 
 class TestChordModels:
-
     def test_fingering_coordinate_defaults(self):
         fingering = FingeringCoordinate(
             string_num=1,
@@ -232,8 +219,8 @@ class TestChordModels:
         with pytest.raises(Exception):
             target.required_voicing = None
 
-class TestChordNoteSpelling:
 
+class TestChordNoteSpelling:
     @pytest.mark.parametrize(
         "root,quality,expected",
         [
@@ -247,9 +234,7 @@ class TestChordNoteSpelling:
             ("B", "Diminished", ["B", "D", "F"]),
         ],
     )
-    def test_all_chord_qualities_spell_correctly(
-        self, root, quality, expected
-    ):
+    def test_all_chord_qualities_spell_correctly(self, root, quality, expected):
         assert get_chord_note_names(root, quality) == expected
 
     @pytest.mark.parametrize(
@@ -265,15 +250,15 @@ class TestChordNoteSpelling:
             ("Gb", "Major", ["Gb", "Bb", "Db"]),
         ],
     )
-    def test_enharmonic_roots_preserve_correct_spelling(
-        self, root, quality, expected
-    ):
+    def test_enharmonic_roots_preserve_correct_spelling(self, root, quality, expected):
         assert get_chord_note_names(root, quality) == expected
 
     def test_unicode_accidental_output(self):
-        assert get_chord_note_names(
-            "Db", "Major", unicode_accidentals=True
-        ) == ["D♭", "F", "A♭"]
+        assert get_chord_note_names("Db", "Major", unicode_accidentals=True) == [
+            "D♭",
+            "F",
+            "A♭",
+        ]
 
     def test_rejects_unsupported_quality(self):
         with pytest.raises(ValueError):
@@ -290,12 +275,7 @@ class TestChordNoteSpelling:
             for quality, offsets in CHORD_INTERVAL_OFFSETS.items():
                 notes = get_chord_note_names(root, quality)
 
-                pitch_classes = [
-                    parse_note(note).pitch_class
-                    for note in notes
-                ]
+                pitch_classes = [parse_note(note).pitch_class for note in notes]
 
-                assert pitch_classes == get_chord_pitch_classes(
-                    root, quality
-                )
+                assert pitch_classes == get_chord_pitch_classes(root, quality)
                 assert len(notes) == len(offsets)

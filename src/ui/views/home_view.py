@@ -46,7 +46,6 @@ class HomeView(ft.Container):
                                 "#282A36",
                             ),
                         ),
-
                         # Place Trainer at the top.
                         self._build_nav_button(
                             "TRAINER",
@@ -55,7 +54,6 @@ class HomeView(ft.Container):
                             left=240,
                             top=0,
                         ),
-
                         # Place Tuner on the right.
                         self._build_nav_button(
                             "TUNER",
@@ -64,7 +62,6 @@ class HomeView(ft.Container):
                             left=480,
                             top=240,
                         ),
-
                         # Place Ear Training at the bottom.
                         self._build_nav_button(
                             "EAR TRAINING",
@@ -73,7 +70,6 @@ class HomeView(ft.Container):
                             left=240,
                             top=480,
                         ),
-
                         # Place Analytics on the left.
                         self._build_nav_button(
                             "ANALYTICS",
@@ -82,7 +78,6 @@ class HomeView(ft.Container):
                             left=0,
                             top=240,
                         ),
-
                         # Draw the central Bragi logo and hub.
                         ft.Container(
                             left=210,

@@ -26,7 +26,6 @@ from domain.note_spelling import parse_note
 
 
 class TestChordFormulas:
-
     @pytest.mark.parametrize(
         "quality, expected",
         [
@@ -48,7 +47,6 @@ class TestChordFormulas:
 
 
 class TestChordConstruction:
-
     @pytest.mark.parametrize(
         "root,quality,expected_notes",
         [
@@ -62,9 +60,7 @@ class TestChordConstruction:
             ("B", "Diminished", ["B", "D", "F"]),
         ],
     )
-    def test_chord_tone_spelling(
-        self, root, quality, expected_notes
-    ):
+    def test_chord_tone_spelling(self, root, quality, expected_notes):
         result = explain_chord(root, quality)
 
         assert [tone.note_name for tone in result.tones] == expected_notes
@@ -80,9 +76,7 @@ class TestChordConstruction:
             ("C#", "Major", ["C#", "E#", "G#"]),
         ],
     )
-    def test_enharmonic_spelling(
-        self, root, quality, expected
-    ):
+    def test_enharmonic_spelling(self, root, quality, expected):
         result = explain_chord(root, quality)
 
         assert [tone.note_name for tone in result.tones] == expected
@@ -96,7 +90,6 @@ class TestChordConstruction:
 
 
 class TestIntervalIdentification:
-
     @pytest.mark.parametrize(
         "root,quality,expected",
         [
@@ -177,9 +170,7 @@ class TestIntervalIdentification:
             ),
         ],
     )
-    def test_formula_degrees_and_intervals(
-        self, root, quality, expected
-    ):
+    def test_formula_degrees_and_intervals(self, root, quality, expected):
         result = explain_chord(root, quality)
 
         actual = [
@@ -195,7 +186,6 @@ class TestIntervalIdentification:
 
 
 class TestReferenceContexts:
-
     @pytest.mark.parametrize(
         "quality,expected_context",
         [
@@ -209,9 +199,7 @@ class TestReferenceContexts:
             ("Diminished", "A-rooted interval structure"),
         ],
     )
-    def test_reference_context(
-        self, quality, expected_context
-    ):
+    def test_reference_context(self, quality, expected_context):
         result = explain_chord("A", quality)
 
         assert result.reference_context == expected_context
@@ -227,7 +215,6 @@ class TestReferenceContexts:
 
 
 class TestScaleDegreeRelationships:
-
     def test_a_minor_uses_natural_minor_scale_degrees(self):
         result = explain_chord("A", "Minor")
 
@@ -244,8 +231,7 @@ class TestScaleDegreeRelationships:
         result = explain_chord("A", "Major")
 
         assert [
-            (tone.scale_degree, tone.scale_degree_name)
-            for tone in result.tones
+            (tone.scale_degree, tone.scale_degree_name) for tone in result.tones
         ] == [
             ("1", "Tonic"),
             ("3", "Mediant"),
@@ -292,9 +278,7 @@ class TestScaleDegreeRelationships:
         "quality",
         ["Sus2", "Sus4", "Diminished"],
     )
-    def test_unsupported_reference_scales_are_not_assigned(
-        self, quality
-    ):
+    def test_unsupported_reference_scales_are_not_assigned(self, quality):
         result = explain_chord("A", quality)
 
         for tone in result.tones:
@@ -312,15 +296,11 @@ class TestScaleDegreeRelationships:
 
 
 class TestChordExplanation:
-
     def test_returns_chord_explanation_model(self):
         result = explain_chord("C", "Major")
 
         assert isinstance(result, ChordExplanation)
-        assert all(
-            isinstance(tone, ChordTone)
-            for tone in result.tones
-        )
+        assert all(isinstance(tone, ChordTone) for tone in result.tones)
 
     def test_construction_explanation_contains_formula(self):
         result = explain_chord("A", "Minor")
@@ -345,7 +325,6 @@ class TestChordExplanation:
 
 
 class TestInvalidChordInputs:
-
     def test_rejects_unsupported_quality(self):
         with pytest.raises(ValueError):
             explain_chord("C", "Augmented")
@@ -362,8 +341,8 @@ class TestInvalidChordInputs:
         with pytest.raises(TypeError):
             explain_chord(4, "Major")
 
-class TestChordTheoryCrossValidation:
 
+class TestChordTheoryCrossValidation:
     FORMULA_INTERVALS = {
         "1": (1, 0),
         "2": (2, 2),
@@ -409,8 +388,7 @@ class TestChordTheoryCrossValidation:
                 )
 
                 actual_pitch_classes = [
-                    parse_note(tone.note_name).pitch_class
-                    for tone in explanation.tones
+                    parse_note(tone.note_name).pitch_class for tone in explanation.tones
                 ]
 
                 assert actual_pitch_classes == expected_pitch_classes, (

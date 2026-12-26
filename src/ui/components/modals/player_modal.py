@@ -83,6 +83,7 @@ class PlayerModal(ft.AlertDialog):
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
+
     def _build_player_list(self) -> list[ft.Control]:
         """Build selectable player rows with management actions."""
         players = self.app_state.db.get_players()
@@ -230,7 +231,6 @@ class PlayerModal(ft.AlertDialog):
 
         target_page.show_dialog(confirmation)
 
-
     def _rename_player(
         self,
         player_id: int,
@@ -258,7 +258,6 @@ class PlayerModal(ft.AlertDialog):
         except (ValueError, RuntimeError) as exc:
             error_text.value = str(exc)
             error_text.update()
-
 
     def _show_delete_confirmation(
         self,
@@ -305,7 +304,6 @@ class PlayerModal(ft.AlertDialog):
         )
 
         target_page.show_dialog(confirmation)
-
 
     def _delete_player(
         self,
@@ -388,7 +386,6 @@ class PlayerModal(ft.AlertDialog):
         except (ValueError, RuntimeError) as exc:
             self.error_text.value = str(exc)
             self.update()
-
 
     def _select_player(self, player_id: int) -> None:
         """Activate an existing player and close the modal."""

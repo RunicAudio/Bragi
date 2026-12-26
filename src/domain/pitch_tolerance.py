@@ -21,6 +21,5 @@ def is_trainer_note_acceptable(
     return (
         not live_pitch.is_silent
         and live_pitch.midi_number == target_midi_number
-        and abs(live_pitch.cents_deviation)
-        <= TRAINER_PITCH_TOLERANCE_CENTS
+        and abs(live_pitch.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
     )

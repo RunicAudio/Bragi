@@ -103,14 +103,10 @@ def _get_interval_name(
 ) -> str:
     """Return the correct interval name for a chord tone."""
 
-    interval_name = INTERVAL_NAMES.get(
-        (interval_number, semitones)
-    )
+    interval_name = INTERVAL_NAMES.get((interval_number, semitones))
 
     if interval_name is None:
-        raise ValueError(
-            f"Unsupported interval: {interval_number}, {semitones}"
-        )
+        raise ValueError(f"Unsupported interval: {interval_number}, {semitones}")
 
     return interval_name
 
@@ -155,19 +151,11 @@ def explain_chord(
     formula = CHORD_FORMULAS[quality]
     scale_degrees = REFERENCE_SCALE_DEGREES.get(quality)
 
-    if not (
-        len(offsets)
-        == len(interval_numbers)
-        == len(formula)
-    ):
-        raise ValueError(
-            f"Inconsistent theory definitions for {quality}"
-        )
+    if not (len(offsets) == len(interval_numbers) == len(formula)):
+        raise ValueError(f"Inconsistent theory definitions for {quality}")
 
     if scale_degrees is not None and len(scale_degrees) != len(formula):
-        raise ValueError(
-            f"Inconsistent reference-scale definitions for {quality}"
-        )
+        raise ValueError(f"Inconsistent reference-scale definitions for {quality}")
 
     note_names = get_chord_note_names(root_note, quality)
 
@@ -176,16 +164,10 @@ def explain_chord(
     for index, (note_name, interval_number, semitones, degree) in enumerate(
         zip(note_names, interval_numbers, offsets, formula)
     ):
-        scale_degree = (
-            scale_degrees[index]
-            if scale_degrees is not None
-            else None
-        )
+        scale_degree = scale_degrees[index] if scale_degrees is not None else None
 
         scale_degree_name = (
-            SCALE_DEGREE_NAMES[scale_degree]
-            if scale_degree is not None
-            else None
+            SCALE_DEGREE_NAMES[scale_degree] if scale_degree is not None else None
         )
 
         tones.append(

@@ -36,7 +36,7 @@ class TestRhodesRendering:
 
     def test_fundamental_frequency_is_correct(self, synth):
         audio = synth.render_notes([69], 1.0)
-        start, end = int(.08 * synth.sample_rate), int(.75 * synth.sample_rate)
+        start, end = int(0.08 * synth.sample_rate), int(0.75 * synth.sample_rate)
         segment = audio[start:end]
         spectrum = np.abs(np.fft.rfft(segment * np.hanning(len(segment))))
         frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
@@ -55,8 +55,8 @@ class TestRhodesRendering:
             frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
             return np.sum(frequencies * spectrum) / np.sum(spectrum)
 
-        soft = synth.render_notes([60], .8, velocity=35)
-        hard = synth.render_notes([60], .8, velocity=120)
+        soft = synth.render_notes([60], 0.8, velocity=35)
+        hard = synth.render_notes([60], 0.8, velocity=120)
         assert centroid(hard) > centroid(soft)
 
     def test_bass_pickup_growl_increases_with_velocity(self, synth):
@@ -67,14 +67,14 @@ class TestRhodesRendering:
             frequencies = np.fft.rfftfreq(len(segment), 1 / synth.sample_rate)
             return np.sum(frequencies * spectrum) / np.sum(spectrum)
 
-        soft = synth.render_notes([36], .8, velocity=35)
-        hard = synth.render_notes([36], .8, velocity=120)
+        soft = synth.render_notes([36], 0.8, velocity=35)
+        hard = synth.render_notes([36], 0.8, velocity=120)
         assert centroid(hard) > centroid(soft)
 
     def test_hammer_overtones_decay_faster_than_fundamental(self, synth):
         audio = synth.render_notes([48], 0.8)
         early = audio[: int(0.06 * synth.sample_rate)]
-        late = audio[int(0.20 * synth.sample_rate): int(0.50 * synth.sample_rate)]
+        late = audio[int(0.20 * synth.sample_rate) : int(0.50 * synth.sample_rate)]
 
         def high_frequency_ratio(segment):
             spectrum = np.abs(np.fft.rfft(segment * np.hanning(len(segment))))
@@ -115,13 +115,16 @@ class TestRhodesRendering:
     @pytest.mark.parametrize(
         "kwargs",
         [
-            {"duration_sec": 0}, {"duration_sec": -1},
-            {"level": 0}, {"level": 1.1},
-            {"velocity": 0}, {"velocity": 128},
+            {"duration_sec": 0},
+            {"duration_sec": -1},
+            {"level": 0},
+            {"level": 1.1},
+            {"velocity": 0},
+            {"velocity": 128},
         ],
     )
     def test_rejects_invalid_settings(self, synth, kwargs):
-        settings = {"duration_sec": 1.0, "level": .7, "velocity": 96}
+        settings = {"duration_sec": 1.0, "level": 0.7, "velocity": 96}
         settings.update(kwargs)
         with pytest.raises(ValueError):
             synth.render_notes([60], **settings)

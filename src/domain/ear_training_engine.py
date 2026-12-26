@@ -7,12 +7,14 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Create Ear Training questions and check submitted answers."""
+
 import random
 import re
 from dataclasses import dataclass, replace
 from enum import Enum, IntEnum
 
 # Define the exercises available at each level.
+
 
 class EarTrainingLevel(IntEnum):
     FOUNDATIONS = 1
@@ -35,6 +37,7 @@ class ExerciseType(str, Enum):
 
 
 # Define the intervals used by Ear Training.
+
 
 @dataclass(frozen=True)
 class IntervalDefinition:
@@ -280,10 +283,8 @@ def get_intervals_for_level(
     else:
         raise ValueError(f"Unsupported Ear Training level: {level}")
 
-    return tuple(
-        INTERVAL_CATALOGUE[interval_id]
-        for interval_id in interval_ids
-    )
+    return tuple(INTERVAL_CATALOGUE[interval_id] for interval_id in interval_ids)
+
 
 def get_compound_intervals() -> tuple[IntervalDefinition, ...]:
     """Return all supported compound interval definitions."""
@@ -292,6 +293,7 @@ def get_compound_intervals() -> tuple[IntervalDefinition, ...]:
 
 
 # Define the data stored for each question.
+
 
 @dataclass(frozen=True)
 class EarTrainingQuestion:
@@ -347,14 +349,11 @@ class EarTrainingQuestion:
                 or not 21 <= midi_number <= 108
             ):
                 raise ValueError(
-                    "MIDI notes must be integers within the piano range "
-                    "(21–108)"
+                    "MIDI notes must be integers within the piano range (21–108)"
                 )
 
         if self.answer_options and self.target_answer not in self.answer_options:
-            raise ValueError(
-                "The target answer must appear in the answer options"
-            )
+            raise ValueError("The target answer must appear in the answer options")
 
         if self.inversion is not None and (
             isinstance(self.inversion, bool)
@@ -363,11 +362,22 @@ class EarTrainingQuestion:
         ):
             raise ValueError("Inversion must be a non-negative integer")
 
+
 # Build questions for the selected exercise.
 
 CHROMATIC_NOTE_NAMES = (
-    "C", "C#", "D", "D#", "E", "F",
-    "F#", "G", "G#", "A", "A#", "B",
+    "C",
+    "C#",
+    "D",
+    "D#",
+    "E",
+    "F",
+    "F#",
+    "G",
+    "G#",
+    "A",
+    "A#",
+    "B",
 )
 
 CHORD_QUALITIES_BY_LEVEL = {
@@ -400,6 +410,7 @@ CHORD_INTERVALS = {
     "Minor 7th": (0, 3, 7, 10),
 }
 
+
 def build_piano_chord_voicing(
     root_midi: int,
     quality: str,
@@ -413,9 +424,17 @@ def build_piano_chord_voicing(
     """
     if quality not in CHORD_INTERVALS:
         raise ValueError(f"Unsupported chord quality: {quality}")
-    if not isinstance(root_midi, int) or isinstance(root_midi, bool) or not 60 <= root_midi <= 71:
+    if (
+        not isinstance(root_midi, int)
+        or isinstance(root_midi, bool)
+        or not 60 <= root_midi <= 71
+    ):
         raise ValueError("The treble-clef chord root must be in MIDI 60–71.")
-    if not isinstance(inversion, int) or isinstance(inversion, bool) or inversion not in range(3):
+    if (
+        not isinstance(inversion, int)
+        or isinstance(inversion, bool)
+        or inversion not in range(3)
+    ):
         raise ValueError("Triad inversion must be 0, 1, or 2.")
 
     intervals = CHORD_INTERVALS[quality]
@@ -429,7 +448,9 @@ def build_piano_chord_voicing(
         (fifth - 24, root - 12),
     )
     left_hand = bass_pairs[inversion]
-    right_hand = tuple(root_midi + interval for interval in intervals) + (root_midi + 12,)
+    right_hand = tuple(root_midi + interval for interval in intervals) + (
+        root_midi + 12,
+    )
     return tuple(sorted((*left_hand, *right_hand)))
 
 
@@ -474,8 +495,9 @@ LEVEL_EXERCISES = {
         ExerciseType.CHORD_INVERSION,
         ExerciseType.CHORD_ARPEGGIO,
         ExerciseType.COMPOUND_INTERVAL,
-),
+    ),
 }
+
 
 class EarTrainingQuestionGenerator:
     """
@@ -599,10 +621,7 @@ class EarTrainingQuestionGenerator:
                 if 21 <= octave_start + offset <= 108
             )
 
-            options = tuple(
-                self._note_name(note)
-                for note in octave_notes
-            )
+            options = tuple(self._note_name(note) for note in octave_notes)
             prompt = "Identify the exact note, including its octave."
 
         return EarTrainingQuestion(
@@ -624,21 +643,14 @@ class EarTrainingQuestionGenerator:
         midi_number = self.rng.randint(21, 108)
         target = self._note_name(midi_number)
 
-        available_notes = [
-            note
-            for note in range(21, 109)
-            if note != midi_number
-        ]
+        available_notes = [note for note in range(21, 109) if note != midi_number]
 
         if level == EarTrainingLevel.ACTIVE_RECALL:
             options = ()
         else:
             distractors = self.rng.sample(available_notes, 7)
 
-            options = [
-                self._note_name(note)
-                for note in distractors
-            ]
+            options = [self._note_name(note) for note in distractors]
 
             options.append(target)
             self.rng.shuffle(options)
@@ -748,9 +760,7 @@ class EarTrainingQuestionGenerator:
             ),
             target_answer=interval.name,
             midi_notes=(starting_note, second_note),
-            answer_options=tuple(
-                item.name for item in get_intervals_for_level(level)
-            ),
+            answer_options=tuple(item.name for item in get_intervals_for_level(level)),
             starting_note=starting_note,
             interval_id=interval.interval_id,
         )
@@ -775,9 +785,7 @@ class EarTrainingQuestionGenerator:
             prompt="Identify the harmonic interval.",
             target_answer=interval.name,
             midi_notes=(starting_note, second_note),
-            answer_options=tuple(
-                item.name for item in get_intervals_for_level(level)
-            ),
+            answer_options=tuple(item.name for item in get_intervals_for_level(level)),
             starting_note=starting_note,
             interval_id=interval.interval_id,
         )
@@ -817,9 +825,7 @@ class EarTrainingQuestionGenerator:
             answer_options=(
                 ()
                 if level == EarTrainingLevel.ACTIVE_RECALL
-                else tuple(
-                    item.name for item in get_compound_intervals()
-                )
+                else tuple(item.name for item in get_compound_intervals())
             ),
             starting_note=starting_note,
             interval_id=interval.interval_id,
@@ -856,9 +862,7 @@ class EarTrainingQuestionGenerator:
     ) -> EarTrainingQuestion:
         """Generate a chord root and quality identification question."""
 
-        qualities = CHORD_QUALITIES_BY_LEVEL[
-            EarTrainingLevel.INTERMEDIATE
-        ]
+        qualities = CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.INTERMEDIATE]
 
         root_midi = self.rng.randint(60, 71)
         root_name = self._pitch_class_name(root_midi)
@@ -874,14 +878,10 @@ class EarTrainingQuestionGenerator:
             answer_options = [target_answer]
 
             while len(answer_options) < 8:
-                distractor_root = self._pitch_class_name(
-                    self.rng.randint(36, 72)
-                )
+                distractor_root = self._pitch_class_name(self.rng.randint(36, 72))
                 distractor_quality = self.rng.choice(qualities)
 
-                distractor = (
-                    f"{distractor_root} - {distractor_quality}"
-                )
+                distractor = f"{distractor_root} - {distractor_quality}"
 
                 if distractor not in answer_options:
                     answer_options.append(distractor)
@@ -913,9 +913,7 @@ class EarTrainingQuestionGenerator:
         root_midi = self.rng.randint(60, 71)
         descending = self.rng.choice((False, True))
         direction = "Descending" if descending else "Ascending"
-        midi_notes = build_piano_arpeggio(
-            root_midi, quality, descending=descending
-        )
+        midi_notes = build_piano_arpeggio(root_midi, quality, descending=descending)
         return EarTrainingQuestion(
             level=level,
             exercise_type=ExerciseType.CHORD_ARPEGGIO,
@@ -923,9 +921,7 @@ class EarTrainingQuestionGenerator:
             target_answer=quality,
             midi_notes=midi_notes,
             answer_options=(
-                ()
-                if level == EarTrainingLevel.ACTIVE_RECALL
-                else qualities
+                () if level == EarTrainingLevel.ACTIVE_RECALL else qualities
             ),
             starting_note=root_midi,
             chord_quality=quality,
@@ -955,9 +951,7 @@ class EarTrainingQuestionGenerator:
         root_name = self._pitch_class_name(root_midi)
         quality = self.rng.choice(qualities)
         inversion = self.rng.randint(0, 2)
-        chord_tones = build_piano_chord_voicing(
-            root_midi, quality, inversion
-        )
+        chord_tones = build_piano_chord_voicing(root_midi, quality, inversion)
 
         target_answer = inversion_names[inversion]
 
@@ -972,9 +966,7 @@ class EarTrainingQuestionGenerator:
             target_answer=target_answer,
             midi_notes=chord_tones,
             answer_options=(
-                ()
-                if level == EarTrainingLevel.ACTIVE_RECALL
-                else inversion_names
+                () if level == EarTrainingLevel.ACTIVE_RECALL else inversion_names
             ),
             starting_note=root_midi,
             chord_quality=quality,
@@ -982,7 +974,9 @@ class EarTrainingQuestionGenerator:
             inversion=inversion,
         )
 
+
 # Check submitted answers.
+
 
 class EarTrainingAnswerValidator:
     """Validates submitted answers against generated Ear Training questions."""
@@ -1033,9 +1027,7 @@ class EarTrainingAnswerValidator:
         "minor seventh": "minor 7th",
     }
 
-    NOTE_PATTERN = re.compile(
-        r"^([A-Ga-g](?:##|bb|[#bx♯♭♮𝄪𝄫]|)?)(-?\d+)?$"
-    )
+    NOTE_PATTERN = re.compile(r"^([A-Ga-g](?:##|bb|[#bx♯♭♮𝄪𝄫]|)?)(-?\d+)?$")
 
     @staticmethod
     def _normalize_text(value: str) -> str:
@@ -1128,10 +1120,7 @@ class EarTrainingAnswerValidator:
                 *interval.aliases,
             )
 
-            if normalized in {
-                cls._normalize_text(name)
-                for name in accepted_names
-            }:
+            if normalized in {cls._normalize_text(name) for name in accepted_names}:
                 return cls._normalize_text(interval.name)
 
         return normalized
@@ -1164,7 +1153,6 @@ class EarTrainingAnswerValidator:
             return False
 
         if question.level == EarTrainingLevel.ACTIVE_RECALL:
-
             if question.exercise_type == ExerciseType.NOTE_IDENTIFICATION:
                 submitted_midi = cls._parse_note_midi(answer)
 
@@ -1188,10 +1176,9 @@ class EarTrainingAnswerValidator:
                 )
 
             if question.exercise_type == ExerciseType.CHORD_ARPEGGIO:
-                return (
-                    cls._normalize_chord_quality(answer)
-                    == cls._normalize_chord_quality(question.target_answer)
-                )
+                return cls._normalize_chord_quality(
+                    answer
+                ) == cls._normalize_chord_quality(question.target_answer)
 
             if question.exercise_type == ExerciseType.CHORD_IDENTIFICATION:
                 parts = answer.split(" - ", 1)
@@ -1202,9 +1189,7 @@ class EarTrainingAnswerValidator:
                 submitted_root = cls._parse_pitch_class(parts[0])
                 submitted_quality = cls._normalize_chord_quality(parts[1])
 
-                target_root = cls._parse_pitch_class(
-                    question.chord_root or ""
-                )
+                target_root = cls._parse_pitch_class(question.chord_root or "")
                 target_quality = cls._normalize_chord_quality(
                     question.chord_quality or ""
                 )
@@ -1255,17 +1240,13 @@ class EarTrainingAnswerValidator:
 
                 return (
                     submitted_quality
-                    == cls._normalize_chord_quality(
-                        question.chord_quality or ""
-                    )
+                    == cls._normalize_chord_quality(question.chord_quality or "")
                     and submitted_inversion == target_inversion
                 )
 
             if question.exercise_type == ExerciseType.COMPOUND_INTERVAL:
                 submitted_interval = cls._normalize_interval(answer)
-                target_interval = cls._normalize_interval(
-                    question.target_answer
-                )
+                target_interval = cls._normalize_interval(question.target_answer)
 
                 return submitted_interval == target_interval
 
@@ -1305,16 +1286,12 @@ class EarTrainingAnswerValidator:
             ExerciseType.COMPOUND_INTERVAL,
         ):
             submitted_interval = cls._normalize_interval(answer)
-            target_interval = cls._normalize_interval(
-                question.target_answer
-            )
+            target_interval = cls._normalize_interval(question.target_answer)
 
             return submitted_interval == target_interval
 
         if question.exercise_type == ExerciseType.CHORD_INVERSION:
-            submitted = " ".join(
-                answer.strip().casefold().replace("-", " ").split()
-            )
+            submitted = " ".join(answer.strip().casefold().replace("-", " ").split())
 
             aliases = {
                 "root": "root position",
@@ -1326,8 +1303,7 @@ class EarTrainingAnswerValidator:
             }
 
             return (
-                aliases.get(submitted, submitted)
-                == question.target_answer.casefold()
+                aliases.get(submitted, submitted) == question.target_answer.casefold()
             )
 
         if question.exercise_type == ExerciseType.CHORD_IDENTIFICATION:
@@ -1343,9 +1319,7 @@ class EarTrainingAnswerValidator:
                 return False
 
             target_root = cls._parse_pitch_class(question.chord_root)
-            target_quality = cls._normalize_chord_quality(
-                question.chord_quality or ""
-            )
+            target_quality = cls._normalize_chord_quality(question.chord_quality or "")
 
             return (
                 target_root is not None
@@ -1353,11 +1327,12 @@ class EarTrainingAnswerValidator:
                 and submitted_quality == target_quality
             )
 
-        if question.exercise_type in (ExerciseType.CHORD_QUALITY, ExerciseType.CHORD_ARPEGGIO):
+        if question.exercise_type in (
+            ExerciseType.CHORD_QUALITY,
+            ExerciseType.CHORD_ARPEGGIO,
+        ):
             submitted_quality = cls._normalize_chord_quality(answer)
-            target_quality = cls._normalize_chord_quality(
-                question.target_answer
-            )
+            target_quality = cls._normalize_chord_quality(question.target_answer)
 
             return submitted_quality == target_quality
 

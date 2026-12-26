@@ -32,8 +32,7 @@ def test_open_guitar_strings_map_to_their_open_midi_notes():
 def test_guitar_fret_increments_midi_by_one_semitone():
     engine = FretboardEngine(get_standard_configuration(InstrumentType.GUITAR))
     position = next(
-        p for p in engine.positions(start_fret=1, end_fret=1)
-        if p.string_number == 6
+        p for p in engine.positions(start_fret=1, end_fret=1) if p.string_number == 6
     )
     assert position.fret == 1
     assert position.note_name == "F2"
@@ -43,12 +42,13 @@ def test_guitar_fret_increments_midi_by_one_semitone():
 def test_banjo_short_string_begins_at_physical_fret_five():
     engine = FretboardEngine(get_standard_configuration(InstrumentType.BANJO))
     positions = [
-        p for p in engine.positions(start_fret=0, end_fret=7)
-        if p.string_number == 5
+        p for p in engine.positions(start_fret=0, end_fret=7) if p.string_number == 5
     ]
 
     assert [(p.fret, p.note_name) for p in positions] == [
-        (5, "G4"), (6, "G#4"), (7, "A4")
+        (5, "G4"),
+        (6, "G#4"),
+        (7, "A4"),
     ]
 
 
@@ -62,7 +62,11 @@ def test_exact_midi_search_returns_multiple_locations():
     engine = FretboardEngine(get_standard_configuration(InstrumentType.GUITAR))
     positions = engine.find_midi_positions(64)
     assert {(p.string_number, p.fret) for p in positions} >= {
-        (1, 0), (2, 5), (3, 9), (4, 14), (5, 19)
+        (1, 0),
+        (2, 5),
+        (3, 9),
+        (4, 14),
+        (5, 19),
     }
 
 
@@ -118,7 +122,6 @@ def test_invalid_pitch_class_and_midi_inputs_are_rejected():
         engine.find_midi_positions(128)
 
 
-
 @pytest.mark.parametrize(
     "instrument_type",
     [
@@ -142,8 +145,7 @@ def test_every_standard_instrument_open_strings_match_its_tuning(
         if string.start_fret == 0
     }
     actual_open_strings = {
-        position.string_number: position.midi_number
-        for position in open_positions
+        position.string_number: position.midi_number for position in open_positions
     }
 
     assert actual_open_strings == expected_open_strings

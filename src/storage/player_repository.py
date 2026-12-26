@@ -60,7 +60,6 @@ class PlayerRepository:
                 for row in rows
             ]
 
-
     def get_player(self, player_id: int) -> PlayerData | None:
         with self._db_manager._get_connection() as conn:
             row = conn.execute(
@@ -80,7 +79,6 @@ class PlayerRepository:
                 name=row["name"],
                 created_at=row["created_at"],
             )
-
 
     def create_player_record(self, conn, name: str) -> int:
         """Insert the player row using the caller's transaction."""
@@ -120,7 +118,6 @@ class PlayerRepository:
             (str(player_id),),
         )
 
-
     def get_active_player_id(self) -> int:
         with self._db_manager._get_connection() as conn:
             row = conn.execute(
@@ -132,7 +129,6 @@ class PlayerRepository:
             ).fetchone()
 
             return int(row["setting_value"]) if row else 1
-
 
     def set_active_player_id(self, player_id: int) -> None:
         with self._db_manager._get_connection() as conn:
@@ -153,9 +149,7 @@ class PlayerRepository:
                 (str(player_id),),
             )
 
-
     # Read and save application settings.
-
 
     def get_setting(
         self,
@@ -175,7 +169,6 @@ class PlayerRepository:
 
             return row["setting_value"] if row else default
 
-
     def set_setting(self, key: str, value: str) -> None:
         """Insert or update a global application setting."""
         if not key.strip():
@@ -191,8 +184,6 @@ class PlayerRepository:
                 """,
                 (key, value),
             )
-
-
 
     def rename_player(self, player_id: int, name: str) -> None:
         """Rename an existing player without changing their progress."""
@@ -214,8 +205,6 @@ class PlayerRepository:
             if cursor.rowcount == 0:
                 raise ValueError(f"Player {player_id} does not exist.")
 
-
-
     def delete_player(self, player_id: int) -> int:
         """
         Delete a player and all associated data.
@@ -236,14 +225,10 @@ class PlayerRepository:
             if player is None:
                 raise ValueError(f"Player {player_id} does not exist.")
 
-            player_count = conn.execute(
-                "SELECT COUNT(*) FROM players"
-            ).fetchone()[0]
+            player_count = conn.execute("SELECT COUNT(*) FROM players").fetchone()[0]
 
             if player_count <= 1:
-                raise ValueError(
-                    "Cannot delete the last remaining player."
-                )
+                raise ValueError("Cannot delete the last remaining player.")
 
             active_row = conn.execute(
                 """
@@ -253,11 +238,7 @@ class PlayerRepository:
                 """
             ).fetchone()
 
-            active_player_id = (
-                int(active_row["setting_value"])
-                if active_row
-                else 1
-            )
+            active_player_id = int(active_row["setting_value"]) if active_row else 1
 
             if player_id == active_player_id:
                 replacement = conn.execute(
@@ -289,9 +270,7 @@ class PlayerRepository:
                 (player_id,),
             )
 
-
             return new_active_player_id
-
 
     def _resolve_player_id_in_connection(
         self,
@@ -327,7 +306,6 @@ class PlayerRepository:
 
     # Save instrument and tuning settings.
 
-
     def get_user_profile(
         self,
         player_id: int | None = None,
@@ -357,7 +335,6 @@ class PlayerRepository:
 
             return UserProfileData()
 
-
     def update_user_profile(
         self,
         total_xp: int,
@@ -367,11 +344,9 @@ class PlayerRepository:
         player_id: int | None = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
-            resolved_player_id = (
-                self._db_manager._resolve_player_id_in_connection(
-                    conn,
-                    player_id,
-                )
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
             )
             self.update_user_profile_in_connection(
                 conn,
@@ -409,7 +384,6 @@ class PlayerRepository:
             ),
         )
 
-
     def reset_progress_records(self, conn, player_id: int) -> None:
         """Reset player profile, badge, and Hero Boss records in the caller's transaction."""
         conn.execute(
@@ -438,9 +412,7 @@ class PlayerRepository:
             (player_id,),
         )
 
-
     # Save practice attempts and build analytics.
-
 
     def get_unlocked_badge_ids(
         self,
@@ -461,7 +433,6 @@ class PlayerRepository:
             ).fetchall()
 
             return {row["badge_id"] for row in rows}
-
 
     def unlock_badge(
         self,
@@ -487,17 +458,14 @@ class PlayerRepository:
 
     # Save progress for the Hero Boss challenge.
 
-
     def get_hero_boss_progress(
         self,
         player_id: int | None = None,
     ) -> HeroBossData:
         with self._db_manager._get_connection() as conn:
-            resolved_player_id = (
-                self._db_manager._resolve_player_id_in_connection(
-                    conn,
-                    player_id,
-                )
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
             )
             row = conn.execute(
                 """
@@ -519,7 +487,6 @@ class PlayerRepository:
                 consecutive_arpeggios=row["consecutive_arpeggios"],
             )
 
-
     def update_hero_boss_progress(
         self,
         notes: int,
@@ -528,11 +495,9 @@ class PlayerRepository:
         player_id: int | None = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
-            resolved_player_id = (
-                self._db_manager._resolve_player_id_in_connection(
-                    conn,
-                    player_id,
-                )
+            resolved_player_id = self._db_manager._resolve_player_id_in_connection(
+                conn,
+                player_id,
             )
             self.update_hero_boss_progress_in_connection(
                 conn,
@@ -561,6 +526,4 @@ class PlayerRepository:
             (notes, chords, arpeggios, player_id),
         )
 
-
     # Reset practice progress for a player.
-

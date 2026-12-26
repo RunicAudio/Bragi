@@ -56,7 +56,6 @@ class EarTrainingRepository:
             (datetime.now(timezone.utc).isoformat(), player_id),
         )
 
-
     def get_ear_training_progress(
         self,
         player_id: int | None = None,
@@ -98,9 +97,7 @@ class EarTrainingRepository:
                 or not isinstance(value, int)
                 or not 1 <= value <= 4
             ):
-                raise ValueError(
-                    f"{name} must be an integer between 1 and 4."
-                )
+                raise ValueError(f"{name} must be an integer between 1 and 4.")
 
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
@@ -144,7 +141,6 @@ class EarTrainingRepository:
                     player_id,
                 ),
             )
-
 
     def log_ear_training_attempt(
         self,
@@ -202,9 +198,8 @@ class EarTrainingRepository:
         if not isinstance(is_correct, bool):
             raise ValueError("is_correct must be a boolean.")
 
-        if (
-            isinstance(response_time_sec, bool)
-            or not isinstance(response_time_sec, (int, float))
+        if isinstance(response_time_sec, bool) or not isinstance(
+            response_time_sec, (int, float)
         ):
             raise ValueError("Response time must be a finite, non-negative number.")
 
@@ -259,11 +254,7 @@ class EarTrainingRepository:
         exercise_type: str | None = None,
     ) -> list[dict[str, Any]]:
         if limit is not None:
-            if (
-                isinstance(limit, bool)
-                or not isinstance(limit, int)
-                or limit < 1
-            ):
+            if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
                 raise ValueError("Limit must be a positive integer.")
 
         if level is not None:

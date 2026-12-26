@@ -7,6 +7,7 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Save player profiles, instrument settings, practice history, and progress in SQLite."""
+
 import sqlite3
 import threading
 from collections.abc import Iterator
@@ -92,6 +93,7 @@ class DatabaseManager:
             self._migrations._create_missing_rows(conn)
 
             conn.execute("PRAGMA user_version = 3")
+
     def _get_player_repository(self) -> PlayerRepository:
         """Return the player repository, initializing it for legacy instances."""
         repository = self.__dict__.get("_players")
@@ -368,9 +370,7 @@ class DatabaseManager:
         self,
         player_id: int | None = None,
     ) -> InstrumentConfiguration:
-        return self._get_instrument_repository().get_instrument_configuration(
-            player_id
-        )
+        return self._get_instrument_repository().get_instrument_configuration(player_id)
 
     def save_instrument_configuration(
         self,
@@ -408,9 +408,7 @@ class DatabaseManager:
         self,
         player_id: int | None = None,
     ) -> dict[str, Any]:
-        return self._get_analytics_repository().get_analytics_summary(
-            player_id
-        )
+        return self._get_analytics_repository().get_analytics_summary(player_id)
 
     # Save Ear Training progress and results.
 
@@ -418,9 +416,7 @@ class DatabaseManager:
         self,
         player_id: int | None = None,
     ) -> dict[str, int]:
-        return self._get_ear_training_repository().get_ear_training_progress(
-            player_id
-        )
+        return self._get_ear_training_repository().get_ear_training_progress(player_id)
 
     def update_ear_training_progress(
         self,
@@ -474,9 +470,7 @@ class DatabaseManager:
         self,
         player_id: int | None = None,
     ) -> dict[str, Any]:
-        return self._get_analytics_repository().get_ear_training_analytics(
-            player_id
-        )
+        return self._get_analytics_repository().get_ear_training_analytics(player_id)
 
     # Save the badges each player has earned.
 

@@ -18,7 +18,6 @@ from domain.music_theory import (
 
 
 class TestNoteToPitchClass:
-
     @pytest.mark.parametrize(
         "note, expected",
         [
@@ -52,7 +51,6 @@ class TestNoteToPitchClass:
 
 
 class TestPitchClassToNote:
-
     @pytest.mark.parametrize(
         "pitch_class, expected",
         [
@@ -81,8 +79,8 @@ class TestPitchClassToNote:
         assert MusicTheory.pitch_class_to_note(-1) == "B"
         assert MusicTheory.pitch_class_to_note(-12) == "C"
 
-class TestEnharmonicNoteSupport:
 
+class TestEnharmonicNoteSupport:
     @pytest.mark.parametrize(
         "note, expected",
         [
@@ -113,8 +111,8 @@ class TestEnharmonicNoteSupport:
         assert MusicTheory.note_to_pitch_class("db") == 1
         assert MusicTheory.note_to_pitch_class("bb") == 10
 
-class TestFlatNotation:
 
+class TestFlatNotation:
     @pytest.mark.parametrize(
         "pitch_class, expected",
         [
@@ -133,16 +131,16 @@ class TestFlatNotation:
         ],
     )
     def test_flat_pitch_class_names(self, pitch_class, expected):
-        assert MusicTheory.pitch_class_to_note(
-            pitch_class,
-            prefer_flats=True
-        ) == expected
+        assert (
+            MusicTheory.pitch_class_to_note(pitch_class, prefer_flats=True) == expected
+        )
 
     def test_default_output_remains_sharp_based(self):
         assert MusicTheory.pitch_class_to_note(1) == "C#"
         assert MusicTheory.pitch_class_to_note(10) == "A#"
-class TestFrequencyToNoteInfo:
 
+
+class TestFrequencyToNoteInfo:
     @pytest.mark.parametrize(
         "frequency, expected_note, expected_pitch_class",
         [
@@ -162,9 +160,7 @@ class TestFrequencyToNoteInfo:
         expected_note,
         expected_pitch_class,
     ):
-        note, pitch_class, cents = MusicTheory.frequency_to_note_info(
-            frequency
-        )
+        note, pitch_class, cents = MusicTheory.frequency_to_note_info(frequency)
 
         assert note == expected_note
         assert pitch_class == expected_pitch_class
@@ -181,9 +177,7 @@ class TestFrequencyToNoteInfo:
     def test_cents_deviation(self, cents_offset):
         frequency = 440.0 * (2 ** (cents_offset / 1200))
 
-        note, pitch_class, cents = MusicTheory.frequency_to_note_info(
-            frequency
-        )
+        note, pitch_class, cents = MusicTheory.frequency_to_note_info(frequency)
 
         assert note == "A"
         assert pitch_class == 9
@@ -193,18 +187,18 @@ class TestFrequencyToNoteInfo:
         assert MusicTheory.frequency_to_note_info(0) == ("--", -1, 0.0)
         assert MusicTheory.frequency_to_note_info(-100) == ("--", -1, 0.0)
 
+
 def test_frequency_conversion_supports_flat_notation():
     note, pitch_class, cents = MusicTheory.frequency_to_note_info(
-        277.18,
-        prefer_flats=True
+        277.18, prefer_flats=True
     )
 
     assert note == "Db"
     assert pitch_class == 1
     assert abs(cents) < 2.0
 
-class TestPianoMidiFoundation:
 
+class TestPianoMidiFoundation:
     def test_piano_range_constants(self):
         assert PIANO_MIN_MIDI == 21
         assert PIANO_MAX_MIDI == 108
@@ -223,9 +217,9 @@ class TestPianoMidiFoundation:
         ],
     )
     def test_midi_to_frequency(self, midi_number, expected_frequency):
-        assert MusicTheory.midi_number_to_frequency(
-            midi_number
-        ) == pytest.approx(expected_frequency, rel=0.00001)
+        assert MusicTheory.midi_number_to_frequency(midi_number) == pytest.approx(
+            expected_frequency, rel=0.00001
+        )
 
     def test_midi_frequency_round_trip(self):
         for midi_number in range(PIANO_MIN_MIDI, PIANO_MAX_MIDI + 1):

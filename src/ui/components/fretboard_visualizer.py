@@ -36,6 +36,26 @@ class FretboardVisualizer(ft.Container):
     LIVE_GOOD = "#22c55e"
     LIVE_BAD = "#ef4444"
     SCALE = "#06b6d4"
+    BRAGI_INLAY_FRETS = (1, 3, 5, 7, 9)
+    DOT_INLAY_FRETS = (12, 15, 17, 19, 21, 24)
+    INLAY_FRETS = BRAGI_INLAY_FRETS + DOT_INLAY_FRETS
+    INLAY_RUNES = (
+        (
+            "B",
+            "Berkano",
+            "ᛒ",
+            "M 3 2 L 3 22 M 3 3 L 15 3 L 20 8 L 15 12 L 3 12 M 3 12 L 15 12 L 20 17 L 15 21 L 3 21",
+        ),
+        (
+            "R",
+            "Raidho",
+            "ᚱ",
+            "M 4 2 L 4 22 M 4 3 L 14 3 L 19 8 L 14 12 L 4 12 M 12 12 L 19 21",
+        ),
+        ("A", "Ansuz", "ᚨ", "M 4 2 L 4 22 M 4 8 L 18 2 M 4 14 L 18 8"),
+        ("G", "Gebo", "ᚷ", "M 3 2 L 19 22 M 19 2 L 3 22"),
+        ("I", "Isa", "ᛁ", "M 11 2 L 11 22"),
+    )
 
     def __init__(
         self,
@@ -73,9 +93,7 @@ class FretboardVisualizer(ft.Container):
         self.start_fret = start_fret
         self.end_fret = end_fret
         self.display_width = display_width or self.WIDTH
-        self.display_height = round(
-            self.HEIGHT * self.display_width / self.WIDTH
-        )
+        self.display_height = round(self.HEIGHT * self.display_width / self.WIDTH)
         self._strings = sorted(
             configuration.strings,
             key=lambda string: string.midi_number,
@@ -84,9 +102,7 @@ class FretboardVisualizer(ft.Container):
         self._headstock_strings = [
             string for string in self._strings if string.start_fret == 0
         ]
-        self._positions = FretboardEngine(configuration).positions(
-            start_fret, end_fret
-        )
+        self._positions = FretboardEngine(configuration).positions(start_fret, end_fret)
         self._position_lookup = {
             (position.string_number, position.fret): position
             for position in self._positions
@@ -124,8 +140,20 @@ class FretboardVisualizer(ft.Container):
             height=self.display_height,
         )
 
-        super().__init__(
+        self._fretboard_viewer = ft.InteractiveViewer(
             content=self._fretboard_stack,
+            pan_enabled=True,
+            scale_enabled=True,
+            trackpad_scroll_causes_scale=True,
+            constrained=False,
+            min_scale=1.0,
+            max_scale=3.0,
+            scale_factor=200,
+            boundary_margin=100,
+        )
+
+        super().__init__(
+            content=self._fretboard_viewer,
             width=self.display_width,
             height=self.display_height,
             alignment=ft.Alignment.CENTER,
@@ -190,16 +218,16 @@ class FretboardVisualizer(ft.Container):
             </defs>
             """,
             f'<rect x="0" y="0" width="{width}" height="{height}" rx="13" fill="#111820"/>',
-            f'<rect x="{self.LEFT}" y="8" width="{self.NECK_END-self.LEFT+12}" height="{height-16}" rx="7" fill="url(#wood)" stroke="#17110d" stroke-width="5"/>',
-            f'<text x="{self.NUT_X+14}" y="24" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#e7d5b7" opacity=".88">{html.escape(self.configuration.instrument_type.value.upper())}  •  {html.escape(self.configuration.tuning_name.upper())}</text>',
+            f'<rect x="{self.LEFT}" y="8" width="{self.NECK_END - self.LEFT + 12}" height="{height - 16}" rx="7" fill="url(#wood)" stroke="#17110d" stroke-width="5"/>',
+            f'<text x="{self.NUT_X + 14}" y="24" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#e7d5b7" opacity=".88">{html.escape(self.configuration.instrument_type.value.upper())}  •  {html.escape(self.configuration.tuning_name.upper())}</text>',
         ]
 
         # Subtle grain lines keep the neck from looking like a flat brown box.
         for index in range(12):
             y = 17 + index * 19
             body.append(
-                f'<path d="M {self.LEFT+8} {y} '
-                f'Q {width*.42} {y-5+(index%3)*4} {self.NECK_END+3} {y+2}" '
+                f'<path d="M {self.LEFT + 8} {y} '
+                f'Q {width * 0.42} {y - 5 + (index % 3) * 4} {self.NECK_END + 3} {y + 2}" '
                 'fill="none" stroke="#c18a58" stroke-opacity=".10" stroke-width="1"/>'
             )
 
@@ -207,22 +235,22 @@ class FretboardVisualizer(ft.Container):
         # neck. Tuning posts sit on the headstock side of the nut.
         if self.start_fret == 0:
             body.append(
-                f'<path d="M {self.LEFT+4} 28 '
-                f'Q {self.LEFT+2} 18 {self.LEFT+18} 18 '
-                f'L {self.NUT_X-18} 27 '
-                f'Q {self.NUT_X-7} 31 {self.NUT_X-7} 43 '
-                f'L {self.NUT_X-7} {height-43} '
-                f'Q {self.NUT_X-7} {height-31} {self.NUT_X-18} {height-27} '
-                f'L {self.LEFT+18} {height-18} '
-                f'Q {self.LEFT+2} {height-18} {self.LEFT+4} {height-28} Z" '
+                f'<path d="M {self.LEFT + 4} 28 '
+                f"Q {self.LEFT + 2} 18 {self.LEFT + 18} 18 "
+                f"L {self.NUT_X - 18} 27 "
+                f"Q {self.NUT_X - 7} 31 {self.NUT_X - 7} 43 "
+                f"L {self.NUT_X - 7} {height - 43} "
+                f"Q {self.NUT_X - 7} {height - 31} {self.NUT_X - 18} {height - 27} "
+                f"L {self.LEFT + 18} {height - 18} "
+                f'Q {self.LEFT + 2} {height - 18} {self.LEFT + 4} {height - 28} Z" '
                 'fill="#68452c" stroke="#24170f" stroke-width="3"/>'
             )
             peg_count = len(self._headstock_strings)
-            for peg_index, _headstock_string in enumerate(
-                self._headstock_strings
-            ):
-                peg_x = self.LEFT + 15 + peg_index * (
-                    (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
+            for peg_index, _headstock_string in enumerate(self._headstock_strings):
+                peg_x = (
+                    self.LEFT
+                    + 15
+                    + peg_index * ((self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1))
                 )
                 peg_y = height - 34
                 body.append(
@@ -232,7 +260,7 @@ class FretboardVisualizer(ft.Container):
 
             body.append(
                 f'<rect x="{self.NUT_X}" y="12" width="{self.NUT_WIDTH}" '
-                f'height="{height-24}" rx="2" fill="#eee6d1" '
+                f'height="{height - 24}" rx="2" fill="#eee6d1" '
                 'stroke="#7d7669" stroke-width="1.2"/>'
             )
 
@@ -240,15 +268,36 @@ class FretboardVisualizer(ft.Container):
         for fret in range(max(1, self.start_fret), self.end_fret + 1):
             x = self._fret_x(fret)
             body.append(
-                f'<rect x="{x-1.5:.2f}" y="13" width="3" height="{height-26}" fill="url(#wire)" opacity=".95"/>'
+                f'<rect x="{x - 1.5:.2f}" y="13" width="3" height="{height - 26}" fill="url(#wire)" opacity=".95"/>'
             )
 
-        # Traditional single and double position markers.
-        marker_frets = (3, 5, 7, 9, 12, 15, 17, 19, 21)
-        for fret in marker_frets:
-            if not self.start_fret < fret < self.end_fret:
+        # BRAGI runes mark the first five positions; standard dots resume at fret 12.
+        for fret in self.INLAY_FRETS:
+            if not self.start_fret < fret <= self.end_fret:
                 continue
+
             x = self._fret_center_x(fret)
+            if fret in self.BRAGI_INLAY_FRETS:
+                rune_letter, rune_name, rune_glyph, rune_path = self.INLAY_RUNES[
+                    self.BRAGI_INLAY_FRETS.index(fret)
+                ]
+                y = self._string_y((len(self._strings) - 1) / 2)
+                transform = f"translate({x - 11:.2f} {y - 12:.2f})"
+                body.append(
+                    f'<g data-role="bragi-inlay" data-fret="{fret}" '
+                    f'data-rune="{rune_name}" data-letter="{rune_letter}" '
+                    f'data-glyph="{rune_glyph}" transform="{transform}">'
+                    f"<title>{rune_name} ({rune_glyph})</title>"
+                    f'<path d="{rune_path}" fill="none" stroke="#24170f" '
+                    'stroke-width="4.6" stroke-linecap="round" '
+                    'stroke-linejoin="round" opacity=".9"/>'
+                    f'<path d="{rune_path}" fill="none" stroke="#e6d3aa" '
+                    'stroke-width="2.5" stroke-linecap="round" '
+                    'stroke-linejoin="round"/>'
+                    "</g>"
+                )
+                continue
+
             if fret == 12:
                 ys = [
                     self._string_y(len(self._strings) * 0.25 - 0.5),
@@ -256,9 +305,12 @@ class FretboardVisualizer(ft.Container):
                 ]
             else:
                 ys = [self._string_y((len(self._strings) - 1) / 2)]
+
             for y in ys:
                 body.append(
-                    f'<circle cx="{x:.2f}" cy="{y:.2f}" r="7.5" fill="#d9c8a2" opacity=".75" stroke="#806f50" stroke-width="1"/>'
+                    f'<circle data-role="standard-inlay" data-fret="{fret}" '
+                    f'cx="{x:.2f}" cy="{y:.2f}" r="5.2" '
+                    'fill="#e6d3aa" stroke="#24170f" stroke-width="1.5"/>'
                 )
 
         # String order follows pitch from high to low; thicker low strings.
@@ -266,34 +318,39 @@ class FretboardVisualizer(ft.Container):
         lowest = min(string.midi_number for string in self._strings)
         for index, string in enumerate(self._strings):
             y = self._string_y(index)
-            thickness = 1.0 + (highest - string.midi_number) / max(1, highest-lowest) * 2.1
+            thickness = (
+                1.0 + (highest - string.midi_number) / max(1, highest - lowest) * 2.1
+            )
             x_start = self._fret_x(max(self.start_fret, string.start_fret))
             if self.start_fret == 0 and string.start_fret == 0:
                 peg_index = next(
-                    index for index, candidate in enumerate(self._headstock_strings)
+                    index
+                    for index, candidate in enumerate(self._headstock_strings)
                     if candidate.string_number == string.string_number
                 )
                 peg_count = len(self._headstock_strings)
-                peg_x = self.LEFT + 15 + peg_index * (
-                    (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
+                peg_x = (
+                    self.LEFT
+                    + 15
+                    + peg_index * ((self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1))
                 )
                 peg_y = self.HEIGHT - 34
                 body.append(
                     f'<path d="M {peg_x:.2f} {peg_y:.2f} '
-                    f'Q {self.NUT_X-18:.2f} {y:.2f} '
+                    f"Q {self.NUT_X - 18:.2f} {y:.2f} "
                     f'L {self.NUT_X:.2f} {y:.2f}" '
                     f'stroke="url(#string)" stroke-width="{thickness:.2f}" '
                     'fill="none"/>'
                 )
             body.append(
-                f'<path d="M {x_start:.2f} {y+1.4:.2f} L {self.NECK_END+5} {y+1.4:.2f}" stroke="#05080a" stroke-opacity=".45" stroke-width="{thickness+1.4:.2f}" fill="none"/>'
+                f'<path d="M {x_start:.2f} {y + 1.4:.2f} L {self.NECK_END + 5} {y + 1.4:.2f}" stroke="#05080a" stroke-opacity=".45" stroke-width="{thickness + 1.4:.2f}" fill="none"/>'
             )
             body.append(
-                f'<path d="M {x_start:.2f} {y:.2f} L {self.NECK_END+5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
+                f'<path data-role="fretboard-string" d="M {x_start:.2f} {y:.2f} L {self.NECK_END + 5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
             )
             label = html.escape(f"{string.string_number}  {string.note_name}")
             body.append(
-                f'<text x="{width-12}" y="{y+3.5:.2f}" text-anchor="end" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#f1e5d0">{label}</text>'
+                f'<text x="{width - 12}" y="{y + 3.5:.2f}" text-anchor="end" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#f1e5d0">{label}</text>'
             )
 
         # Small fret labels make physical positions easier to identify.
@@ -341,9 +398,7 @@ class FretboardVisualizer(ft.Container):
             if target_index is not None:
                 string = self._strings[target_index]
                 y = self._string_y(target_index)
-                x_start = self._fret_x(
-                    max(self.start_fret, string.start_fret)
-                )
+                x_start = self._fret_x(max(self.start_fret, string.start_fret))
 
                 parts.append(
                     f'<path d="M {x_start:.2f} {y:.2f} '
@@ -365,16 +420,22 @@ class FretboardVisualizer(ft.Container):
                 continue
 
             string_index = next(
-                index for index, string in enumerate(self._strings)
+                index
+                for index, string in enumerate(self._strings)
                 if string.string_number == position.string_number
             )
             y = self._string_y(string_index)
             fret = position.fret
 
-            radius = 13 if position.midi_number in (
-                self._target_midi_number,
-                self._live_midi_number,
-            ) else 11
+            radius = (
+                13
+                if position.midi_number
+                in (
+                    self._target_midi_number,
+                    self._live_midi_number,
+                )
+                else 11
+            )
 
             x = (
                 self.NUT_X - radius
@@ -388,7 +449,7 @@ class FretboardVisualizer(ft.Container):
                 f'<circle cx="{x:.2f}" cy="{y:.2f}" '
                 f'r="{radius}" fill="{color}" '
                 'stroke="#101820" stroke-width="1.8" opacity=".97"/>'
-                f'<text x="{x:.2f}" y="{y+3.5:.2f}" '
+                f'<text x="{x:.2f}" y="{y + 3.5:.2f}" '
                 'text-anchor="middle" font-family="Arial,sans-serif" '
                 'font-size="9" font-weight="700" '
                 f'fill="#101820">{note}</text>'
@@ -399,11 +460,7 @@ class FretboardVisualizer(ft.Container):
 
     def resize_to_width(self, width: int) -> bool:
         """Resize both fretboard layers while preserving their aspect ratio."""
-        if (
-            not isinstance(width, int)
-            or isinstance(width, bool)
-            or width <= 0
-        ):
+        if not isinstance(width, int) or isinstance(width, bool) or width <= 0:
             raise ValueError("width must be a positive integer.")
 
         width = min(width, self.WIDTH)
@@ -449,9 +506,7 @@ class FretboardVisualizer(ft.Container):
         target_string_number: int | None = None,
     ) -> None:
         """Update the transparent marker layer without rebuilding the neck."""
-        valid_string_numbers = {
-            string.string_number for string in self._strings
-        }
+        valid_string_numbers = {string.string_number for string in self._strings}
 
         if target_string_number is not None and (
             not isinstance(target_string_number, int)
@@ -459,8 +514,7 @@ class FretboardVisualizer(ft.Container):
             or target_string_number not in valid_string_numbers
         ):
             raise ValueError(
-                "target_string_number must identify a string "
-                "on the active instrument."
+                "target_string_number must identify a string on the active instrument."
             )
 
         highlighted_pcs = set(pitch_classes or ())
@@ -481,9 +535,7 @@ class FretboardVisualizer(ft.Container):
             ):
                 raise ValueError(f"{label} must be an integer from 0 to 127.")
 
-        if live_is_acceptable is not None and not isinstance(
-            live_is_acceptable, bool
-        ):
+        if live_is_acceptable is not None and not isinstance(live_is_acceptable, bool):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
         self._target_string_number = target_string_number

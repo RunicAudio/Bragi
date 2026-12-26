@@ -66,15 +66,12 @@ class PracticeRepository:
             if not value.strip():
                 raise ValueError(f"{field_name} cannot be empty.")
 
-        if (
-            isinstance(response_time_sec, bool)
-            or not isinstance(response_time_sec, (int, float))
+        if isinstance(response_time_sec, bool) or not isinstance(
+            response_time_sec, (int, float)
         ):
             raise TypeError("response_time_sec must be a number.")
         if not math.isfinite(response_time_sec) or response_time_sec < 0:
-            raise ValueError(
-                "response_time_sec must be finite and non-negative."
-            )
+            raise ValueError("response_time_sec must be finite and non-negative.")
 
         if not isinstance(is_correct, bool):
             raise TypeError("is_correct must be a boolean.")

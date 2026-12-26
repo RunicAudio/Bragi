@@ -56,9 +56,7 @@ class EarTrainingView(ft.Container):
         self.app_state = AppState.get_instance()
         self.session = EarTrainingSession(app_state=self.app_state)
 
-        self.feedback_message = (
-            "Listen carefully, then identify what you hear."
-        )
+        self.feedback_message = "Listen carefully, then identify what you hear."
         self.feedback_color = ft.Colors.WHITE
 
         self.answer_field = ft.TextField(
@@ -123,21 +121,11 @@ class EarTrainingView(ft.Container):
                     content=ft.Text(self._level_name(level)),
                     disabled=False,
                     style=ft.ButtonStyle(
-                        bgcolor=(
-                            ft.Colors.CYAN_700
-                            if is_selected
-                            else None
-                        ),
-                        color=(
-                            ft.Colors.WHITE
-                            if is_unlocked
-                            else ft.Colors.GREY_600
-                        ),
+                        bgcolor=(ft.Colors.CYAN_700 if is_selected else None),
+                        color=(ft.Colors.WHITE if is_unlocked else ft.Colors.GREY_600),
                         shape=ft.RoundedRectangleBorder(radius=10),
                     ),
-                    on_click=lambda _, selected=level: (
-                        self._select_level(selected)
-                    ),
+                    on_click=lambda _, selected=level: self._select_level(selected),
                 )
             )
 
@@ -153,15 +141,11 @@ class EarTrainingView(ft.Container):
                 ft.Button(
                     content=ft.Text(self._exercise_name(exercise)),
                     style=ft.ButtonStyle(
-                        bgcolor=(
-                            ft.Colors.CYAN_900
-                            if is_selected
-                            else None
-                        ),
+                        bgcolor=(ft.Colors.CYAN_900 if is_selected else None),
                         shape=ft.RoundedRectangleBorder(radius=10),
                     ),
-                    on_click=lambda _, selected=exercise: (
-                        self._select_exercise(selected)
+                    on_click=lambda _, selected=exercise: self._select_exercise(
+                        selected
                     ),
                 )
             )
@@ -178,8 +162,7 @@ class EarTrainingView(ft.Container):
 
         for option in question.answer_options:
             is_correct_option = (
-                self.session.is_answered
-                and option == question.target_answer
+                self.session.is_answered and option == question.target_answer
             )
 
             style_color = None
@@ -197,9 +180,7 @@ class EarTrainingView(ft.Container):
                         bgcolor=style_color,
                         shape=ft.RoundedRectangleBorder(radius=10),
                     ),
-                    on_click=lambda _, answer=option: (
-                        self._submit_answer(answer)
-                    ),
+                    on_click=lambda _, answer=option: self._submit_answer(answer),
                 )
             )
 
@@ -252,8 +233,7 @@ class EarTrainingView(ft.Container):
             self.session.select_level(level)
             self.answer_field.value = ""
             self.feedback_message = (
-                f"{self._level_name(level)} selected. "
-                "Listen to the new question."
+                f"{self._level_name(level)} selected. Listen to the new question."
             )
             self.feedback_color = ft.Colors.WHITE
 
@@ -268,9 +248,7 @@ class EarTrainingView(ft.Container):
         try:
             self.session.select_exercise(exercise)
             self.answer_field.value = ""
-            self.feedback_message = (
-                f"{self._exercise_name(exercise)} selected."
-            )
+            self.feedback_message = f"{self._exercise_name(exercise)} selected."
             self.feedback_color = ft.Colors.WHITE
 
         except (ValueError, TypeError, RuntimeError) as exc:
@@ -306,14 +284,12 @@ class EarTrainingView(ft.Container):
                 self.feedback_color = ft.Colors.GREEN_400
             else:
                 self.feedback_message = (
-                    f"Incorrect. The correct answer was "
-                    f"{result.correct_answer}."
+                    f"Incorrect. The correct answer was {result.correct_answer}."
                 )
                 self.feedback_color = ft.Colors.RED_400
 
             self.feedback_message += (
-                f"\n+{result.xp_earned} XP"
-                f" | Response: {result.response_time_sec:.2f}s"
+                f"\n+{result.xp_earned} XP | Response: {result.response_time_sec:.2f}s"
             )
 
             if result.unlocked_level > self.session.current_level.value:
@@ -321,9 +297,7 @@ class EarTrainingView(ft.Container):
                     EarTrainingLevel(result.unlocked_level)
                 ]
 
-                self.feedback_message += (
-                    f"\nNew level unlocked: {unlocked_name}!"
-                )
+                self.feedback_message += f"\nNew level unlocked: {unlocked_name}!"
 
         except (RuntimeError, ValueError, TypeError) as exc:
             self.feedback_message = str(exc)
@@ -346,9 +320,7 @@ class EarTrainingView(ft.Container):
         self.session.new_question()
         self.answer_field.value = ""
 
-        self.feedback_message = (
-            "New question generated. Listen carefully."
-        )
+        self.feedback_message = "New question generated. Listen carefully."
         self.feedback_color = ft.Colors.WHITE
 
         self._refresh_view()
@@ -374,9 +346,7 @@ class EarTrainingView(ft.Container):
         current_level = self.session.current_level
         level_name = self._level_name(current_level)
 
-        exercise_name = self._exercise_name(
-            question.exercise_type
-        )
+        exercise_name = self._exercise_name(question.exercise_type)
 
         answer_controls = (
             self._build_typed_answer_controls()
@@ -409,7 +379,6 @@ class EarTrainingView(ft.Container):
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
-
                 # Show the available training levels.
                 ft.Column(
                     controls=[
@@ -429,7 +398,6 @@ class EarTrainingView(ft.Container):
                     spacing=8,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
-
                 # Show the exercises available at the selected level.
                 ft.Column(
                     controls=[
@@ -449,7 +417,6 @@ class EarTrainingView(ft.Container):
                     spacing=8,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
-
                 # Show the current question and answer choices.
                 ft.Container(
                     content=ft.Column(
@@ -499,9 +466,7 @@ class EarTrainingView(ft.Container):
                                 on_click=lambda _: self._next_question(),
                                 style=ft.ButtonStyle(
                                     bgcolor=ft.Colors.CYAN_800,
-                                    shape=ft.RoundedRectangleBorder(
-                                        radius=10
-                                    ),
+                                    shape=ft.RoundedRectangleBorder(radius=10),
                                 ),
                             ),
                         ],
@@ -517,7 +482,6 @@ class EarTrainingView(ft.Container):
                     border_radius=16,
                     padding=32,
                 ),
-
                 # Show the player's progress.
                 ft.Text(
                     (

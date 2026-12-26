@@ -64,9 +64,7 @@ class FretboardEngine:
             if not isinstance(pitch_classes, (set, frozenset)):
                 raise TypeError("pitch_classes must be a set of integers.")
             if any(
-                not isinstance(pc, int)
-                or isinstance(pc, bool)
-                or not 0 <= pc <= 11
+                not isinstance(pc, int) or isinstance(pc, bool) or not 0 <= pc <= 11
                 for pc in pitch_classes
             ):
                 raise ValueError("Pitch classes must be integers from 0 to 11.")

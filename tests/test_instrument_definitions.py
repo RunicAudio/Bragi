@@ -22,6 +22,7 @@ from domain.instrument_definitions import (
 
 # Test standard instrument configurations.
 
+
 @pytest.mark.parametrize(
     "instrument, expected_count, expected_tuning",
     [
@@ -60,6 +61,7 @@ def test_available_instruments_returns_all_instrument_names():
 
 
 # Test guitar tunings.
+
 
 def test_standard_guitar_tuning():
     config = get_standard_configuration(InstrumentType.GUITAR)
@@ -101,6 +103,7 @@ def test_guitar_string_frequencies():
 
 # Test bass tunings.
 
+
 def test_standard_four_string_bass_tuning():
     config = get_standard_configuration(InstrumentType.BASS)
 
@@ -127,6 +130,7 @@ def test_bass_low_e_frequency():
 
 
 # Test ukulele tunings.
+
 
 def test_standard_ukulele_is_reentrant():
     config = get_standard_configuration(InstrumentType.UKULELE)
@@ -165,6 +169,7 @@ def test_standard_baritone_ukulele_tuning():
 
 # Test banjo tunings.
 
+
 def test_standard_banjo_open_g_tuning():
     config = get_standard_configuration(InstrumentType.BANJO)
 
@@ -194,6 +199,7 @@ def test_banjo_fifth_string_is_marked_short():
 
 # Test note and frequency calculations.
 
+
 @pytest.mark.parametrize(
     "note, octave, expected_midi",
     [
@@ -221,9 +227,7 @@ def test_octave_doubles_frequency():
 
 
 def test_enharmonic_notes_have_same_frequency():
-    assert note_to_frequency("C#", 4) == pytest.approx(
-        note_to_frequency("Db", 4)
-    )
+    assert note_to_frequency("C#", 4) == pytest.approx(note_to_frequency("Db", 4))
 
 
 def test_double_accidentals_are_supported():
@@ -232,6 +236,7 @@ def test_double_accidentals_are_supported():
 
 
 # Test custom instrument configurations.
+
 
 def test_create_custom_guitar_tuning():
     config = create_custom_configuration(
@@ -281,9 +286,7 @@ def test_custom_tuning_strings_are_sorted_by_physical_number():
         ],
     )
 
-    assert [
-        string.string_number for string in config.strings
-    ] == [3, 2, 1]
+    assert [string.string_number for string in config.strings] == [3, 2, 1]
 
 
 def test_custom_configuration_can_use_flat_spellings():
@@ -298,6 +301,7 @@ def test_custom_configuration_can_use_flat_spellings():
 
 
 # Test instrument configuration validation.
+
 
 def test_invalid_note_is_rejected():
     with pytest.raises(ValueError):
@@ -325,9 +329,7 @@ def test_configuration_rejects_wrong_string_count():
             instrument_type=InstrumentType.GUITAR,
             string_count=2,
             tuning_name="Custom",
-            strings=(
-                TuningString(1, "E", 4),
-            ),
+            strings=(TuningString(1, "E", 4),),
         )
 
 
@@ -363,9 +365,7 @@ def test_configuration_rejects_empty_tuning_name():
             instrument_type=InstrumentType.GUITAR,
             string_count=1,
             tuning_name=" ",
-            strings=(
-                TuningString(1, "E", 4),
-            ),
+            strings=(TuningString(1, "E", 4),),
         )
 
 
@@ -392,6 +392,7 @@ def test_invalid_instrument_is_rejected():
 
 
 # Test saving and loading instrument settings.
+
 
 @pytest.mark.parametrize(
     "instrument",
@@ -434,12 +435,16 @@ def test_serialization_preserves_short_string():
 
 def test_from_dict_rejects_missing_fields():
     with pytest.raises(ValueError):
-        InstrumentConfiguration.from_dict({
-            "instrument_type": "Guitar",
-            "string_count": 6,
-        })
+        InstrumentConfiguration.from_dict(
+            {
+                "instrument_type": "Guitar",
+                "string_count": 6,
+            }
+        )
+
 
 # Test instrument fret counts.
+
 
 def test_standard_instruments_default_to_22_frets():
     for instrument in InstrumentType:
@@ -514,6 +519,7 @@ def test_serialization_preserves_custom_fret_count():
 
 
 # Test physical fretboard starting positions.
+
 
 def test_banjo_fifth_string_starts_at_fifth_fret():
     fifth = get_standard_configuration(InstrumentType.BANJO).get_string(5)
