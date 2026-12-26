@@ -234,7 +234,7 @@ class FretboardVisualizer(ft.Container):
             )
             y = self._string_y(string_index)
             fret = position.fret
-            if fret == self.start_fret:
+            if fret == 0:
                 x = self.LEFT - 19
             else:
                 x = (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
