@@ -88,8 +88,8 @@ class TrainerView(ft.Container):
         )
         self.fretboard_panel = ft.Container(
             content=self.fretboard_visualizer,
-            width=900,
-            height=250,
+            expand=True,
+            height=285,
         )
         self._refresh_fretboard_highlights()
 
