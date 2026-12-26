@@ -22,7 +22,6 @@ from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 from domain.pitch_tolerance import is_trainer_note_acceptable
 from domain.scale_definitions import ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
-from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.modals.filter_modal import FilterModal
 from ui.components.modals.hint_modal import HintModal
 
@@ -83,22 +82,6 @@ class TrainerView(ft.Container):
         )
 
         self.txt_live_note = ft.Text("--", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_400)
-
-        self._fretboard_display_width = FretboardVisualizer.WIDTH
-
-        self.fretboard_visualizer = FretboardVisualizer(
-            self.app_state.instrument_configuration,
-            display_width=self._fretboard_display_width,
-        )
-        self.fretboard_panel = ft.Container(
-            content=self.fretboard_visualizer,
-            expand=True,
-            height=285,
-            alignment=ft.Alignment.CENTER,
-            on_size_change=self._on_fretboard_panel_size_change,
-            size_change_interval=30,
-        )
-        self._refresh_fretboard_highlights()
 
         self.btn_hint = ft.Button(
             content=ft.Text("💡 Hint & Theory", size=19),
@@ -196,13 +179,6 @@ class TrainerView(ft.Container):
                     ),
                 ),
 
-                ft.Text(
-                    "FRETBOARD  •  Target: amber  •  Live note: green/red  •  Scale/chord tones: cyan",
-                    size=12,
-                    color=ft.Colors.with_opacity(0.75, ft.Colors.WHITE),
-                ),
-                self.fretboard_panel,
-
                 # Keep the Hint and Skip buttons in the target controls.
                 ft.Row(
                     controls=[
@@ -218,58 +194,6 @@ class TrainerView(ft.Container):
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             scroll=ft.ScrollMode.AUTO,
         )
-
-    def _refresh_fretboard_highlights(
-        self,
-        live_is_acceptable: bool | None = None,
-    ) -> None:
-        """Reflect the active exercise and detected note on the fretboard."""
-        mode = self.app_state.trainer_mode
-        target_midi_number = None
-        target_string_number = None
-        pitch_classes: set[int] = set()
-
-        if mode in (
-            TrainerSubMode.SINGLE_NOTE,
-            TrainerSubMode.SCALE_RECOGNITION,
-        ):
-            target_midi_number = self.app_state.target_midi_number
-
-            if mode == TrainerSubMode.SINGLE_NOTE:
-                target_string_number = self.app_state.target_string_num
-            elif mode == TrainerSubMode.SCALE_RECOGNITION:
-                pitch_classes = {
-                    midi_number % 12
-                    for midi_number in self._scale_sequence_midi
-                }
-        else:
-            pitch_classes = set(self.app_state.target_chord_pcs)
-
-        live = self.app_state.live_pitch
-        live_midi_number = (
-            None
-            if live.is_silent or live.midi_number < 0
-            else live.midi_number
-        )
-
-        self.fretboard_visualizer.set_highlights(
-            pitch_classes=pitch_classes,
-            target_midi_number=target_midi_number,
-            target_string_number=target_string_number,
-            live_midi_number=live_midi_number,
-            live_is_acceptable=(
-                live_is_acceptable if live_midi_number is not None else None
-            ),
-        )
-
-    def _rebuild_fretboard_visualizer(self) -> None:
-        """Recreate the fretboard when the active instrument changes."""
-        self.fretboard_visualizer = FretboardVisualizer(
-            self.app_state.instrument_configuration,
-            display_width=self._fretboard_display_width,
-        )
-        self.fretboard_panel.content = self.fretboard_visualizer
-        self._refresh_fretboard_highlights()
 
     def _update_target_display(self) -> None:
         mode = self.app_state.trainer_mode
@@ -337,8 +261,6 @@ class TrainerView(ft.Container):
             self.txt_live_note.color = (
                 ft.Colors.GREEN_400 if is_acceptable else ft.Colors.RED_400
             )
-            self._refresh_fretboard_highlights(is_acceptable)
-
             self._evaluate_auto_advance()
 
             try:
@@ -548,7 +470,6 @@ class TrainerView(ft.Container):
                 self._generate_single_note_target()
         if configuration is not self._instrument_configuration:
             self._instrument_configuration = configuration
-            self._rebuild_fretboard_visualizer()
             self._reset_recognition_timer()
             self.last_advance_time = 0.0
             if mode == TrainerSubMode.SINGLE_NOTE:
@@ -574,26 +495,4 @@ class TrainerView(ft.Container):
 
         if self.page is not None:
             self._update_target_display()
-            self._refresh_fretboard_highlights()
             self.update()
-
-    def _on_fretboard_panel_size_change(
-        self,
-        event: ft.LayoutSizeChangeEvent,
-    ) -> None:
-        """Scale the fretboard to fit the available Trainer panel width."""
-        available_width = int(event.width) - 24
-
-        if available_width <= 0:
-            return
-
-        target_width = min(
-            FretboardVisualizer.WIDTH,
-            available_width,
-        )
-
-        if target_width == self._fretboard_display_width:
-            return
-
-        self._fretboard_display_width = target_width
-        self.fretboard_visualizer.resize_to_width(target_width)
