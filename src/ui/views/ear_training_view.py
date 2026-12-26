@@ -206,8 +206,8 @@ class EarTrainingView(ft.Container):
             buttons.append(
                 ft.Button(
                     content=ft.Text(option),
-                    width=130,
-                    height=48,
+                    width=max(110, 130 * self._layout_scale),
+                    height=max(42, 48 * self._layout_scale),
                     disabled=self.session.is_answered,
                     style=ft.ButtonStyle(
                         bgcolor=style_color,
