@@ -10,18 +10,20 @@
 
 import flet as ft
 
-from domain.fretboard_engine import FretboardEngine
+from domain.fretboard_engine import FretboardEngine, FretboardPosition
 from domain.instrument_definitions import InstrumentConfiguration
 
 
 class FretboardVisualizer(ft.Container):
-    """Display every configured string and fret with optional note highlights."""
+    """Display configured strings and frets with efficient live highlights."""
 
     def __init__(
         self,
         configuration: InstrumentConfiguration,
         pitch_classes: set[int] | None = None,
         target_midi_number: int | None = None,
+        live_midi_number: int | None = None,
+        live_is_acceptable: bool | None = None,
         start_fret: int = 0,
         end_fret: int | None = None,
     ) -> None:
@@ -38,20 +40,15 @@ class FretboardVisualizer(ft.Container):
         ):
             raise ValueError("Invalid fretboard display range.")
 
-        engine = FretboardEngine(configuration)
-        positions = engine.positions(start_fret, end_fret)
+        positions = FretboardEngine(configuration).positions(
+            start_fret,
+            end_fret,
+        )
         position_lookup = {
             (position.string_number, position.fret): position
             for position in positions
         }
-        highlighted_pcs = set(pitch_classes or ())
-        if any(
-            not isinstance(pc, int)
-            or isinstance(pc, bool)
-            or not 0 <= pc <= 11
-            for pc in highlighted_pcs
-        ):
-            raise ValueError("Highlighted pitch classes must be from 0 to 11.")
+        position_cells: dict[tuple[int, int], ft.Container] = {}
 
         fret_columns: list[ft.Control] = [
             ft.Column(
@@ -80,18 +77,10 @@ class FretboardVisualizer(ft.Container):
                     cells.append(ft.Container(width=48, height=34))
                     continue
 
-                is_target = (
-                    target_midi_number is not None
-                    and position.midi_number == target_midi_number
-                )
-                is_highlighted = position.pitch_class in highlighted_pcs
-                cells.append(
-                    self._cell(
-                        position.note_name,
-                        is_target=is_target,
-                        is_highlighted=is_highlighted,
-                    )
-                )
+                cell = self._cell(position.note_name)
+                position_cells[(string.string_number, fret)] = cell
+                cells.append(cell)
+
             fret_columns.append(
                 ft.Column(controls=cells, spacing=3, tight=True)
             )
@@ -104,19 +93,113 @@ class FretboardVisualizer(ft.Container):
                 vertical_alignment=ft.CrossAxisAlignment.START,
             ),
             padding=8,
-            border=ft.Border.all(1, ft.Colors.with_opacity(0.25, ft.Colors.WHITE)),
+            border=ft.Border.all(
+                1,
+                ft.Colors.with_opacity(0.25, ft.Colors.WHITE),
+            ),
             border_radius=8,
         )
 
-    @staticmethod
-    def _cell(
-        label: str,
-        is_header: bool = False,
-        is_target: bool = False,
-        is_highlighted: bool = False,
-    ) -> ft.Container:
-        if is_header:
-            background = ft.Colors.BLUE_GREY_800
+        self._position_lookup = position_lookup
+        self._position_cells = position_cells
+        self._highlighted_pitch_classes: set[int] = set()
+        self._target_midi_number: int | None = None
+        self._live_midi_number: int | None = None
+        self._live_is_acceptable: bool | None = None
+        self.set_highlights(
+            pitch_classes=pitch_classes,
+            target_midi_number=target_midi_number,
+            live_midi_number=live_midi_number,
+            live_is_acceptable=live_is_acceptable,
+        )
+
+    def set_highlights(
+        self,
+        pitch_classes: set[int] | None = None,
+        target_midi_number: int | None = None,
+        live_midi_number: int | None = None,
+        live_is_acceptable: bool | None = None,
+    ) -> None:
+        """Update note highlights without rebuilding the fretboard controls."""
+        highlighted_pcs = set(pitch_classes or ())
+        if any(
+            not isinstance(pc, int)
+            or isinstance(pc, bool)
+            or not 0 <= pc <= 11
+            for pc in highlighted_pcs
+        ):
+            raise ValueError("Highlighted pitch classes must be from 0 to 11.")
+
+        for label, midi_number in (
+            ("target_midi_number", target_midi_number),
+            ("live_midi_number", live_midi_number),
+        ):
+            if midi_number is not None and (
+                not isinstance(midi_number, int)
+                or isinstance(midi_number, bool)
+                or not 0 <= midi_number <= 127
+            ):
+                raise ValueError(f"{label} must be an integer from 0 to 127.")
+
+        if live_is_acceptable not in (True, False, None):
+            raise ValueError("live_is_acceptable must be a boolean or None.")
+
+        previous_keys = (
+            self._highlighted_cell_keys(
+                self._highlighted_pitch_classes,
+                self._target_midi_number,
+                self._live_midi_number,
+            )
+        )
+        self._highlighted_pitch_classes = highlighted_pcs
+        self._target_midi_number = target_midi_number
+        self._live_midi_number = live_midi_number
+        self._live_is_acceptable = live_is_acceptable
+        current_keys = self._highlighted_cell_keys(
+            highlighted_pcs,
+            target_midi_number,
+            live_midi_number,
+        )
+
+        for key in previous_keys | current_keys:
+            cell = self._position_cells.get(key)
+            position = self._position_lookup.get(key)
+            if cell is not None and position is not None:
+                self._apply_position_style(cell, position)
+
+    def _highlighted_cell_keys(
+        self,
+        pitch_classes: set[int],
+        target_midi_number: int | None,
+        live_midi_number: int | None,
+    ) -> set[tuple[int, int]]:
+        return {
+            key
+            for key, position in self._position_lookup.items()
+            if (
+                position.pitch_class in pitch_classes
+                or position.midi_number == target_midi_number
+                or position.midi_number == live_midi_number
+            )
+        }
+
+    def _apply_position_style(
+        self,
+        cell: ft.Container,
+        position: FretboardPosition,
+    ) -> None:
+        is_target = position.midi_number == self._target_midi_number
+        is_live = position.midi_number == self._live_midi_number
+        is_highlighted = (
+            position.pitch_class in self._highlighted_pitch_classes
+        )
+
+        if is_live:
+            background = (
+                ft.Colors.GREEN_700
+                if self._live_is_acceptable
+                else ft.Colors.RED_700
+            )
             foreground = ft.Colors.WHITE
         elif is_target:
             background = ft.Colors.AMBER_600
@@ -128,11 +211,27 @@ class FretboardVisualizer(ft.Container):
             background = ft.Colors.with_opacity(0.10, ft.Colors.WHITE)
             foreground = ft.Colors.WHITE
 
+        cell.bgcolor = background
+        if isinstance(cell.content, ft.Text):
+            cell.content.color = foreground
+
+    @staticmethod
+    def _cell(
+        label: str,
+        is_header: bool = False,
+    ) -> ft.Container:
+        if is_header:
+            background = ft.Colors.BLUE_GREY_800
+            foreground = ft.Colors.WHITE
+        else:
+            background = ft.Colors.with_opacity(0.10, ft.Colors.WHITE)
+            foreground = ft.Colors.WHITE
+
         return ft.Container(
             content=ft.Text(
                 label,
                 size=11 if not is_header else 10,
-                weight=ft.FontWeight.BOLD if is_header or is_target else ft.FontWeight.NORMAL,
+                weight=ft.FontWeight.BOLD if is_header else ft.FontWeight.NORMAL,
                 color=foreground,
                 text_align=ft.TextAlign.CENTER,
             ),
