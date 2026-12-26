@@ -33,6 +33,10 @@ class TrainerView(ft.Container):
         super().__init__()
         self.expand = True
         self.padding = 24
+        self.size_change_interval = 100
+        self.on_size_change = self._on_size_change
+        self._layout_scale = 1.0
+        self._last_layout_size = (0.0, 0.0)
         self.app_state = AppState.get_instance()
         self.audio_engine = AudioEngine.get_instance()
 
@@ -121,85 +125,131 @@ class TrainerView(ft.Container):
         self.app_state.subscribe_pitch(self._on_pitch_changed)
         self.app_state.subscribe_gamification(self._on_gamification_changed)
 
+    def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
+        """Scale the trainer controls to the space available in the view."""
+
+        size = (e.width, e.height)
+        if (
+            min(size) <= 0
+            or (
+                abs(size[0] - self._last_layout_size[0]) < 2
+                and abs(size[1] - self._last_layout_size[1]) < 2
+            )
+        ):
+            return
+
+        self._last_layout_size = size
+        content_width = max(0.0, e.width - 2 * self.padding)
+        content_height = max(0.0, e.height - 2 * self.padding)
+        self._layout_scale = max(
+            0.65,
+            min(1.0, content_width / 900, content_height / 620),
+        )
+        self.padding = 24 if self._layout_scale >= 0.95 else 16
+        self.content = self._build_layout()
+
+        if self.page is not None:
+            self.update()
+
     def _build_layout(self) -> ft.Control:
+        scale = self._layout_scale
+        target_size = 340 * scale
+        font_size = max(32, 48 * scale)
+        compact_spacing = max(12, 24 * scale)
+
+        self.txt_target.size = font_size
+        self.txt_subtitle.size = max(15, 19 * scale)
+        self.txt_live_note.size = max(15, 19 * scale)
+        self.txt_mode.size = max(13, 16 * scale)
+        self.txt_xp.size = max(14, 19 * scale)
+        self.txt_streak.size = max(14, 19 * scale)
+        self.btn_select_mode.width = 240 * scale
+        self.btn_select_mode.height = max(40, 48 * scale)
+        self.btn_hint.content.size = max(15, 19 * scale)
+        self.btn_skip.content.size = max(15, 19 * scale)
+
         return ft.Column(
             controls=[
-                # Show the current practice mode and status.
+                # Keep training mode and player progress available.
                 ft.Row(
                     controls=[
                         ft.Column(
                             controls=[
                                 ft.Container(
                                     content=self.txt_mode,
-                                    width=240,
+                                    width=240 * scale,
                                     alignment=ft.Alignment.CENTER,
                                 ),
                                 self.btn_select_mode,
                             ],
-                            spacing=8,
+                            spacing=max(5, 8 * scale),
                             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                             tight=True,
                         ),
                         ft.Row(
                             controls=[self.txt_xp, self.txt_streak],
-                            spacing=16,
+                            spacing=max(8, 16 * scale),
+                            wrap=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    wrap=True,
+                    spacing=compact_spacing,
+                    run_spacing=max(8, 12 * scale),
+                    run_alignment=ft.MainAxisAlignment.CENTER,
                 ),
-                # Show the target note or chord in the center of the page.
+                # Scale the target circle while preserving its proportions.
                 ft.Container(
-                    width=340,
-                    height=340,
+                    width=target_size,
+                    height=target_size,
                     border=ft.Border.all(
-                        4,
+                        max(2, 4 * scale),
                         ft.Colors.AMBER_400,
                     ),
-                    border_radius=170,
-                    bgcolor=ft.Colors.with_opacity(
-                        0.55,
-                        "#282A36",
-                    ),
+                    border_radius=target_size / 2,
+                    bgcolor=ft.Colors.with_opacity(0.55, "#282A36"),
                     alignment=ft.Alignment.CENTER,
-                    padding=28,
+                    padding=28 * scale,
                     content=ft.Column(
                         controls=[
                             self.txt_subtitle,
                             self.txt_target,
-                            ft.Container(height=8),
+                            ft.Container(height=8 * scale),
                             ft.Row(
                                 controls=[
                                     ft.Text(
                                         "Live Detected:",
-                                        size=19,
+                                        size=max(14, 19 * scale),
                                         color=ft.Colors.with_opacity(
-                                            0.7,
-                                            ft.Colors.WHITE,
+                                            0.7, ft.Colors.WHITE
                                         ),
                                     ),
                                     self.txt_live_note,
                                 ],
                                 alignment=ft.MainAxisAlignment.CENTER,
-                                spacing=6,
+                                spacing=max(4, 6 * scale),
+                                wrap=True,
                             ),
                         ],
                         alignment=ft.MainAxisAlignment.CENTER,
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=12,
+                        spacing=max(6, 12 * scale),
                         tight=True,
                     ),
                 ),
-                # Keep the Hint and Skip buttons in the target controls.
+                # Allow action buttons to wrap on narrow windows.
                 ft.Row(
-                    controls=[
-                        self.btn_hint,
-                        self.btn_skip,
-                    ],
+                    controls=[self.btn_hint, self.btn_skip],
                     alignment=ft.MainAxisAlignment.CENTER,
-                    spacing=16,
+                    spacing=max(8, 16 * scale),
+                    wrap=True,
+                    run_spacing=max(6, 10 * scale),
+                    run_alignment=ft.MainAxisAlignment.CENTER,
                 ),
             ],
-            spacing=24,
+            spacing=compact_spacing,
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             scroll=ft.ScrollMode.AUTO,
