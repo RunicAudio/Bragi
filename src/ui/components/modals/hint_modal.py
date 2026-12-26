@@ -12,6 +12,7 @@ import flet as ft
 
 from core.app_state import AppState, TrainerSubMode
 from domain.chord_theory import CHORD_FORMULAS, explain_chord
+from domain.chord_definitions import get_chord_pitch_classes
 from domain.fretboard_engine import FretboardEngine
 from ui.components.fretboard_visualizer import FretboardVisualizer
 from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
@@ -438,10 +439,7 @@ class HintModal(ft.AlertDialog):
             self.app_state.target_chord_name
         )
         chord_pitch_classes = set(
-            __import__(
-                "domain.chord_definitions",
-                fromlist=["get_chord_pitch_classes"],
-            ).get_chord_pitch_classes(root, quality)
+            get_chord_pitch_classes(root, quality)
         )
         controls += self._section(
             "Fretboard map",
