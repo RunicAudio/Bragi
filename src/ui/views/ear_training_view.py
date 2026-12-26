@@ -52,6 +52,11 @@ class EarTrainingView(ft.Container):
 
         self.expand = True
         self.padding = 24
+        self.size_change_interval = 100
+        self.on_size_change = self._on_size_change
+        self._layout_scale = 1.0
+        self._last_layout_size = (0.0, 0.0)
+        self._available_width = 850.0
 
         self.app_state = AppState.get_instance()
         self.session = EarTrainingSession(app_state=self.app_state)
@@ -68,6 +73,34 @@ class EarTrainingView(ft.Container):
         )
 
         self.content = self._build_content()
+
+    def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
+        """Adapt the Ear Training panel and controls to the available space."""
+
+        size = (e.width, e.height)
+        if (
+            min(size) <= 0
+            or (
+                abs(size[0] - self._last_layout_size[0]) < 2
+                and abs(size[1] - self._last_layout_size[1]) < 2
+            )
+        ):
+            return
+
+        self._last_layout_size = size
+        content_width = max(0.0, e.width - 2 * self.padding)
+        content_height = max(0.0, e.height - 2 * self.padding)
+        self._available_width = content_width
+        self._layout_scale = max(
+            0.7,
+            min(1.0, content_width / 850, content_height / 650),
+        )
+        self.padding = 24 if self._layout_scale >= 0.95 else 16
+        self.answer_field.width = min(320, max(220, content_width * 0.7))
+        self.content = self._build_content()
+
+        if self.page is not None:
+            self.update()
 
     def on_enter(self) -> None:
         """Schedule the initial question playback when this view is entered."""
@@ -343,6 +376,10 @@ class EarTrainingView(ft.Container):
                 color=ft.Colors.RED_400,
             )
 
+        scale = self._layout_scale
+        panel_width = min(850, max(0, self._available_width))
+        self.answer_field.width = min(320, max(220, self._available_width * 0.7))
+
         current_level = self.session.current_level
         level_name = self._level_name(current_level)
 
@@ -366,25 +403,28 @@ class EarTrainingView(ft.Container):
                     controls=[
                         ft.Text(
                             "EAR TRAINING SUITE",
-                            size=18,
+                            size=max(15, 18 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.CYAN_300,
                         ),
                         ft.Text(
                             f"Level {current_level.value}: {level_name}",
-                            size=14,
+                            size=max(12, 14 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.AMBER_300,
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    wrap=True,
+                    spacing=10,
+                    run_spacing=6,
                 ),
                 # Show the available training levels.
                 ft.Column(
                     controls=[
                         ft.Text(
                             "CURRICULUM",
-                            size=12,
+                            size=max(10, 12 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.GREY_400,
                         ),
@@ -403,7 +443,7 @@ class EarTrainingView(ft.Container):
                     controls=[
                         ft.Text(
                             "EXERCISES",
-                            size=12,
+                            size=max(10, 12 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.GREY_400,
                         ),
@@ -423,20 +463,20 @@ class EarTrainingView(ft.Container):
                         controls=[
                             ft.Text(
                                 exercise_name.upper(),
-                                size=13,
+                                size=max(11, 13 * scale),
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.AMBER_300,
                             ),
                             ft.Text(
                                 question.prompt,
-                                size=22,
+                                size=max(18, 22 * scale),
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.WHITE,
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.VOLUME_UP,
-                                icon_size=48,
+                                icon_size=max(36, 48 * scale),
                                 icon_color=ft.Colors.CYAN_400,
                                 tooltip="Replay Audio",
                                 disabled=self.session.is_answered,
@@ -456,7 +496,7 @@ class EarTrainingView(ft.Container):
                             answer_controls,
                             ft.Text(
                                 self.feedback_message,
-                                size=14,
+                                size=max(12, 14 * scale),
                                 color=self.feedback_color,
                                 text_align=ft.TextAlign.CENTER,
                             ),
@@ -474,13 +514,13 @@ class EarTrainingView(ft.Container):
                         spacing=18,
                         tight=True,
                     ),
-                    width=850,
+                    width=panel_width,
                     bgcolor=ft.Colors.with_opacity(
                         0.8,
                         "#282A36",
                     ),
                     border_radius=16,
-                    padding=32,
+                    padding=32 * scale,
                 ),
                 # Show the player's progress.
                 ft.Text(
@@ -496,6 +536,6 @@ class EarTrainingView(ft.Container):
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=20,
+            spacing=max(12, 20 * scale),
             scroll=ft.ScrollMode.AUTO,
         )
