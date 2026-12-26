@@ -189,6 +189,11 @@ class TrainerView(ft.Container):
                     ),
                 ),
 
+                ft.Text(
+                    "FRETBOARD  •  Target: amber  •  Live note: green/red  •  Scale/chord tones: cyan",
+                    size=12,
+                    color=ft.Colors.with_opacity(0.75, ft.Colors.WHITE),
+                ),
                 self.fretboard_panel,
 
                 # Keep the Hint and Skip buttons in the target controls.
