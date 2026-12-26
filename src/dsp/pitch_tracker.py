@@ -9,6 +9,7 @@
 """Find the main note being played and measure its pitch."""
 
 import numpy as np
+
 from core.app_state import LivePitch
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 

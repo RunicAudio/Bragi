@@ -7,23 +7,20 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import pytest
-from domain.note_spelling import parse_note
 
 from domain.chord_definitions import (
     CHORD_INTERVAL_OFFSETS,
-    ChordQuality,
-    CAGEDPosition,
-    FingeringCoordinate,
-    ChordVoicing,
     ChordDefinition,
+    ChordQuality,
+    FingeringCoordinate,
     TargetChord,
-    get_chord_pitch_classes,
-    get_chord_note_names,
     get_available_chord_names,
+    get_chord_note_names,
+    get_chord_pitch_classes,
     select_random_chord,
 )
-
-from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
+from domain.music_theory import CHROMATIC_SHARPS
+from domain.note_spelling import parse_note
 
 
 class TestChordIntervalOffsets:

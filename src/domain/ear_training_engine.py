@@ -7,13 +7,10 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Create Ear Training questions and check submitted answers."""
-import re
 import random
-
+import re
 from dataclasses import dataclass, replace
 from enum import Enum, IntEnum
-from typing import Optional, Tuple
-
 
 # Define the exercises available at each level.
 
@@ -58,8 +55,8 @@ class IntervalDefinition:
     interval_id: str
     name: str
     semitones: int
-    diatonic_number: Optional[int]
-    aliases: Tuple[str, ...] = ()
+    diatonic_number: int | None
+    aliases: tuple[str, ...] = ()
 
 
 # List all supported intervals within one octave.
@@ -264,7 +261,7 @@ LEVEL_2_INTERVALS = tuple(INTERVAL_CATALOGUE.keys())
 
 def get_intervals_for_level(
     level: EarTrainingLevel,
-) -> Tuple[IntervalDefinition, ...]:
+) -> tuple[IntervalDefinition, ...]:
     """
     Return the interval definitions available at a curriculum level.
 
@@ -288,7 +285,7 @@ def get_intervals_for_level(
         for interval_id in interval_ids
     )
 
-def get_compound_intervals() -> Tuple[IntervalDefinition, ...]:
+def get_compound_intervals() -> tuple[IntervalDefinition, ...]:
     """Return all supported compound interval definitions."""
 
     return tuple(COMPOUND_INTERVAL_CATALOGUE.values())
@@ -318,14 +315,14 @@ class EarTrainingQuestion:
     exercise_type: ExerciseType
     prompt: str
     target_answer: str
-    midi_notes: Tuple[int, ...]
-    answer_options: Tuple[str, ...] = ()
-    starting_note: Optional[int] = None
-    interval_id: Optional[str] = None
-    chord_quality: Optional[str] = None
-    chord_root: Optional[str] = None
-    inversion: Optional[int] = None
-    voicing: Optional[str] = None
+    midi_notes: tuple[int, ...]
+    answer_options: tuple[str, ...] = ()
+    starting_note: int | None = None
+    interval_id: str | None = None
+    chord_quality: str | None = None
+    chord_root: str | None = None
+    inversion: int | None = None
+    voicing: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.level, EarTrainingLevel):
@@ -407,7 +404,7 @@ def build_piano_chord_voicing(
     root_midi: int,
     quality: str,
     inversion: int = 0,
-) -> Tuple[int, ...]:
+) -> tuple[int, ...]:
     """Build a practical two-hand piano voicing around a treble-clef root.
 
     root_midi is the chord root in octave 4 (MIDI 60–71). The left hand
@@ -441,7 +438,7 @@ def build_piano_arpeggio(
     quality: str,
     inversion: int = 0,
     descending: bool = False,
-) -> Tuple[int, ...]:
+) -> tuple[int, ...]:
     """Return a two-hand chord voicing as a playable ascending/descending run."""
     notes = build_piano_chord_voicing(root_midi, quality, inversion)
     if descending:
@@ -488,7 +485,7 @@ class EarTrainingQuestionGenerator:
     All generated pitches remain within MIDI 21–108.
     """
 
-    def __init__(self, rng: Optional[random.Random] = None) -> None:
+    def __init__(self, rng: random.Random | None = None) -> None:
         self.rng = rng or random.Random()
 
     @staticmethod
@@ -508,7 +505,7 @@ class EarTrainingQuestionGenerator:
     def generate(
         self,
         level: EarTrainingLevel,
-        exercise_type: Optional[ExerciseType] = None,
+        exercise_type: ExerciseType | None = None,
     ) -> EarTrainingQuestion:
         """Generate a random question appropriate for the selected level."""
 
@@ -1047,7 +1044,7 @@ class EarTrainingAnswerValidator:
         return " ".join(value.strip().lower().split())
 
     @classmethod
-    def _parse_note_midi(cls, value: str) -> Optional[int]:
+    def _parse_note_midi(cls, value: str) -> int | None:
         """Convert a written note with octave into its exact MIDI number."""
 
         match = cls.NOTE_PATTERN.fullmatch(value.strip())
@@ -1085,7 +1082,7 @@ class EarTrainingAnswerValidator:
         return midi_number
 
     @classmethod
-    def _parse_pitch_class(cls, value: str) -> Optional[int]:
+    def _parse_pitch_class(cls, value: str) -> int | None:
         """Convert a written note into a pitch class."""
 
         from domain.note_spelling import parse_note

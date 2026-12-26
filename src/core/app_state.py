@@ -8,12 +8,18 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Store the shared application state used by all Bragi views."""
 
-from enum import Enum
 import time
-from typing import Callable, Dict, List, Optional, Set
+from collections.abc import Callable
+from enum import Enum
+from typing import Optional
+
 from pydantic import BaseModel
 
-from domain.gamification_policy import SYSTEM_BADGES, GamificationPolicy, HeroBossProgress
+from domain.gamification_policy import (
+    SYSTEM_BADGES,
+    GamificationPolicy,
+    HeroBossProgress,
+)
 from domain.instrument_definitions import InstrumentConfiguration
 from storage.db_manager import DatabaseManager, HeroBossData, UserProfileData
 
@@ -59,7 +65,7 @@ class AppState:
         self.target_midi_number: int = 64
         self.target_string_num: int = 1
         self.target_chord_name: str = "C Major"
-        self.target_chord_pcs: Set[int] = {0, 4, 7}  # C, E, G
+        self.target_chord_pcs: set[int] = {0, 4, 7}  # C, E, G
         self.target_scale_name: str = "C Major"
 
         self.live_pitch: LivePitch = LivePitch()
@@ -72,9 +78,9 @@ class AppState:
         self.db = DatabaseManager.get_instance()
         self.active_player_id: int = self.db.get_active_player_id()
 
-        self._view_listeners: List[Callable[[], None]] = []
-        self._pitch_listeners: List[Callable[[], None]] = []
-        self._gamification_listeners: List[Callable[[], None]] = []
+        self._view_listeners: list[Callable[[], None]] = []
+        self._pitch_listeners: list[Callable[[], None]] = []
+        self._gamification_listeners: list[Callable[[], None]] = []
 
         self._load_player_data()
 
@@ -90,7 +96,7 @@ class AppState:
         self.user_profile: UserProfileData = self.db.get_user_profile(
             player_id=player_id
         )
-        self.unlocked_badge_ids: Set[str] = self.db.get_unlocked_badge_ids(
+        self.unlocked_badge_ids: set[str] = self.db.get_unlocked_badge_ids(
             player_id=player_id
         )
 
@@ -144,7 +150,7 @@ class AppState:
 
         return True
 
-    def reset_player_progress(self, player_id: Optional[int] = None) -> None:
+    def reset_player_progress(self, player_id: int | None = None) -> None:
         """Reset one player's progress and refresh state if they are active."""
 
         target_player_id = (
@@ -472,7 +478,7 @@ class AppState:
             "Major Seventh",
             "Perfect Octave",
         )
-        interval_attempts: Dict[str, Dict[str, int]] = {}
+        interval_attempts: dict[str, dict[str, int]] = {}
         for exercise in (
             "melodic_interval",
             "harmonic_interval",

@@ -8,7 +8,7 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Read practice and Ear Training analytics from SQLite."""
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 class AnalyticsRepository:
@@ -19,8 +19,8 @@ class AnalyticsRepository:
 
     def get_analytics_summary(
         self,
-        player_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        player_id: int | None = None,
+    ) -> dict[str, Any]:
         """Return player-scoped practice totals and actionable performance breakdowns."""
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
@@ -129,7 +129,7 @@ class AnalyticsRepository:
             correct = summary["correct"] or 0
             accuracy = correct / total * 100.0 if total else 0.0
 
-            def build_breakdown(rows: list) -> Dict[str, Any]:
+            def build_breakdown(rows: list) -> dict[str, Any]:
                 result = {}
                 for row in rows:
                     attempts = row["attempts"]
@@ -196,8 +196,8 @@ class AnalyticsRepository:
 
     def get_ear_training_analytics(
         self,
-        player_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        player_id: int | None = None,
+    ) -> dict[str, Any]:
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
                 conn,
@@ -283,7 +283,7 @@ class AnalyticsRepository:
                 else 0.0
             )
 
-            def build_breakdown(rows: list) -> Dict[str, Any]:
+            def build_breakdown(rows: list) -> dict[str, Any]:
                 return {
                     str(row[0]): {
                         "attempts": row["attempts"],
@@ -296,7 +296,7 @@ class AnalyticsRepository:
                     for row in rows
                 }
 
-            answer_breakdown: Dict[str, Dict[str, Any]] = {}
+            answer_breakdown: dict[str, dict[str, Any]] = {}
             for row in answer_rows:
                 exercise = row["exercise_type"]
                 attempts = row["attempts"]

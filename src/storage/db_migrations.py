@@ -9,8 +9,8 @@
 """Own schema creation and versioned database migrations."""
 
 import json
-from datetime import datetime, timezone
 import sqlite3
+from datetime import datetime, timezone
 
 from domain.instrument_definitions import (
     InstrumentType,

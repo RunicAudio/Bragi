@@ -9,7 +9,7 @@
 """Analyze audio and estimate which of the twelve musical notes are present."""
 
 from collections import deque
-from typing import Set, Tuple
+
 import numpy as np
 
 from dsp.pitch_tracker import A440_HZ
@@ -30,7 +30,7 @@ class ChromagramAnalyzer:
         self.max_active_pcs = max_active_pcs
         self._history = deque(maxlen=integration_frames)
 
-    def process_frame(self, signal: np.ndarray) -> Tuple[Set[int], np.ndarray]:
+    def process_frame(self, signal: np.ndarray) -> tuple[set[int], np.ndarray]:
         """
         Extracts active pitch classes (0..11) and 12-bin normalized energy vector.
         """

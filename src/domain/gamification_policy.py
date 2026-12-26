@@ -8,10 +8,9 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Set the rules for player levels, experience points, streaks, and badges."""
 
+import math
 from dataclasses import dataclass
 from enum import Enum
-import math
-from typing import List, Tuple
 
 
 class MasteryTier(str, Enum):
@@ -59,7 +58,7 @@ class HeroBossProgress:
 
 
 # Each main view has badges across three levels of difficulty.
-SYSTEM_BADGES: List[BadgeDefinition] = [
+SYSTEM_BADGES: list[BadgeDefinition] = [
     # Badges earned through Trainer practice.
     BadgeDefinition("tr_b1", "First Note", "Match 1 note target", "TRAINER", MasteryTier.BEGINNER, "MUSIC_NOTE"),
     BadgeDefinition("tr_b2", "Note Novice", "Match 10 notes under 3s", "TRAINER", MasteryTier.BEGINNER, "TIMER"),

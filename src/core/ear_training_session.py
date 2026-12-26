@@ -10,16 +10,15 @@
 
 import time
 from dataclasses import dataclass
-from typing import Optional
 
 from core.app_state import ActiveViewMode, AppState
 from domain.ear_training_engine import (
+    LEVEL_EXERCISES,
     EarTrainingAnswerValidator,
     EarTrainingLevel,
     EarTrainingQuestion,
     EarTrainingQuestionGenerator,
     ExerciseType,
-    LEVEL_EXERCISES,
 )
 from dsp.sample_player import SamplePlayer
 
@@ -42,9 +41,9 @@ class EarTrainingSession:
 
     def __init__(
         self,
-        app_state: Optional[AppState] = None,
-        sample_player: Optional[SamplePlayer] = None,
-        question_generator: Optional[EarTrainingQuestionGenerator] = None,
+        app_state: AppState | None = None,
+        sample_player: SamplePlayer | None = None,
+        question_generator: EarTrainingQuestionGenerator | None = None,
     ) -> None:
         self.app_state = app_state or AppState.get_instance()
         self.db = self.app_state.db
@@ -54,12 +53,12 @@ class EarTrainingSession:
             question_generator or EarTrainingQuestionGenerator()
         )
 
-        self.current_question: Optional[EarTrainingQuestion] = None
-        self.selected_exercise: Optional[ExerciseType] = None
+        self.current_question: EarTrainingQuestion | None = None
+        self.selected_exercise: ExerciseType | None = None
         self.replay_count = 0
         self.is_answered = False
         self.question_generation = 0
-        self._question_started_at: Optional[float] = None
+        self._question_started_at: float | None = None
 
         self._loaded_player_id = self.app_state.active_player_id
 

@@ -14,7 +14,6 @@ from typing import Any
 
 from domain.note_spelling import parse_note
 
-
 # Shared instrument and tuning values.
 
 A4_FREQUENCY = 440.0

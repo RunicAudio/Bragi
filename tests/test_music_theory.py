@@ -6,15 +6,13 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-import math
 
 import pytest
 
 from domain.music_theory import (
-    CHROMATIC_SHARPS,
-    PIANO_MIN_MIDI,
-    PIANO_MAX_MIDI,
     PIANO_KEY_COUNT,
+    PIANO_MAX_MIDI,
+    PIANO_MIN_MIDI,
     MusicTheory,
 )
 

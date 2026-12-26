@@ -8,10 +8,10 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Define the chord types and note combinations used by Bragi."""
 import random
-
 from enum import Enum
-from typing import List, Optional, Tuple
+
 from pydantic import BaseModel, ConfigDict
+
 from domain.note_spelling import spell_interval
 
 
@@ -38,7 +38,7 @@ class CAGEDPosition(str, Enum):
 class FingeringCoordinate(BaseModel):
     string_num: int
     fret: int
-    finger: Optional[int] = None
+    finger: int | None = None
     is_muted: bool = False
     is_open: bool = False
 
@@ -46,8 +46,8 @@ class FingeringCoordinate(BaseModel):
 class ChordVoicing(BaseModel):
     voicing_id: str
     caged_position: CAGEDPosition
-    fret_range: Tuple[int, int]
-    fingerings: List[FingeringCoordinate]
+    fret_range: tuple[int, int]
+    fingerings: list[FingeringCoordinate]
     bass_string: int
 
 
@@ -55,16 +55,16 @@ class ChordDefinition(BaseModel):
     name: str
     root_note: str
     quality: str
-    pitch_classes: List[int]
-    note_names: List[str]
-    formula_intervals: Optional[List[str]] = None
+    pitch_classes: list[int]
+    note_names: list[str]
+    formula_intervals: list[str] | None = None
 
 
 class TargetChord(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     chord_definition: ChordDefinition
-    required_voicing: Optional[ChordVoicing] = None
+    required_voicing: ChordVoicing | None = None
 
     @property
     def display_title(self) -> str:
@@ -93,7 +93,7 @@ CHORD_DIATONIC_INTERVALS = {
     "Diminished": [1, 3, 5],
 }
 
-def get_chord_pitch_classes(root_note: str, quality_str: str) -> List[int]:
+def get_chord_pitch_classes(root_note: str, quality_str: str) -> list[int]:
     """Calculates pitch class integers (0..11) for a root and chord quality."""
     from domain.music_theory import MusicTheory
 
@@ -109,7 +109,7 @@ def get_chord_note_names(
     root_note: str,
     quality_str: str,
     unicode_accidentals: bool = False,
-) -> List[str]:
+) -> list[str]:
 
    
     if quality_str not in CHORD_INTERVAL_OFFSETS:
@@ -136,7 +136,7 @@ def get_chord_note_names(
         )
     ]
 
-def get_available_chord_names() -> List[str]:
+def get_available_chord_names() -> list[str]:
     """Return every supported root and chord-quality combination."""
     from domain.music_theory import CHROMATIC_SHARPS
 
@@ -147,7 +147,7 @@ def get_available_chord_names() -> List[str]:
     ]
 
 
-def select_random_chord(previous_chord: Optional[str] = None) -> str:
+def select_random_chord(previous_chord: str | None = None) -> str:
     """Select a random supported chord without immediately repeating."""
     available = get_available_chord_names()
 

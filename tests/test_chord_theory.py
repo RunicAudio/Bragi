@@ -13,9 +13,6 @@ from domain.chord_definitions import (
     CHORD_INTERVAL_OFFSETS,
     get_chord_pitch_classes,
 )
-from domain.music_theory import CHROMATIC_SHARPS
-from domain.note_spelling import parse_note
-
 from domain.chord_theory import (
     CHORD_FORMULAS,
     REFERENCE_CONTEXTS,
@@ -24,6 +21,8 @@ from domain.chord_theory import (
     ChordTone,
     explain_chord,
 )
+from domain.music_theory import CHROMATIC_SHARPS
+from domain.note_spelling import parse_note
 
 
 class TestChordFormulas:

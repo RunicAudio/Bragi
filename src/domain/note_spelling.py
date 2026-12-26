@@ -10,7 +10,6 @@
 
 from dataclasses import dataclass
 
-
 LETTER_ORDER = ("C", "D", "E", "F", "G", "A", "B")
 
 NATURAL_PITCH_CLASSES = {

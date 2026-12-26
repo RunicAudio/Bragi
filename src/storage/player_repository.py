@@ -11,8 +11,6 @@
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import List, Optional, Set
-
 
 
 @dataclass
@@ -47,7 +45,7 @@ class PlayerRepository:
     def __init__(self, db_manager) -> None:
         self._db_manager = db_manager
 
-    def get_players(self) -> List[PlayerData]:
+    def get_players(self) -> list[PlayerData]:
         with self._db_manager._get_connection() as conn:
             rows = conn.execute(
                 "SELECT id, name, created_at FROM players ORDER BY id"
@@ -63,7 +61,7 @@ class PlayerRepository:
             ]
 
 
-    def get_player(self, player_id: int) -> Optional[PlayerData]:
+    def get_player(self, player_id: int) -> PlayerData | None:
         with self._db_manager._get_connection() as conn:
             row = conn.execute(
                 """
@@ -162,8 +160,8 @@ class PlayerRepository:
     def get_setting(
         self,
         key: str,
-        default: Optional[str] = None,
-    ) -> Optional[str]:
+        default: str | None = None,
+    ) -> str | None:
         """Retrieve a global application setting."""
         with self._db_manager._get_connection() as conn:
             row = conn.execute(
@@ -298,7 +296,7 @@ class PlayerRepository:
     def _resolve_player_id_in_connection(
         self,
         conn,
-        player_id: Optional[int],
+        player_id: int | None,
     ) -> int:
         """Resolve and validate a player using the caller's connection."""
         if player_id is None:
@@ -322,7 +320,7 @@ class PlayerRepository:
 
         return resolved
 
-    def _resolve_player_id(self, player_id: Optional[int]) -> int:
+    def _resolve_player_id(self, player_id: int | None) -> int:
         """Retain the standalone resolver for compatibility."""
         with self._db_manager._get_connection() as conn:
             return self._resolve_player_id_in_connection(conn, player_id)
@@ -332,7 +330,7 @@ class PlayerRepository:
 
     def get_user_profile(
         self,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> UserProfileData:
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
@@ -366,7 +364,7 @@ class PlayerRepository:
         user_level: int,
         current_streak: int,
         last_practice_date: str,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
             resolved_player_id = (
@@ -446,8 +444,8 @@ class PlayerRepository:
 
     def get_unlocked_badge_ids(
         self,
-        player_id: Optional[int] = None,
-    ) -> Set[str]:
+        player_id: int | None = None,
+    ) -> set[str]:
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
                 conn,
@@ -468,7 +466,7 @@ class PlayerRepository:
     def unlock_badge(
         self,
         badge_id: str,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> bool:
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
@@ -492,7 +490,7 @@ class PlayerRepository:
 
     def get_hero_boss_progress(
         self,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> HeroBossData:
         with self._db_manager._get_connection() as conn:
             resolved_player_id = (
@@ -527,7 +525,7 @@ class PlayerRepository:
         notes: int,
         chords: int,
         arpeggios: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
             resolved_player_id = (

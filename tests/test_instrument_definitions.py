@@ -9,17 +9,16 @@
 import pytest
 
 from domain.instrument_definitions import (
+    STANDARD_TUNINGS,
     InstrumentConfiguration,
     InstrumentType,
     TuningString,
-    STANDARD_TUNINGS,
     create_custom_configuration,
     get_available_instruments,
     get_standard_configuration,
     note_to_frequency,
     note_to_midi_number,
 )
-
 
 # Test standard instrument configurations.
 

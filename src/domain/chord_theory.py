@@ -9,7 +9,6 @@
 """Explain chord notes and how they relate to the scale."""
 
 from dataclasses import dataclass
-from typing import List, Optional
 
 from domain.chord_definitions import (
     CHORD_DIATONIC_INTERVALS,
@@ -17,7 +16,6 @@ from domain.chord_definitions import (
     get_chord_note_names,
 )
 from domain.note_spelling import parse_note
-
 
 INTERVAL_NAMES = {
     (1, 0): "Perfect unison",
@@ -81,8 +79,8 @@ class ChordTone:
     formula_degree: str
     interval_name: str
     semitones_from_root: int
-    scale_degree: Optional[str]
-    scale_degree_name: Optional[str]
+    scale_degree: str | None
+    scale_degree_name: str | None
 
 
 @dataclass(frozen=True)
@@ -93,10 +91,10 @@ class ChordExplanation:
     root_note: str
     quality: str
     reference_context: str
-    formula: List[str]
-    tones: List[ChordTone]
+    formula: list[str]
+    tones: list[ChordTone]
     construction_explanation: str
-    hints: List[str]
+    hints: list[str]
 
 
 def _get_interval_name(

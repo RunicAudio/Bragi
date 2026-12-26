@@ -13,15 +13,14 @@ import pytest
 from domain.ear_training_engine import (
     CHORD_INTERVALS,
     CHORD_QUALITIES_BY_LEVEL,
-    build_piano_arpeggio,
-    build_piano_chord_voicing,
     INTERVAL_CATALOGUE,
-    LEVEL_EXERCISES,
-    EarTrainingLevel,
     EarTrainingAnswerValidator,
+    EarTrainingLevel,
     EarTrainingQuestion,
     EarTrainingQuestionGenerator,
     ExerciseType,
+    build_piano_arpeggio,
+    build_piano_chord_voicing,
     get_intervals_for_level,
 )
 

@@ -15,18 +15,16 @@ from core.app_state import (
     TrainerSubMode,
 )
 from domain.gamification_policy import HeroBossProgress
-
-from storage.db_manager import (
-    DatabaseManager,
-    HeroBossData,
-    UserProfileData,
-)
-
 from domain.instrument_definitions import (
     InstrumentConfiguration,
     InstrumentType,
     TuningString,
     get_standard_configuration,
+)
+from storage.db_manager import (
+    DatabaseManager,
+    HeroBossData,
+    UserProfileData,
 )
 
 
