@@ -200,6 +200,8 @@ class HintModal(ft.AlertDialog):
                 configuration,
                 pitch_classes={pitch_class},
                 target_midi_number=midi_number,
+                end_fret=min(12, configuration.fret_count),
+                display_width=600,
             ),
         )
         controls += self._section(
@@ -267,6 +269,10 @@ class HintModal(ft.AlertDialog):
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
                 pitch_classes=scale_pitch_classes,
+                end_fret=min(
+                    12, self.app_state.instrument_configuration.fret_count
+                ),
+                display_width=600,
             ),
         )
         controls += self._section(
@@ -449,6 +455,10 @@ class HintModal(ft.AlertDialog):
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
                 pitch_classes=chord_pitch_classes,
+                end_fret=min(
+                    12, self.app_state.instrument_configuration.fret_count
+                ),
+                display_width=600,
             ),
         )
         controls += self._section(
