@@ -337,3 +337,14 @@ def test_invalid_display_width_is_rejected(display_width):
             get_standard_configuration(InstrumentType.GUITAR),
             display_width=display_width,
         )
+
+
+
+def test_banjo_headstock_only_shows_tuners_for_full_length_strings():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.BANJO)
+    )
+    svg = visualizer._build_neck_svg()
+
+    assert len(visualizer._headstock_strings) == 4
+    assert svg.count('r="4.2"') == 4
