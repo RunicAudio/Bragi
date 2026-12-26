@@ -245,7 +245,7 @@ def test_fret_labels_are_centered_inside_their_numbered_fret_spaces():
     for fret in (1, 2, 3, 5, 7, 9, 12):
         expected_x = visualizer._fret_center_x(fret)
         assert (
-            f'<text x="{expected_x:.2f}" y="18"'
+            f'<text x="{expected_x:.2f}" y="12"'
             in svg
         )
 
@@ -256,7 +256,7 @@ def test_nut_is_a_distinct_component_before_the_first_fret_wire():
         get_standard_configuration(InstrumentType.GUITAR)
     )
     svg = visualizer._build_neck_svg()
-    nut_exit = visualizer.LEFT + visualizer.NUT_WIDTH
+    nut_exit = visualizer.NUT_X + visualizer.NUT_WIDTH
     first_fret_x = visualizer._fret_x(1)
 
     assert (
