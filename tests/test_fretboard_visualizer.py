@@ -55,16 +55,18 @@ def test_rune_inlays_follow_the_fixed_repeating_bragi_sequence(visualizer):
     ]
 
     assert actual == [
-        (3, "B"),
-        (5, "R"),
-        (7, "A"),
-        (9, "G"),
-        (12, "I"),
-        (12, "I"),
-        (15, "B"),
-        (17, "R"),
-        (19, "A"),
-        (21, "G"),
+        (1, "B"),
+        (3, "R"),
+        (5, "A"),
+        (7, "G"),
+        (9, "I"),
+        (11, "TH"),
+        (12, "TH"),
+        (12, "TH"),
+        (15, "TH"),
+        (17, "TH"),
+        (19, "TH"),
+        (21, "TH"),
     ]
 
 
@@ -74,6 +76,7 @@ def test_rune_inlays_are_decorative_and_do_not_depend_on_note_highlights(visuali
 
     assert visualizer._neck_svg == original_neck
     assert 'data-rune="Berkano"' in visualizer._neck_svg
+    assert 'data-rune="Thurisaz"' in visualizer._neck_svg
 
 
 def test_target_note_is_rendered_at_every_matching_position(

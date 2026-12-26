@@ -36,13 +36,20 @@ class FretboardVisualizer(ft.Container):
     LIVE_GOOD = "#22c55e"
     LIVE_BAD = "#ef4444"
     SCALE = "#06b6d4"
-    INLAY_FRETS = (3, 5, 7, 9, 12, 15, 17, 19, 21, 24)
+    BRAGI_INLAY_FRETS = (1, 3, 5, 7, 9)
+    THURISAZ_INLAY_FRETS = (11, 12, 15, 17, 19, 21, 24)
+    INLAY_FRETS = BRAGI_INLAY_FRETS + THURISAZ_INLAY_FRETS
     INLAY_RUNES = (
         ("B", "Berkano", "ᛒ", "M 3 2 L 3 22 M 3 3 L 15 3 L 20 8 L 15 12 L 3 12 M 3 12 L 15 12 L 20 17 L 15 21 L 3 21"),
         ("R", "Raidho", "ᚱ", "M 4 2 L 4 22 M 4 3 L 14 3 L 19 8 L 14 12 L 4 12 M 12 12 L 19 21"),
         ("A", "Ansuz", "ᚨ", "M 4 2 L 4 22 M 4 8 L 18 2 M 4 14 L 18 8"),
         ("G", "Gebo", "ᚷ", "M 3 2 L 19 22 M 19 2 L 3 22"),
         ("I", "Isa", "ᛁ", "M 11 2 L 11 22"),
+    )
+    THURISAZ_RUNE = (
+        "Thurisaz",
+        "ᚦ",
+        "M 4 2 L 4 22 M 4 3 L 14 3 Q 20 3 20 9 Q 20 15 14 15 L 4 15",
     )
 
     def __init__(
@@ -261,13 +268,18 @@ class FretboardVisualizer(ft.Container):
 
         # Decorative Elder Futhark inlays spell BRAGI and repeat independently
         # of note names, pitch classes, tuning, or instrument configuration.
-        for marker_index, fret in enumerate(self.INLAY_FRETS):
+        for fret in self.INLAY_FRETS:
             if not self.start_fret < fret < self.end_fret:
                 continue
 
-            rune_letter, rune_name, rune_glyph, rune_path = self.INLAY_RUNES[
-                marker_index % len(self.INLAY_RUNES)
-            ]
+            if fret in self.BRAGI_INLAY_FRETS:
+                rune_letter, rune_name, rune_glyph, rune_path = self.INLAY_RUNES[
+                    self.BRAGI_INLAY_FRETS.index(fret)
+                ]
+            else:
+                rune_letter = "TH"
+                rune_name, rune_glyph, rune_path = self.THURISAZ_RUNE
+
             x = self._fret_center_x(fret)
             if fret == 12:
                 ys = [
