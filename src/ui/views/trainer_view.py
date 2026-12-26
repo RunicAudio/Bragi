@@ -90,6 +90,7 @@ class TrainerView(ft.Container):
             content=self.fretboard_visualizer,
             expand=True,
             height=285,
+            alignment=ft.Alignment.CENTER,
         )
         self._refresh_fretboard_highlights()
 
