@@ -459,3 +459,18 @@ def test_invalid_target_string_number_is_rejected(
         visualizer.set_highlights(
             target_string_number=invalid_string_number
         )
+
+def test_constructor_can_show_intended_string_with_exact_target_note():
+    configuration = get_standard_configuration(InstrumentType.GUITAR)
+    visualizer = FretboardVisualizer(
+        configuration,
+        target_midi_number=64,
+        target_string_number=2,
+        end_fret=12,
+        display_width=600,
+    )
+
+    assert visualizer._target_midi_number == 64
+    assert visualizer._target_string_number == 2
+    assert "#ffb300" in visualizer._marker_image.src
+
