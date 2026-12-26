@@ -35,9 +35,7 @@ class TestParseNote:
             ("  c#  ", "C", 1, 1),
         ],
     )
-    def test_parses_supported_notes(
-        self, name, letter, accidental, pitch_class
-    ):
+    def test_parses_supported_notes(self, name, letter, accidental, pitch_class):
         note = parse_note(name)
 
         assert note.letter == letter
@@ -120,19 +118,13 @@ class TestSpellInterval:
             ("F", 4, 6, "B"),
         ],
     )
-    def test_spells_intervals(
-        self, root, interval, semitones, expected
-    ):
+    def test_spells_intervals(self, root, interval, semitones, expected):
         assert spell_interval(root, interval, semitones) == expected
 
     def test_spells_unicode_accidentals(self):
-        assert spell_interval(
-            "F#", 3, 4, unicode_accidentals=True
-        ) == "A♯"
+        assert spell_interval("F#", 3, 4, unicode_accidentals=True) == "A♯"
 
-        assert spell_interval(
-            "G#", 7, 11, unicode_accidentals=True
-        ) == "F𝄪"
+        assert spell_interval("G#", 7, 11, unicode_accidentals=True) == "F𝄪"
 
     def test_supports_intervals_across_octaves(self):
         assert spell_interval("C", 9, 14) == "D"
@@ -149,9 +141,7 @@ class TestSpellInterval:
             (True, 4),
         ],
     )
-    def test_rejects_invalid_interval_arguments(
-        self, interval, semitones
-    ):
+    def test_rejects_invalid_interval_arguments(self, interval, semitones):
         with pytest.raises((TypeError, ValueError)):
             spell_interval("C", interval, semitones)
 
@@ -172,9 +162,7 @@ class TestSpellNoteFromPitchClass:
     def test_spells_pitch_classes_in_context(
         self, root, interval, pitch_class, expected
     ):
-        assert spell_note_from_pitch_class(
-            root, interval, pitch_class
-        ) == expected
+        assert spell_note_from_pitch_class(root, interval, pitch_class) == expected
 
     def test_rejects_pitch_class_outside_range(self):
         with pytest.raises(ValueError):
@@ -190,4 +178,3 @@ class TestSpellNoteFromPitchClass:
     def test_rejects_boolean_pitch_class(self):
         with pytest.raises(TypeError):
             spell_note_from_pitch_class("C", 3, True)
-

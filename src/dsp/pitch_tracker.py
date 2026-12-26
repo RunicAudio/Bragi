@@ -41,7 +41,7 @@ class PitchTracker:
 
     def process_frame(self, signal: np.ndarray) -> LivePitch:
         """Processes a PCM audio buffer frame and computes pitch parameters."""
-        rms = float(np.sqrt(np.mean(signal ** 2)))
+        rms = float(np.sqrt(np.mean(signal**2)))
 
         if rms < 0.0005:
             return LivePitch(is_silent=True, rms_level=rms)
@@ -51,7 +51,7 @@ class PitchTracker:
         if n < self.max_period + 10:
             return LivePitch(is_silent=True, rms_level=rms)
 
-        r = np.correlate(signal, signal, mode="full")[n - 1:]
+        r = np.correlate(signal, signal, mode="full")[n - 1 :]
         if r[0] == 0:
             return LivePitch(is_silent=True, rms_level=rms)
 
@@ -60,16 +60,19 @@ class PitchTracker:
         r_norm = r / (n - lags)
         r_norm /= r_norm[0]
 
-        search_region = r_norm[self.min_period:self.max_period]
+        search_region = r_norm[self.min_period : self.max_period]
 
         if len(search_region) < 3:
             return LivePitch(is_silent=True, rms_level=rms)
 
         # Find the strongest repeating patterns in the audio signal.
-        local_peaks = np.where(
-            (search_region[1:-1] >= search_region[:-2]) &
-            (search_region[1:-1] > search_region[2:])
-        )[0] + 1
+        local_peaks = (
+            np.where(
+                (search_region[1:-1] >= search_region[:-2])
+                & (search_region[1:-1] > search_region[2:])
+            )[0]
+            + 1
+        )
 
         # Ignore peaks that do not meet the confidence threshold.
         valid_peaks = local_peaks[search_region[local_peaks] >= 0.25]
@@ -83,9 +86,7 @@ class PitchTracker:
 
         # Treat very similar peaks as equally strong and choose the earliest one.
         # This helps favor the note's fundamental frequency.
-        near_best_peaks = valid_peaks[
-            peak_values >= strongest_value - 0.02
-        ]
+        near_best_peaks = valid_peaks[peak_values >= strongest_value - 0.02]
 
         peak_idx = int(near_best_peaks[0] + self.min_period)
         peak_val = r_norm[peak_idx]

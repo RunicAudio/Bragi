@@ -37,8 +37,7 @@ class InstrumentModal(ft.AlertDialog):
         self.fret_count = self.configuration.fret_count
 
         self.strings = {
-            string.string_number: string
-            for string in self.configuration.strings
+            string.string_number: string for string in self.configuration.strings
         }
 
         self.error_text = ft.Text(
@@ -100,11 +99,7 @@ class InstrumentModal(ft.AlertDialog):
                 ],
                 spacing=16,
             ),
-            value=(
-                "custom"
-                if self.configuration.is_custom
-                else "standard"
-            ),
+            value=("custom" if self.configuration.is_custom else "standard"),
             on_change=self._on_tuning_mode_changed,
         )
 
@@ -184,14 +179,9 @@ class InstrumentModal(ft.AlertDialog):
             self.fret_count = standard.fret_count
             self.fret_count_field.value = str(self.fret_count)
 
-            self.strings = {
-                string.string_number: string
-                for string in standard.strings
-            }
+            self.strings = {string.string_number: string for string in standard.strings}
 
-            self.string_count_dropdown.value = str(
-                self.string_count
-            )
+            self.string_count_dropdown.value = str(self.string_count)
 
             self.tuning_mode.value = "standard"
 
@@ -216,9 +206,7 @@ class InstrumentModal(ft.AlertDialog):
             if not MIN_STRING_COUNT <= new_count <= MAX_STRING_COUNT:
                 raise ValueError("Invalid string count.")
 
-            standard = get_standard_configuration(
-                self.instrument_type
-            )
+            standard = get_standard_configuration(self.instrument_type)
 
             new_strings = {}
 
@@ -234,9 +222,7 @@ class InstrumentModal(ft.AlertDialog):
                     # as a provisional value for an additional string.
                     nearest = min(
                         self.strings.values(),
-                        key=lambda string: abs(
-                            string.string_number - number
-                        ),
+                        key=lambda string: abs(string.string_number - number),
                     )
 
                     new_strings[number] = TuningString(
@@ -267,23 +253,17 @@ class InstrumentModal(ft.AlertDialog):
         """Switch between standard and custom tuning."""
 
         if e.control.value == "standard":
-            standard = get_standard_configuration(
-                self.instrument_type
-            )
+            standard = get_standard_configuration(self.instrument_type)
 
             if self.string_count != standard.string_count:
                 self.error_text.value = (
-                    "Standard tuning requires "
-                    f"{standard.string_count} strings."
+                    f"Standard tuning requires {standard.string_count} strings."
                 )
                 self.tuning_mode.value = "custom"
                 self.update()
                 return
 
-            self.strings = {
-                string.string_number: string
-                for string in standard.strings
-            }
+            self.strings = {string.string_number: string for string in standard.strings}
 
             self.tuning_name = standard.tuning_name
 
@@ -381,9 +361,7 @@ class InstrumentModal(ft.AlertDialog):
                 strings=tuple(updated_strings),
                 fret_count=int(self.fret_count_field.value.strip()),
             )
-            self.app_state.set_instrument_configuration(
-                configuration
-            )
+            self.app_state.set_instrument_configuration(configuration)
 
             self.configuration = configuration
             self._close(e)

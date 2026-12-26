@@ -148,13 +148,17 @@ class AnalyticsView(ft.Container):
                                     size=13,
                                     weight=ft.FontWeight.BOLD,
                                     color=ft.Colors.WHITE,
-                                    text_align=ft.TextAlign.CENTER if centered else ft.TextAlign.START,
+                                    text_align=ft.TextAlign.CENTER
+                                    if centered
+                                    else ft.TextAlign.START,
                                 ),
                                 ft.Text(
                                     details,
                                     size=11,
                                     color=ft.Colors.GREY_400,
-                                    text_align=ft.TextAlign.CENTER if centered else ft.TextAlign.START,
+                                    text_align=ft.TextAlign.CENTER
+                                    if centered
+                                    else ft.TextAlign.START,
                                 ),
                             ],
                             spacing=2,
@@ -189,7 +193,9 @@ class AnalyticsView(ft.Container):
             icon_color = (
                 ft.Colors.AMBER_400
                 if badge.tier == MasteryTier.HERO and is_unlocked
-                else ft.Colors.CYAN_400 if is_unlocked else ft.Colors.GREY_600
+                else ft.Colors.CYAN_400
+                if is_unlocked
+                else ft.Colors.GREY_600
             )
             badge_controls.append(
                 ft.Container(
@@ -204,7 +210,9 @@ class AnalyticsView(ft.Container):
                                 badge.title,
                                 size=11,
                                 weight=ft.FontWeight.BOLD,
-                                color=ft.Colors.WHITE if is_unlocked else ft.Colors.GREY_400,
+                                color=ft.Colors.WHITE
+                                if is_unlocked
+                                else ft.Colors.GREY_400,
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             ft.Text(
@@ -225,7 +233,8 @@ class AnalyticsView(ft.Container):
 
         return self._section(
             f"Badges ({unlocked_available}/{len(available_badges)} available unlocked"
-            + (f" · {planned_count} planned" if planned_count else "") + ")",
+            + (f" · {planned_count} planned" if planned_count else "")
+            + ")",
             [
                 ft.Row(
                     controls=badge_controls,
@@ -282,7 +291,11 @@ class AnalyticsView(ft.Container):
             )
             for item in activity
         ] or [
-            ft.Text("No recent practice activity recorded.", size=12, color=ft.Colors.GREY_400)
+            ft.Text(
+                "No recent practice activity recorded.",
+                size=12,
+                color=ft.Colors.GREY_400,
+            )
         ]
 
         boss_section = self._section(
@@ -296,9 +309,18 @@ class AnalyticsView(ft.Container):
                 ),
                 ft.Row(
                     controls=[
-                        ft.Text(f"Notes: {boss.consecutive_notes_under_2s}/50", color=ft.Colors.WHITE),
-                        ft.Text(f"Chords: {boss.consecutive_chords_under_2s}/50", color=ft.Colors.WHITE),
-                        ft.Text(f"Arpeggios: {boss.consecutive_arpeggios_under_2s}/50", color=ft.Colors.WHITE),
+                        ft.Text(
+                            f"Notes: {boss.consecutive_notes_under_2s}/50",
+                            color=ft.Colors.WHITE,
+                        ),
+                        ft.Text(
+                            f"Chords: {boss.consecutive_chords_under_2s}/50",
+                            color=ft.Colors.WHITE,
+                        ),
+                        ft.Text(
+                            f"Arpeggios: {boss.consecutive_arpeggios_under_2s}/50",
+                            color=ft.Colors.WHITE,
+                        ),
                     ],
                     wrap=True,
                     spacing=18,
@@ -361,7 +383,9 @@ class AnalyticsView(ft.Container):
                         ),
                         self._section(
                             "Trainer Performance",
-                            self._breakdown_rows(trainer_breakdown, self.TRAINER_MODE_NAMES),
+                            self._breakdown_rows(
+                                trainer_breakdown, self.TRAINER_MODE_NAMES
+                            ),
                             col={"xs": 12, "lg": 6},
                         ),
                     ],
@@ -404,10 +428,22 @@ class AnalyticsView(ft.Container):
                     [
                         ft.Row(
                             controls=[
-                                ft.Text(f"Attempts: {ear.get('total_attempts', 0)}", color=ft.Colors.WHITE),
-                                ft.Text(f"Accuracy: {ear.get('accuracy_percentage', 0.0):.1f}%", color=ft.Colors.WHITE),
-                                ft.Text(f"Avg response: {ear.get('avg_response_speed_sec', 0.0):.2f}s", color=ft.Colors.WHITE),
-                                ft.Text(f"Avg replays: {ear.get('avg_replay_count', 0.0):.2f}", color=ft.Colors.WHITE),
+                                ft.Text(
+                                    f"Attempts: {ear.get('total_attempts', 0)}",
+                                    color=ft.Colors.WHITE,
+                                ),
+                                ft.Text(
+                                    f"Accuracy: {ear.get('accuracy_percentage', 0.0):.1f}%",
+                                    color=ft.Colors.WHITE,
+                                ),
+                                ft.Text(
+                                    f"Avg response: {ear.get('avg_response_speed_sec', 0.0):.2f}s",
+                                    color=ft.Colors.WHITE,
+                                ),
+                                ft.Text(
+                                    f"Avg replays: {ear.get('avg_replay_count', 0.0):.2f}",
+                                    color=ft.Colors.WHITE,
+                                ),
                             ],
                             alignment=ft.MainAxisAlignment.CENTER,
                             wrap=True,
@@ -435,7 +471,12 @@ class AnalyticsView(ft.Container):
                         ),
                         *self._breakdown_rows(
                             ear_levels,
-                            {"1": "Foundations", "2": "Intermediate", "3": "Advanced", "4": "Active Recall"},
+                            {
+                                "1": "Foundations",
+                                "2": "Intermediate",
+                                "3": "Advanced",
+                                "4": "Active Recall",
+                            },
                             show_speed=False,
                             centered=True,
                         ),

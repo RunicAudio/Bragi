@@ -24,7 +24,6 @@ def player():
 
 
 class TestMidiValidation:
-
     @pytest.mark.parametrize(
         "midi_number",
         [PIANO_MIN_MIDI, 60, 69, PIANO_MAX_MIDI],
@@ -60,7 +59,6 @@ class TestMidiValidation:
 
 
 class TestAudioRendering:
-
     def test_renders_single_midi_note(self, player):
         audio = player._render_midi_notes(
             [60],
@@ -106,7 +104,6 @@ class TestAudioRendering:
 
 
 class TestMelodicSequences:
-
     def test_renders_two_note_sequence(self, player):
         audio = player._render_midi_sequence(
             [60, 64],
@@ -155,7 +152,6 @@ class TestMelodicSequences:
 
 
 class TestPlaybackAPI:
-
     def test_play_midi_note_enqueues_audio(self, player, monkeypatch):
         enqueue = MagicMock()
         monkeypatch.setattr(player, "_enqueue", enqueue)
@@ -221,7 +217,6 @@ class TestPlaybackAPI:
 
         assert completed == []
 
-
     def test_empty_chord_does_not_enqueue_audio(self, player, monkeypatch):
         enqueue = MagicMock()
         monkeypatch.setattr(player, "_enqueue", enqueue)
@@ -240,7 +235,6 @@ class TestPlaybackAPI:
 
 
 class TestBackwardCompatibility:
-
     def test_pitch_class_playback_uses_midi_api(self, player, monkeypatch):
         play_mock = MagicMock()
         monkeypatch.setattr(player, "play_midi_notes", play_mock)

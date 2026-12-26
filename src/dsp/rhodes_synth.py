@@ -84,9 +84,7 @@ class RhodesSynthesizer:
             # The tine provides most of the sustained sound. It rings longest
             # in the middle register and decays faster at the ends of the keyboard.
             tine_decay = (
-                1.55
-                + 0.62 * np.exp(-((midi - 65) / 23.0) ** 2)
-                - 0.16 * register
+                1.55 + 0.62 * np.exp(-(((midi - 65) / 23.0) ** 2)) - 0.16 * register
             )
             attack_time = 0.0022 + 0.0028 * (1.0 - velocity_curve)
             attack = 1.0 - np.exp(-t / attack_time)
@@ -131,9 +129,7 @@ class RhodesSynthesizer:
             rest_slope = pickup_offset / (1.0 + pickup_offset**2) ** 1.5
             pickup_voltage = -np.gradient(flux, 1.0 / self.sample_rate)
             pickup_voltage[0] = 0.0
-            voice = pickup_voltage / (
-                rest_slope * excursion * (2.0 * np.pi * f0)
-            )
+            voice = pickup_voltage / (rest_slope * excursion * (2.0 * np.pi * f0))
 
             mix += voice * note_gain
 

@@ -17,8 +17,8 @@ from domain.scale_definitions import (
 
 # Test scale formulas.
 
-class TestScaleFormulas:
 
+class TestScaleFormulas:
     def test_all_four_scale_types_are_defined(self):
         assert len(SCALE_FORMULAS) == 4
         assert set(SCALE_FORMULAS) == set(ScaleType)
@@ -45,10 +45,11 @@ class TestScaleFormulas:
         assert len(SCALE_FORMULAS[ScaleType.MAJOR_PENTATONIC]) == 5
         assert len(SCALE_FORMULAS[ScaleType.MINOR_PENTATONIC]) == 5
 
+
 # Test scale definitions.
 
-class TestScaleDefinition:
 
+class TestScaleDefinition:
     @pytest.mark.parametrize(
         "root, expected_root",
         [(note, index) for index, note in enumerate(CHROMATIC_SHARPS)],
@@ -125,34 +126,27 @@ class TestScaleDefinition:
             for root in CHROMATIC_SHARPS:
                 scale = ScaleDefinition(root, scale_type)
 
-                assert len(scale.pitch_classes) == len(
-                    scale.ordered_pitch_classes
-                )
+                assert len(scale.pitch_classes) == len(scale.ordered_pitch_classes)
+
 
 # Test MIDI note sequences.
 
-class TestScaleMidiSequence:
 
+class TestScaleMidiSequence:
     def test_c_major_sequence_spans_one_octave(self):
         scale = ScaleDefinition("C", ScaleType.MAJOR)
 
-        assert scale.get_midi_sequence(48) == [
-            48, 50, 52, 53, 55, 57, 59, 60
-        ]
+        assert scale.get_midi_sequence(48) == [48, 50, 52, 53, 55, 57, 59, 60]
 
     def test_a_natural_minor_sequence_spans_one_octave(self):
         scale = ScaleDefinition("A", ScaleType.NATURAL_MINOR)
 
-        assert scale.get_midi_sequence(57) == [
-            57, 59, 60, 62, 64, 65, 67, 69
-        ]
+        assert scale.get_midi_sequence(57) == [57, 59, 60, 62, 64, 65, 67, 69]
 
     def test_pentatonic_sequence_contains_six_notes_including_octave(self):
         scale = ScaleDefinition("E", ScaleType.MINOR_PENTATONIC)
 
-        assert scale.get_midi_sequence(52) == [
-            52, 55, 57, 59, 62, 64
-        ]
+        assert scale.get_midi_sequence(52) == [52, 55, 57, 59, 62, 64]
 
     @pytest.mark.parametrize("root_midi", [-1, 116, 48.0, True, "48"])
     def test_midi_sequence_rejects_invalid_root_midi(self, root_midi):

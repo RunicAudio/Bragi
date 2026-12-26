@@ -67,9 +67,7 @@ class HintModal(ft.AlertDialog):
             actions = [self._button("Got It", self._close)]
         else:
             title = f"Hint & Theory: {self.app_state.target_chord_name}"
-            root, quality = self._parse_chord_name(
-                self.app_state.target_chord_name
-            )
+            root, quality = self._parse_chord_name(self.app_state.target_chord_name)
             self._chord_explanation = explain_chord(root, quality)
             content = self._build_chord_intro()
             actions = self._build_chord_actions()
@@ -107,7 +105,9 @@ class HintModal(ft.AlertDialog):
 
     @staticmethod
     def _body(text: str, size: int = 13) -> ft.Text:
-        return ft.Text(text, size=size, color=ft.Colors.with_opacity(0.92, ft.Colors.WHITE))
+        return ft.Text(
+            text, size=size, color=ft.Colors.with_opacity(0.92, ft.Colors.WHITE)
+        )
 
     @staticmethod
     def _scrollable(content: ft.Control) -> ft.Container:
@@ -128,7 +128,7 @@ class HintModal(ft.AlertDialog):
         for quality in sorted(CHORD_FORMULAS, key=len, reverse=True):
             suffix = f" {quality}"
             if chord_name.endswith(suffix):
-                return chord_name[:-len(suffix)], quality
+                return chord_name[: -len(suffix)], quality
         raise ValueError(f"Unsupported chord name: {chord_name}")
 
     def _fretboard_positions(self, pitch_class: int) -> list[str]:
@@ -160,14 +160,27 @@ class HintModal(ft.AlertDialog):
             location = f"Assigned string: {string_number}."
 
         positions = self._fretboard_positions(pitch_class)
-        position_text = "\n".join(positions[:18]) if positions else "No positions found in the current instrument range."
+        position_text = (
+            "\n".join(positions[:18])
+            if positions
+            else "No positions found in the current instrument range."
+        )
         if len(positions) > 18:
             position_text += f"\n…and {len(positions) - 18} more positions."
 
         interval_names = [
-            "Root / unison", "Minor 2nd", "Major 2nd", "Minor 3rd",
-            "Major 3rd", "Perfect 4th", "Tritone", "Perfect 5th",
-            "Minor 6th", "Major 6th", "Minor 7th", "Major 7th",
+            "Root / unison",
+            "Minor 2nd",
+            "Major 2nd",
+            "Minor 3rd",
+            "Major 3rd",
+            "Perfect 4th",
+            "Tritone",
+            "Perfect 5th",
+            "Minor 6th",
+            "Major 6th",
+            "Minor 7th",
+            "Major 7th",
         ]
         interval_from_c = interval_names[pitch_class]
 
@@ -220,10 +233,14 @@ class HintModal(ft.AlertDialog):
     def _build_scale_content(self) -> ft.Control:
         scale_name = self.app_state.target_scale_name
         scale_type = next(
-            (candidate for candidate in ScaleType if scale_name.endswith(candidate.value)),
+            (
+                candidate
+                for candidate in ScaleType
+                if scale_name.endswith(candidate.value)
+            ),
             ScaleType.MAJOR,
         )
-        root = scale_name[:-len(scale_type.value)].strip()
+        root = scale_name[: -len(scale_type.value)].strip()
         offsets = SCALE_FORMULAS[scale_type]
         degrees = SCALE_DEGREES[scale_type]
         interval_numbers = SCALE_INTERVAL_NUMBERS[scale_type]
@@ -236,7 +253,9 @@ class HintModal(ft.AlertDialog):
             scale_notes.append(f"{degree}  {note}")
 
         if scale_type == ScaleType.MAJOR:
-            characteristic = "The major 3rd and major 7th establish the bright major sound."
+            characteristic = (
+                "The major 3rd and major 7th establish the bright major sound."
+            )
             use = "Use it for major-key melodies, chord-tone connections, and major-key improvisation."
         elif scale_type == ScaleType.NATURAL_MINOR:
             characteristic = "The b3, b6, and b7 create the natural-minor color."
@@ -253,11 +272,13 @@ class HintModal(ft.AlertDialog):
         controls += self._section(
             "Scale formula",
             self._body(f"{scale_name}: semitone offsets from the root = {formula}."),
-            self._body("Scale degrees and correctly spelled notes: " + "   ·   ".join(scale_notes)),
+            self._body(
+                "Scale degrees and correctly spelled notes: "
+                + "   ·   ".join(scale_notes)
+            ),
         )
         scale_pitch_classes = {
-            (MusicTheory.note_to_pitch_class(root) + offset) % 12
-            for offset in offsets
+            (MusicTheory.note_to_pitch_class(root) + offset) % 12 for offset in offsets
         }
         controls += self._section(
             "Fretboard map",
@@ -269,9 +290,7 @@ class HintModal(ft.AlertDialog):
                 self.app_state.instrument_configuration,
                 pitch_classes=scale_pitch_classes,
                 target_midi_number=self.app_state.target_midi_number,
-                end_fret=min(
-                    12, self.app_state.instrument_configuration.fret_count
-                ),
+                end_fret=min(12, self.app_state.instrument_configuration.fret_count),
                 display_width=600,
             ),
         )
@@ -279,7 +298,8 @@ class HintModal(ft.AlertDialog):
             "Characteristic sound",
             self._body(characteristic),
             self._body(
-                "Current step: " + self.app_state.target_note_name
+                "Current step: "
+                + self.app_state.target_note_name
                 + ". The exercise moves through the scale one note at a time."
             ),
         )
@@ -297,9 +317,7 @@ class HintModal(ft.AlertDialog):
     def _build_chord_fretboard_section(self) -> list[ft.Control]:
         """Show every chord tone across the configured instrument fretboard."""
         explanation = self._chord_explanation
-        root, quality = self._parse_chord_name(
-            self.app_state.target_chord_name
-        )
+        root, quality = self._parse_chord_name(self.app_state.target_chord_name)
         chord_pitch_classes = set(get_chord_pitch_classes(root, quality))
         tone_names = " · ".join(tone.note_name for tone in explanation.tones)
         map_title = "Arpeggio notes" if self.is_arpeggio else "Chord notes"
@@ -314,16 +332,18 @@ class HintModal(ft.AlertDialog):
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
                 pitch_classes=chord_pitch_classes,
-                end_fret=min(
-                    12, self.app_state.instrument_configuration.fret_count
-                ),
+                end_fret=min(12, self.app_state.instrument_configuration.fret_count),
                 display_width=600,
             ),
         )
 
     def _build_chord_intro(self) -> ft.Control:
         explanation = self._chord_explanation
-        action = "Pick the chord tones separately and let each note ring clearly." if self.is_arpeggio else "Strum slowly and listen for every chord tone to speak clearly."
+        action = (
+            "Pick the chord tones separately and let each note ring clearly."
+            if self.is_arpeggio
+            else "Strum slowly and listen for every chord tone to speak clearly."
+        )
         controls = [
             *self._section(
                 "Build your understanding",
@@ -335,7 +355,9 @@ class HintModal(ft.AlertDialog):
                 self._body(action),
             ),
             *self._build_chord_fretboard_section(),
-            self._body("Choose Guide Me for progressive clues or Show Me the Answer for the full theory breakdown."),
+            self._body(
+                "Choose Guide Me for progressive clues or Show Me the Answer for the full theory breakdown."
+            ),
         ]
         return ft.Column(controls=controls, tight=True, spacing=8)
 
@@ -360,16 +382,18 @@ class HintModal(ft.AlertDialog):
             return
 
         visible = []
-        for index, hint in enumerate(hints[:self._hint_index + 1]):
-            visible.extend([
-                ft.Text(
-                    f"Hint {index + 1}",
-                    size=13,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.CYAN_300,
-                ),
-                self._body(hint),
-            ])
+        for index, hint in enumerate(hints[: self._hint_index + 1]):
+            visible.extend(
+                [
+                    ft.Text(
+                        f"Hint {index + 1}",
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.CYAN_300,
+                    ),
+                    self._body(hint),
+                ]
+            )
         self._hint_index += 1
 
         self.content = self._scrollable(
@@ -377,7 +401,9 @@ class HintModal(ft.AlertDialog):
                 controls=[
                     *self._section("Guided hints", *visible),
                     *self._build_chord_fretboard_section(),
-                    self._body("Use the clues to identify the chord before revealing the full answer."),
+                    self._body(
+                        "Use the clues to identify the chord before revealing the full answer."
+                    ),
                 ],
                 tight=True,
                 spacing=8,
@@ -418,13 +444,17 @@ class HintModal(ft.AlertDialog):
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.CYAN_300,
                             ),
-                            self._body(f"{degree} · {tone.interval_name} · {tone.semitones_from_root} semitones"),
+                            self._body(
+                                f"{degree} · {tone.interval_name} · {tone.semitones_from_root} semitones"
+                            ),
                         ],
                         spacing=3,
                         tight=True,
                     ),
                     padding=9,
-                    border=ft.Border.all(1, ft.Colors.with_opacity(0.25, ft.Colors.WHITE)),
+                    border=ft.Border.all(
+                        1, ft.Colors.with_opacity(0.25, ft.Colors.WHITE)
+                    ),
                     border_radius=8,
                 )
             )
@@ -451,7 +481,10 @@ class HintModal(ft.AlertDialog):
             "to build intervallic patterns."
         )
         if self.is_arpeggio:
-            practical_text = arpeggio_text + " The accumulated notes should outline the same pitch-class set as the parent chord."
+            practical_text = (
+                arpeggio_text
+                + " The accumulated notes should outline the same pitch-class set as the parent chord."
+            )
         else:
             practical_text = (
                 "For guitar, identify the root on the lowest sounding string, "
@@ -479,7 +512,12 @@ class HintModal(ft.AlertDialog):
         )
         controls += self._section(
             "Musical use and practice",
-            self._body(CHORD_APPLICATIONS.get(explanation.quality, "Use the chord according to its harmonic context.")),
+            self._body(
+                CHORD_APPLICATIONS.get(
+                    explanation.quality,
+                    "Use the chord according to its harmonic context.",
+                )
+            ),
             self._body(practical_text),
         )
 

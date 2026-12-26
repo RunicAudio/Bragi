@@ -7,7 +7,7 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 import sqlite3
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 
 import pytest
 
@@ -34,15 +34,14 @@ def db(tmp_path, monkeypatch):
     )
     return DatabaseManager()
 
+
 def test_get_connection_commits_rolls_back_and_closes(db, monkeypatch):
     """Connections are closed after success and failure; writes are atomic."""
     original_connect = sqlite3.connect
     probe_table = "connection_lifecycle_probe"
 
     setup_conn = original_connect(str(db.db_path))
-    setup_conn.execute(
-        f"CREATE TABLE {probe_table} (value TEXT NOT NULL)"
-    )
+    setup_conn.execute(f"CREATE TABLE {probe_table} (value TEXT NOT NULL)")
     setup_conn.commit()
     setup_conn.close()
 
@@ -114,7 +113,9 @@ def make_drop_d_configuration():
         ),
     )
 
+
 # Set up the application state.
+
 
 def test_database_initializes_all_tables(db):
     with db._get_connection() as conn:
@@ -154,6 +155,7 @@ def test_database_creates_default_hero_boss_progress(db):
         consecutive_arpeggios=0,
     )
 
+
 def test_database_creates_default_ear_training_progress(db):
     progress = db.get_ear_training_progress()
 
@@ -161,6 +163,7 @@ def test_database_creates_default_ear_training_progress(db):
         "current_level": 1,
         "unlocked_level": 1,
     }
+
 
 def test_database_reinitialization_preserves_existing_data(db):
     db.update_user_profile(
@@ -180,6 +183,7 @@ def test_database_reinitialization_preserves_existing_data(db):
 
 
 # Check player profile data.
+
 
 def test_update_user_profile_persists_all_fields(db):
     db.update_user_profile(
@@ -216,6 +220,7 @@ def test_user_profile_survives_new_database_instance(db):
 
 # Check practice attempt records.
 
+
 def test_log_correct_attempt(db):
     db.log_attempt(
         view_mode="trainer",
@@ -227,9 +232,7 @@ def test_log_correct_attempt(db):
     )
 
     with db._get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM practice_attempts"
-        ).fetchone()
+        row = conn.execute("SELECT * FROM practice_attempts").fetchone()
 
     assert row["view_mode"] == "trainer"
     assert row["trainer_submode"] == "single_note"
@@ -251,9 +254,7 @@ def test_log_incorrect_attempt(db):
     )
 
     with db._get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM practice_attempts"
-        ).fetchone()
+        row = conn.execute("SELECT * FROM practice_attempts").fetchone()
 
     assert row["is_correct"] == 0
     assert row["xp_earned"] == 0
@@ -271,9 +272,7 @@ def test_multiple_attempts_are_stored(db):
         )
 
     with db._get_connection() as conn:
-        count = conn.execute(
-            "SELECT COUNT(*) FROM practice_attempts"
-        ).fetchone()[0]
+        count = conn.execute("SELECT COUNT(*) FROM practice_attempts").fetchone()[0]
 
     assert count == 5
 
@@ -368,16 +367,18 @@ def test_record_ear_training_attempt_rolls_back_when_ear_insert_fails(
     )
 
     arguments = _atomic_recording_arguments()
-    arguments.update({
-        "view_mode": "ear_training",
-        "trainer_submode": "single_note",
-        "target_name": "Ear: C",
-        "level": 1,
-        "exercise_type": "single_note",
-        "target_answer": "C",
-        "submitted_answer": "C",
-        "replay_count": 1,
-    })
+    arguments.update(
+        {
+            "view_mode": "ear_training",
+            "trainer_submode": "single_note",
+            "target_name": "Ear: C",
+            "level": 1,
+            "exercise_type": "single_note",
+            "target_answer": "C",
+            "submitted_answer": "C",
+            "replay_count": 1,
+        }
+    )
 
     with pytest.raises(
         RuntimeError,
@@ -389,6 +390,7 @@ def test_record_ear_training_attempt_rolls_back_when_ear_insert_fails(
 
 
 # Check analytics data.
+
 
 def test_empty_analytics_returns_zero_values(db):
     summary = db.get_analytics_summary()
@@ -452,6 +454,7 @@ def test_analytics_groups_attempts_by_target(db):
 
 # Check earned badges.
 
+
 def test_unlock_badge_returns_true_for_new_badge(db):
     assert db.unlock_badge("tr_b1") is True
 
@@ -480,6 +483,7 @@ def test_badge_unlock_persists_across_connections(db):
 
 
 # Check Hero Boss progress.
+
 
 def test_update_hero_boss_progress(db):
     db.update_hero_boss_progress(
@@ -533,6 +537,7 @@ def test_hero_boss_progress_fields_update_independently(db):
 
 # Check database rules.
 
+
 def test_user_profile_enforces_one_profile_per_player(db):
     with pytest.raises(sqlite3.IntegrityError), db._get_connection() as conn:
         conn.execute(
@@ -567,7 +572,9 @@ def test_badge_id_is_unique(db):
             ("tr_b1", 1234567890.0),
         )
 
+
 # Check player management.
+
 
 def test_database_creates_default_player(db):
     players = db.get_players()
@@ -622,7 +629,9 @@ def test_create_player_initializes_all_records_atomically(db, monkeypatch):
         fail_default_configuration,
     )
 
-    with pytest.raises(RuntimeError, match="Simulated instrument initialization failure"):
+    with pytest.raises(
+        RuntimeError, match="Simulated instrument initialization failure"
+    ):
         db.create_player("Atomicity Test")
 
     assert {player.name for player in db.get_players()} == {"Player 1"}
@@ -661,17 +670,15 @@ def test_player_data_survives_database_reinitialization(db):
     assert player.name == "Alex"
     assert db.get_active_player_id() == player_id
 
+
 # Check data saved for each player.
+
 
 def test_player_profiles_are_independent(db):
     player_2 = db.create_player("Alex")
 
-    db.update_user_profile(
-        500, 5, 10, "2026-11-25", player_id=1
-    )
-    db.update_user_profile(
-        100, 2, 3, "2026-11-24", player_id=player_2
-    )
+    db.update_user_profile(500, 5, 10, "2026-11-25", player_id=1)
+    db.update_user_profile(100, 2, 3, "2026-11-24", player_id=player_2)
 
     assert db.get_user_profile(1).total_xp == 500
     assert db.get_user_profile(player_2).total_xp == 100
@@ -739,7 +746,9 @@ def test_reset_player_progress_only_resets_selected_player(db):
 
     assert db.get_instrument_configuration(1) == drop_d
 
+
 # Check saved instrument settings.
+
 
 def test_default_player_receives_standard_guitar_configuration(db):
     configuration = db.get_instrument_configuration(1)
@@ -756,9 +765,7 @@ def test_new_player_receives_standard_guitar_configuration(db):
 
     configuration = db.get_instrument_configuration(player_id)
 
-    assert configuration == get_standard_configuration(
-        InstrumentType.GUITAR
-    )
+    assert configuration == get_standard_configuration(InstrumentType.GUITAR)
 
 
 def test_custom_instrument_configuration_persists(db):
@@ -793,9 +800,7 @@ def test_instrument_configuration_uses_active_player_by_default(db):
     db.save_instrument_configuration(configuration)
 
     assert db.get_instrument_configuration() == configuration
-    assert db.get_instrument_configuration(1).instrument_type == (
-        InstrumentType.GUITAR
-    )
+    assert db.get_instrument_configuration(1).instrument_type == (InstrumentType.GUITAR)
     assert db.get_instrument_configuration(player_2) == configuration
 
 
@@ -829,15 +834,14 @@ def test_instrument_configuration_rejects_nonexistent_player(db):
     with pytest.raises(ValueError):
         db.get_instrument_configuration(player_id=9999)
 
-def test_legacy_database_migrates_all_data_to_player_one(
-    tmp_path, monkeypatch
-):
+
+def test_legacy_database_migrates_all_data_to_player_one(tmp_path, monkeypatch):
     """Existing single-player data must survive the multi-player migration."""
 
     db_file = tmp_path / "legacy_bragi.db"
 
     # Build a database using the original single-player schema.
-    with sqlite3.connect(db_file) as conn:
+    with closing(sqlite3.connect(db_file)) as conn, conn:
         conn.executescript(
             """
             CREATE TABLE user_profile (
@@ -962,9 +966,7 @@ def test_legacy_database_migrates_all_data_to_player_one(
         assert badges[0]["badge_id"] == "first_chord"
 
         # Verify migration version.
-        version = conn.execute(
-            "PRAGMA user_version"
-        ).fetchone()[0]
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
 
         assert version == 3
         instrument_row = conn.execute(
@@ -989,35 +991,27 @@ def test_legacy_database_migrates_all_data_to_player_one(
             ).fetchall()
         }
 
-        assert not any(
-            table.endswith("_legacy")
-            for table in tables
-        )
+        assert not any(table.endswith("_legacy") for table in tables)
 
     # Reinitialization must not duplicate or erase migrated data.
     db._init_db()
 
     with db._get_connection() as conn:
-        assert conn.execute(
-            "SELECT COUNT(*) FROM practice_attempts"
-        ).fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM practice_attempts").fetchone()[0] == 1
 
-        assert conn.execute(
-            "SELECT COUNT(*) FROM unlocked_badges"
-        ).fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM unlocked_badges").fetchone()[0] == 1
 
     assert db.get_user_profile().total_xp == 1250
 
-def test_failed_migration_rolls_back_all_schema_changes(
-    tmp_path, monkeypatch
-):
+
+def test_failed_migration_rolls_back_all_schema_changes(tmp_path, monkeypatch):
     """A failed migration must leave the original database unchanged."""
 
     db_file = tmp_path / "failed_migration.db"
 
     # Create a malformed legacy database.
     # last_practice_date is intentionally missing.
-    with sqlite3.connect(db_file) as conn:
+    with closing(sqlite3.connect(db_file)) as conn, conn:
         conn.execute(
             """
             CREATE TABLE user_profile (
@@ -1048,7 +1042,7 @@ def test_failed_migration_rolls_back_all_schema_changes(
         DatabaseManager()
 
     # Inspect the database independently after the failed migration.
-    with sqlite3.connect(db_file) as conn:
+    with closing(sqlite3.connect(db_file)) as conn, conn:
         tables = {
             row[0]
             for row in conn.execute(
@@ -1069,25 +1063,20 @@ def test_failed_migration_rolls_back_all_schema_changes(
         assert "app_settings" not in tables
 
         # The migration version must remain unchanged.
-        version = conn.execute(
-            "PRAGMA user_version"
-        ).fetchone()[0]
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
 
         assert version == 0
 
         # Original data must remain intact.
-        profile = conn.execute(
-            "SELECT * FROM user_profile WHERE id = 1"
-        ).fetchone()
+        profile = conn.execute("SELECT * FROM user_profile WHERE id = 1").fetchone()
 
         assert profile == (1, 750, 4, 9)
+
 
 def test_rename_player_updates_name_without_changing_progress(db):
     player_id = db.create_player("Alex")
 
-    db.update_user_profile(
-        500, 5, 10, "2026-11-25", player_id=player_id
-    )
+    db.update_user_profile(500, 5, 10, "2026-11-25", player_id=player_id)
     db.unlock_badge("tr_b1", player_id=player_id)
 
     db.rename_player(player_id, "Alexander")
@@ -1146,17 +1135,18 @@ def test_delete_active_player_selects_another_player(db):
 def test_delete_player_cascades_all_player_data(db):
     player_id = db.create_player("Alex")
 
-    db.update_user_profile(
-        500, 5, 10, "2026-11-25", player_id=player_id
-    )
+    db.update_user_profile(500, 5, 10, "2026-11-25", player_id=player_id)
     db.log_attempt(
-        "TRAINER", "NOTES", "C4", 1.0, True, 10,
+        "TRAINER",
+        "NOTES",
+        "C4",
+        1.0,
+        True,
+        10,
         player_id=player_id,
     )
     db.unlock_badge("tr_b1", player_id=player_id)
-    db.update_hero_boss_progress(
-        10, 20, 30, player_id=player_id
-    )
+    db.update_hero_boss_progress(10, 20, 30, player_id=player_id)
     db.save_instrument_configuration(
         make_drop_d_configuration(),
         player_id=player_id,
@@ -1194,13 +1184,16 @@ def test_delete_nonexistent_player_is_rejected(db):
     with pytest.raises(ValueError):
         db.delete_player(9999)
 
+
 def test_get_setting_returns_default_when_missing(db):
     assert db.get_setting("audio_input_device") is None
     assert db.get_setting("audio_input_device", "default-device") == "default-device"
 
 
 def test_set_and_get_setting(db):
-    db.set_setting("audio_input_device", "Windows WASAPI|Generic Audio Interface|Multichannel")
+    db.set_setting(
+        "audio_input_device", "Windows WASAPI|Generic Audio Interface|Multichannel"
+    )
 
     assert db.get_setting("audio_input_device") == (
         "Windows WASAPI|Generic Audio Interface|Multichannel"
@@ -1215,7 +1208,9 @@ def test_set_setting_updates_existing_value(db):
 
 
 def test_settings_are_global_across_players(db):
-    db.set_setting("audio_input_device", "Windows WASAPI|Generic Audio Interface|Multichannel")
+    db.set_setting(
+        "audio_input_device", "Windows WASAPI|Generic Audio Interface|Multichannel"
+    )
 
     player_id = db.create_player("Alex")
     db.set_active_player_id(player_id)
@@ -1229,7 +1224,9 @@ def test_set_setting_rejects_empty_key(db):
     with pytest.raises(ValueError, match="Setting key cannot be empty"):
         db.set_setting("   ", "value")
 
+
 # EAR TRAINING
+
 
 def test_ear_training_progress_is_player_scoped(db):
     player_2 = db.create_player("Alex")
@@ -1262,6 +1259,7 @@ def test_ear_training_progress_rejects_invalid_levels(db):
     # with pytest.raises(ValueError):
     #     db.update_ear_training_progress(3, 2)
 
+
 def test_ear_training_progress_allows_beta_level_access(db):
     db.update_ear_training_progress(
         current_level=4,
@@ -1272,6 +1270,7 @@ def test_ear_training_progress_allows_beta_level_access(db):
 
     assert progress["current_level"] == 4
     assert progress["unlocked_level"] == 1
+
 
 def test_ear_training_progress_cannot_relock_levels(db):
     db.update_ear_training_progress(2, 3)
@@ -1359,6 +1358,7 @@ def test_ear_training_attempts_level_filter_respects_limit(db):
     assert attempts[0]["target_answer"] == "E4"
     assert attempts[1]["target_answer"] == "D4"
 
+
 def test_ear_training_attempts_can_be_filtered_by_exercise_type(db):
     for exercise_type, note in (
         ("single_note", "C4"),
@@ -1376,15 +1376,10 @@ def test_ear_training_attempts_can_be_filtered_by_exercise_type(db):
             replay_count=0,
         )
 
-    single_notes = db.get_ear_training_attempts(
-        exercise_type="single_note"
-    )
+    single_notes = db.get_ear_training_attempts(exercise_type="single_note")
 
     assert len(single_notes) == 2
-    assert all(
-        attempt["exercise_type"] == "single_note"
-        for attempt in single_notes
-    )
+    assert all(attempt["exercise_type"] == "single_note" for attempt in single_notes)
 
 
 def test_ear_training_attempts_can_combine_exercise_type_level_and_limit(db):
@@ -1417,16 +1412,16 @@ def test_ear_training_attempts_can_combine_exercise_type_level_and_limit(db):
 
 
 @pytest.mark.parametrize("exercise_type", ["", "   ", 1, True])
-def test_ear_training_attempts_reject_invalid_exercise_type(
-    db, exercise_type
-):
+def test_ear_training_attempts_reject_invalid_exercise_type(db, exercise_type):
     with pytest.raises(ValueError):
         db.get_ear_training_attempts(exercise_type=exercise_type)
+
 
 @pytest.mark.parametrize("level", [0, 5, -1, True, 1.5, "1"])
 def test_ear_training_attempts_reject_invalid_level(db, level):
     with pytest.raises(ValueError):
         db.get_ear_training_attempts(level=level)
+
 
 def test_ear_training_analytics_calculates_accuracy(db):
     for correct in (True, True, False, True):
@@ -1468,6 +1463,7 @@ def test_reset_player_progress_resets_ear_training(db):
     }
 
     assert db.get_ear_training_attempts() == []
+
 
 def test_analytics_summary_includes_view_and_trainer_breakdowns(db):
     db.log_attempt(
@@ -1522,6 +1518,7 @@ def test_analytics_summary_includes_view_and_trainer_breakdowns(db):
     assert len(summary["daily_activity"]) == 1
     assert summary["daily_activity"][0]["attempts"] == 4
 
+
 def test_ear_training_analytics_reports_answer_breakdown_and_streak(db):
     db.log_ear_training_attempt(
         level=2,
@@ -1564,6 +1561,7 @@ def test_ear_training_analytics_reports_answer_breakdown_and_streak(db):
         "accuracy_percentage": 0.0,
     }
     assert analytics["recent_correct_streak"] == 1
+
 
 def test_analytics_summary_tracks_consecutive_correct_single_notes(db):
     for correct, mode in (
@@ -1652,7 +1650,6 @@ def test_reset_player_progress_resolves_player_inside_transaction(db, monkeypatc
     assert db.get_user_profile(1).total_xp == 0
 
 
-
 def test_reset_player_progress_delegates_to_owning_repositories(db, monkeypatch):
     """The manager coordinates reset while each repository owns its tables."""
     repositories = (
@@ -1681,7 +1678,10 @@ def test_reset_player_progress_delegates_to_owning_repositories(db, monkeypatch)
     assert len({id(conn) for _, conn, _ in calls}) == 1
     assert all(player_id == 1 for _, _, player_id in calls)
 
-def test_player_resolution_rejects_missing_player_on_operation_connection(db, monkeypatch):
+
+def test_player_resolution_rejects_missing_player_on_operation_connection(
+    db, monkeypatch
+):
     """Invalid player IDs fail before the repository query or write."""
     original_get_connection = db._get_connection
     opened_connections = []

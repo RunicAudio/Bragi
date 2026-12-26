@@ -41,6 +41,7 @@ def test_single_note_hint_map_shows_exact_target_note_and_string():
     assert visualizer._target_string_number == 2
     assert visualizer._highlighted_pitch_classes == {4}
 
+
 def test_scale_hint_map_shows_all_scale_tones_and_current_target_note():
     configuration = get_standard_configuration(InstrumentType.GUITAR)
     modal = HintModal.__new__(HintModal)
@@ -112,4 +113,3 @@ def test_arpeggio_hint_map_shows_all_arpeggio_tones():
 
     assert visualizer._highlighted_pitch_classes == {9, 0, 4}
     assert "Arpeggio notes: A · C · E." in visible_text
-

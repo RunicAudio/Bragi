@@ -41,9 +41,7 @@ def session_context(tmp_path, monkeypatch):
 
     sample_player = FakeSamplePlayer()
 
-    generator = EarTrainingQuestionGenerator(
-        rng=random.Random(42)
-    )
+    generator = EarTrainingQuestionGenerator(rng=random.Random(42))
 
     session = EarTrainingSession(
         app_state=app_state,
@@ -75,9 +73,7 @@ class FakeSamplePlayer:
         second_note,
         **kwargs,
     ):
-        self.calls.append(
-            ("melodic", first_note, second_note, kwargs)
-        )
+        self.calls.append(("melodic", first_note, second_note, kwargs))
 
     def play_midi_sequence(self, midi_numbers, **kwargs):
         self.calls.append(("sequence", list(midi_numbers), kwargs))
@@ -100,14 +96,13 @@ def test_session_initializes_with_player_progress(session_context):
 def test_select_exercise_generates_matching_question(session_context):
     session = session_context["session"]
 
-    question = session.select_exercise(
-        ExerciseType.MELODIC_INTERVAL
-    )
+    question = session.select_exercise(ExerciseType.MELODIC_INTERVAL)
 
     assert question.exercise_type == ExerciseType.MELODIC_INTERVAL
     assert session.selected_exercise == ExerciseType.MELODIC_INTERVAL
     assert session.replay_count == 0
     assert session.is_answered is False
+
 
 @pytest.mark.parametrize(
     "exercise_type",
@@ -195,9 +190,7 @@ def test_foundations_attempts_are_tracked_independently_by_exercise(
             player_id=player_id,
         )
 
-    question = session.select_exercise(
-        ExerciseType.MELODIC_INTERVAL
-    )
+    question = session.select_exercise(ExerciseType.MELODIC_INTERVAL)
 
     assert len(question.answer_options) == 4
 
@@ -226,9 +219,7 @@ def test_foundations_introductory_attempts_are_player_specific(
     second_player_id = db.create_player("Second Player")
     assert app_state.switch_player(second_player_id) is True
 
-    question = session.select_exercise(
-        ExerciseType.SINGLE_NOTE
-    )
+    question = session.select_exercise(ExerciseType.SINGLE_NOTE)
 
     assert len(question.answer_options) == 4
 
@@ -238,9 +229,7 @@ def test_foundations_chord_quality_remains_at_four_options(
 ):
     session = session_context["session"]
 
-    question = session.select_exercise(
-        ExerciseType.CHORD_QUALITY
-    )
+    question = session.select_exercise(ExerciseType.CHORD_QUALITY)
 
     assert len(question.answer_options) == 4
     assert question.target_answer in question.answer_options
@@ -253,12 +242,11 @@ def test_higher_levels_keep_full_interval_options(
 
     session.select_level(EarTrainingLevel.INTERMEDIATE)
 
-    question = session.select_exercise(
-        ExerciseType.MELODIC_INTERVAL
-    )
+    question = session.select_exercise(ExerciseType.MELODIC_INTERVAL)
 
     assert len(question.answer_options) > 4
     assert question.target_answer in question.answer_options
+
 
 def test_automatic_question_playback_starts_timer_on_completion(session_context):
     session = session_context["session"]
@@ -299,9 +287,7 @@ def test_replay_uses_melodic_interval_playback(session_context):
     session = session_context["session"]
     sample_player = session_context["sample_player"]
 
-    question = session.select_exercise(
-        ExerciseType.MELODIC_INTERVAL
-    )
+    question = session.select_exercise(ExerciseType.MELODIC_INTERVAL)
 
     session.replay()
 
@@ -319,9 +305,7 @@ def test_replay_uses_single_note_playback(session_context):
     session = session_context["session"]
     sample_player = session_context["sample_player"]
 
-    question = session.select_exercise(
-        ExerciseType.SINGLE_NOTE
-    )
+    question = session.select_exercise(ExerciseType.SINGLE_NOTE)
 
     session.replay()
 
@@ -329,6 +313,7 @@ def test_replay_uses_single_note_playback(session_context):
         ("single", question.midi_notes[0], {"duration_sec": 1.2})
     ]
     assert session.replay_count == 1
+
 
 def test_replay_uses_single_note_playback_for_note_identification(
     session_context,
@@ -349,9 +334,7 @@ def test_replay_uses_single_note_playback_for_note_identification(
 
     session.select_level(EarTrainingLevel.ADVANCED)
 
-    question = session.select_exercise(
-        ExerciseType.NOTE_IDENTIFICATION
-    )
+    question = session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
     session.replay()
 
@@ -359,6 +342,7 @@ def test_replay_uses_single_note_playback_for_note_identification(
         ("single", question.midi_notes[0], {"duration_sec": 1.2})
     ]
     assert session.replay_count == 1
+
 
 def test_replay_uses_melodic_playback_for_interval_identification(
     session_context,
@@ -379,9 +363,7 @@ def test_replay_uses_melodic_playback_for_interval_identification(
 
     session.select_level(EarTrainingLevel.ADVANCED)
 
-    question = session.select_exercise(
-        ExerciseType.COMPOUND_INTERVAL
-    )
+    question = session.select_exercise(ExerciseType.COMPOUND_INTERVAL)
 
     session.replay()
 
@@ -397,6 +379,7 @@ def test_replay_uses_melodic_playback_for_interval_identification(
         )
     ]
     assert session.replay_count == 1
+
 
 def test_replay_uses_melodic_playback_for_compound_interval(
     session_context,
@@ -417,9 +400,7 @@ def test_replay_uses_melodic_playback_for_compound_interval(
 
     session.select_level(EarTrainingLevel.ADVANCED)
 
-    question = session.select_exercise(
-        ExerciseType.COMPOUND_INTERVAL
-    )
+    question = session.select_exercise(ExerciseType.COMPOUND_INTERVAL)
 
     session.replay()
 
@@ -435,6 +416,7 @@ def test_replay_uses_melodic_playback_for_compound_interval(
         )
     ]
     assert session.replay_count == 1
+
 
 def test_replay_uses_chord_playback_for_chord_identification(
     session_context,
@@ -455,9 +437,7 @@ def test_replay_uses_chord_playback_for_chord_identification(
 
     session.select_level(EarTrainingLevel.ADVANCED)
 
-    question = session.select_exercise(
-        ExerciseType.CHORD_IDENTIFICATION
-    )
+    question = session.select_exercise(ExerciseType.CHORD_IDENTIFICATION)
 
     session.replay()
 
@@ -469,6 +449,7 @@ def test_replay_uses_chord_playback_for_chord_identification(
         )
     ]
     assert session.replay_count == 1
+
 
 def test_replay_uses_chord_playback_for_chord_inversion(
     session_context,
@@ -489,9 +470,7 @@ def test_replay_uses_chord_playback_for_chord_inversion(
 
     session.select_level(EarTrainingLevel.ADVANCED)
 
-    question = session.select_exercise(
-        ExerciseType.CHORD_INVERSION
-    )
+    question = session.select_exercise(ExerciseType.CHORD_INVERSION)
 
     session.replay()
 
@@ -503,6 +482,7 @@ def test_replay_uses_chord_playback_for_chord_inversion(
         )
     ]
     assert session.replay_count == 1
+
 
 def test_replay_uses_sequential_playback_for_chord_arpeggios(
     session_context,
@@ -667,7 +647,9 @@ def test_duplicate_answer_submission_is_rejected(session_context):
 
     assert len(attempts) == 1
 
+
 # All levels remain available during beta testing.
+
 
 @pytest.mark.parametrize(
     "level",
@@ -690,13 +672,12 @@ def test_all_curriculum_levels_are_selectable(
     assert question.level == level
     assert session.unlocked_level == 1
 
+
 def test_unavailable_exercise_cannot_be_selected(session_context):
     session = session_context["session"]
 
     with pytest.raises(ValueError, match="not available"):
-        session.select_exercise(
-            ExerciseType.HARMONIC_INTERVAL
-        )
+        session.select_exercise(ExerciseType.HARMONIC_INTERVAL)
 
 
 @pytest.mark.parametrize(
@@ -731,15 +712,14 @@ def test_progression_uses_80_percent_threshold(
 
     question = session.current_question
 
-# The twentieth attempt completes the progress check.
+    # The twentieth attempt completes the progress check.
     session.submit_answer(question.target_answer)
 
-    progress = db.get_ear_training_progress(
-        player_id=player_id
-    )
+    progress = db.get_ear_training_progress(player_id=player_id)
 
     assert session.unlocked_level == expected_unlocked
     assert progress["unlocked_level"] == expected_unlocked
+
 
 def test_active_recall_level_can_be_selected(session_context):
     session = session_context["session"]
@@ -754,9 +734,7 @@ def test_active_recall_level_can_be_selected(session_context):
 
     session.unlocked_level = 4
 
-    question = session.select_level(
-        EarTrainingLevel.ACTIVE_RECALL
-    )
+    question = session.select_level(EarTrainingLevel.ACTIVE_RECALL)
 
     assert question.level == EarTrainingLevel.ACTIVE_RECALL
     assert question.answer_options == ()
@@ -777,9 +755,7 @@ def test_active_recall_correct_answer_is_recorded(session_context):
     session.unlocked_level = 4
     session.select_level(EarTrainingLevel.ACTIVE_RECALL)
 
-    question = session.select_exercise(
-        ExerciseType.NOTE_IDENTIFICATION
-    )
+    question = session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
     answer = question.target_answer
     result = session.submit_answer(answer)
@@ -810,9 +786,7 @@ def test_active_recall_incorrect_answer_is_recorded(session_context):
     session.unlocked_level = 4
     session.select_level(EarTrainingLevel.ACTIVE_RECALL)
 
-    session.select_exercise(
-        ExerciseType.NOTE_IDENTIFICATION
-    )
+    session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
     result = session.submit_answer("Incorrect Answer")
 
@@ -840,9 +814,7 @@ def test_active_recall_replay_count_is_recorded(session_context):
     session.unlocked_level = 4
     session.select_level(EarTrainingLevel.ACTIVE_RECALL)
 
-    question = session.select_exercise(
-        ExerciseType.NOTE_IDENTIFICATION
-    )
+    question = session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
     session.replay()
     session.replay()
@@ -878,11 +850,10 @@ def test_active_recall_does_not_unlock_another_level(session_context):
 
     assert session.unlocked_level == 4
 
-    progress = db.get_ear_training_progress(
-        player_id=app_state.active_player_id
-    )
+    progress = db.get_ear_training_progress(player_id=app_state.active_player_id)
 
     assert progress["unlocked_level"] == 4
+
 
 def test_player_switch_invalidates_previous_question(session_context):
     session = session_context["session"]

@@ -33,7 +33,7 @@ from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
 from storage.db_manager import DatabaseManager
 
-logger = logging.getLogger('bragi.audio')
+logger = logging.getLogger("bragi.audio")
 
 
 class AudioEngine:
@@ -132,9 +132,8 @@ class AudioEngine:
                     continue
 
                 host_api_index = device.get("hostapi")
-                if (
-                    host_api_index is not None
-                    and 0 <= int(host_api_index) < len(host_apis)
+                if host_api_index is not None and 0 <= int(host_api_index) < len(
+                    host_apis
                 ):
                     host_api_name = host_apis[int(host_api_index)].get(
                         "name", "Unknown host API"
@@ -160,18 +159,18 @@ class AudioEngine:
                 if not identity_name:
                     identity_name = name.casefold()
 
-                input_devices.append({
-                    "id": device_id,
-                    "key": device_key,
-                    "name": name,
-                    "channels": channels,
-                    "default_samplerate": device.get(
-                        "default_samplerate", 48000
-                    ),
-                    "host_api": host_api_name,
-                    "is_default": is_default,
-                    "_identity": identity_name,
-                })
+                input_devices.append(
+                    {
+                        "id": device_id,
+                        "key": device_key,
+                        "name": name,
+                        "channels": channels,
+                        "default_samplerate": device.get("default_samplerate", 48000),
+                        "host_api": host_api_name,
+                        "is_default": is_default,
+                        "_identity": identity_name,
+                    }
+                )
 
             # Collapse duplicate labels only within the same host API.
             # The same interface exposed through WASAPI and ASIO must remain
@@ -219,11 +218,15 @@ class AudioEngine:
                 device.pop("_identity", None)
 
             mode = (
-                "technical endpoints" if include_technical
-                else "advanced devices" if show_all
+                "technical endpoints"
+                if include_technical
+                else "advanced devices"
+                if show_all
                 else "curated devices"
             )
-            logger.debug("Returning %s input device(s) in %s mode.", len(input_devices), mode)
+            logger.debug(
+                "Returning %s input device(s) in %s mode.", len(input_devices), mode
+            )
 
         except Exception as error:
             logger.error(
@@ -251,10 +254,7 @@ class AudioEngine:
 
         if saved_key:
             selected_device = next(
-                (
-                    device for device in devices
-                    if device["key"] == saved_key
-                ),
+                (device for device in devices if device["key"] == saved_key),
                 None,
             )
 
@@ -265,10 +265,7 @@ class AudioEngine:
 
         if selected_device is None:
             selected_device = next(
-                (
-                    device for device in devices
-                    if device["is_default"]
-                ),
+                (device for device in devices if device["is_default"]),
                 None,
             )
 
@@ -281,7 +278,8 @@ class AudioEngine:
             # another available backend during automatic initialization.
             selected_device = next(
                 (
-                    device for device in curated_devices
+                    device
+                    for device in curated_devices
                     if device["host_api"].casefold() != "asio"
                 ),
                 curated_devices[0] if curated_devices else devices[0],
@@ -290,7 +288,11 @@ class AudioEngine:
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
 
-        logger.info("Audio input selected: %s (%s).", selected_device["name"], selected_device["host_api"])
+        logger.info(
+            "Audio input selected: %s (%s).",
+            selected_device["name"],
+            selected_device["host_api"],
+        )
 
     def _log_throttled_error(
         self,
@@ -312,6 +314,7 @@ class AudioEngine:
             error,
             exc_info=logger.isEnabledFor(logging.DEBUG),
         )
+
     def set_ui_page(self, page) -> None:
         """Register or detach the Flet page safely across threads."""
         with self._ui_page_lock:
@@ -393,13 +396,19 @@ class AudioEngine:
         self.device_key = selected_device["key"]
         self._load_asio_input_channels()
 
-        logger.info("Switching audio input to %s (%s).", selected_device["name"], selected_device["host_api"])
+        logger.info(
+            "Switching audio input to %s (%s).",
+            selected_device["name"],
+            selected_device["host_api"],
+        )
 
         if was_running:
             self.start()
 
             if not self.is_running:
-                logger.warning("Selected input failed. Restoring the previous working input.")
+                logger.warning(
+                    "Selected input failed. Restoring the previous working input."
+                )
                 self.device_id = previous_id
                 self.device_key = previous_key
                 self.asio_input_channels = previous_asio_channels
@@ -452,10 +461,7 @@ class AudioEngine:
                 return
 
             setting_key = self._asio_channels_setting_key()
-            saved_value = (
-                self.db.get_setting(setting_key)
-                if setting_key else None
-            )
+            saved_value = self.db.get_setting(setting_key) if setting_key else None
             if saved_value:
                 try:
                     selectors = [int(value) for value in str(saved_value).split(",")]
@@ -547,7 +553,9 @@ class AudioEngine:
                 setting_key,
                 ",".join(str(channel) for channel in selected),
             )
-        logger.info("ASIO input channels set to %s.", [channel + 1 for channel in selected])
+        logger.info(
+            "ASIO input channels set to %s.", [channel + 1 for channel in selected]
+        )
         return True
 
     def start(self) -> None:
@@ -560,7 +568,9 @@ class AudioEngine:
                 self._dsp_thread.join(timeout=3.0)
 
             if self._dsp_thread.is_alive():
-                logger.error("Previous DSP worker is still active; refusing to start a second worker.")
+                logger.error(
+                    "Previous DSP worker is still active; refusing to start a second worker."
+                )
                 return
 
             self._dsp_thread = None
@@ -604,18 +614,18 @@ class AudioEngine:
 
         # Prefer 48 kHz for consistent capture and DSP timing. If the device
         # cannot open at 48 kHz, fall back to its reported native sample rate.
-        sample_rates = (
-            [48000] if native_sr == 48000 else [48000, native_sr]
-        )
+        sample_rates = [48000] if native_sr == 48000 else [48000, native_sr]
 
         # ASIO requires explicit physical channel selectors. Other backends
         # retain the existing channel-count fallback behavior.
         if asio_channel_selectors is not None:
             try:
-                channel_configs = [(
-                    len(asio_channel_selectors),
-                    sd.AsioSettings(channel_selectors=asio_channel_selectors),
-                )]
+                channel_configs = [
+                    (
+                        len(asio_channel_selectors),
+                        sd.AsioSettings(channel_selectors=asio_channel_selectors),
+                    )
+                ]
             except Exception as error:
                 logger.error(
                     "Could not configure ASIO input channels %s: %s",
@@ -626,8 +636,7 @@ class AudioEngine:
                 return
         else:
             channel_configs = [
-                (channels, None)
-                for channels in range(1, max_channels + 1)
+                (channels, None) for channels in range(1, max_channels + 1)
             ]
 
         # Prepare the background audio processing thread.
@@ -678,11 +687,20 @@ class AudioEngine:
 
                     self.stream.start()
 
-                    logger.info("Audio stream started: %s Hz, %s channel(s).", sample_rate, channels)
+                    logger.info(
+                        "Audio stream started: %s Hz, %s channel(s).",
+                        sample_rate,
+                        channels,
+                    )
                     return
 
                 except Exception as e:
-                    logger.debug("Audio stream attempt failed at %s Hz with %s channel(s): %s", sample_rate, channels, e)
+                    logger.debug(
+                        "Audio stream attempt failed at %s Hz with %s channel(s): %s",
+                        sample_rate,
+                        channels,
+                        e,
+                    )
 
                     if self.stream is not None:
                         try:
@@ -694,7 +712,6 @@ class AudioEngine:
 
         logger.error("All audio stream start attempts failed.")
         self.stop()
-
 
     def stop(self) -> None:
         self.is_running = False
@@ -724,7 +741,9 @@ class AudioEngine:
             if not self._dsp_thread.is_alive():
                 self._dsp_thread = None
 
-    def _audio_callback(self, indata: np.ndarray, _frames: int, _time_info, _status) -> None:
+    def _audio_callback(
+        self, indata: np.ndarray, _frames: int, _time_info, _status
+    ) -> None:
         """Capture audio, downmix it to mono, and enqueue it for DSP."""
         if not self.is_running:
             return
@@ -789,7 +808,8 @@ class AudioEngine:
 
                     if (
                         not live_pitch.is_silent
-                        and abs(live_pitch.cents_deviation) <= TRAINER_PITCH_TOLERANCE_CENTS
+                        and abs(live_pitch.cents_deviation)
+                        <= TRAINER_PITCH_TOLERANCE_CENTS
                     ):
                         pc = live_pitch.pitch_class
                         if pc >= 0:
@@ -815,7 +835,6 @@ class AudioEngine:
                     error,
                 )
 
-
     async def _publish_live_pitch(self, live_pitch: LivePitch) -> None:
         """Publish pitch changes through Flet's event loop."""
         self.app_state.update_live_pitch(live_pitch)
@@ -824,15 +843,12 @@ class AudioEngine:
         with self._analysis_lock:
             return set(self._active_strum_pcs)
 
-
     def get_accumulated_arpeggio_pcs(self) -> set[int]:
         now = time.time()
         with self._analysis_lock:
             return {
-                pc for pc, timestamp in self._arpeggio_history
-                if now - timestamp <= 2.5
+                pc for pc, timestamp in self._arpeggio_history if now - timestamp <= 2.5
             }
-
 
     def clear_arpeggio_buffer(self) -> None:
         with self._analysis_lock:

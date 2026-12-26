@@ -134,14 +134,11 @@ class HeaderNav(ft.Container):
                         ],
                         spacing=8,
                     ),
-                    on_click=lambda _: self.app_state.set_view(
-                        ActiveViewMode.HOME
-                    ),
+                    on_click=lambda _: self.app_state.set_view(ActiveViewMode.HOME),
                     ink=True,
                     border_radius=8,
                     tooltip="Home",
                 ),
-
                 ft.VerticalDivider(
                     width=1,
                     color=ft.Colors.with_opacity(
@@ -149,7 +146,6 @@ class HeaderNav(ft.Container):
                         ft.Colors.WHITE,
                     ),
                 ),
-
                 # Add the main view buttons.
                 ft.Row(
                     controls=[
@@ -160,14 +156,11 @@ class HeaderNav(ft.Container):
                     ],
                     spacing=4,
                 ),
-
                 # Add space between the navigation groups.
                 ft.Container(expand=True),
-
                 # Add the help and player buttons.
                 self.btn_help,
                 self.btn_players,
-
                 # Add the remaining utility buttons.
                 ft.Row(
                     controls=[

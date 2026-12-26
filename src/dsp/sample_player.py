@@ -7,6 +7,7 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Play the piano notes used in Ear Training exercises."""
+
 import logging
 import queue
 import threading
@@ -15,10 +16,10 @@ from collections.abc import Callable
 import numpy as np
 import sounddevice as sd
 
-logger = logging.getLogger('bragi.audio')
-
 from domain.music_theory import PIANO_MAX_MIDI, PIANO_MIN_MIDI, MusicTheory
 from dsp.rhodes_synth import RhodesSynthesizer
+
+logger = logging.getLogger("bragi.audio")
 
 
 class SamplePlayer:
@@ -33,7 +34,9 @@ class SamplePlayer:
             raise ValueError("Sample rate must be positive.")
         self.sample_rate = sample_rate
         self._synth = RhodesSynthesizer(sample_rate)
-        self._playback_queue: queue.Queue[tuple[np.ndarray, Callable[[], None] | None]] = queue.Queue()
+        self._playback_queue: queue.Queue[
+            tuple[np.ndarray, Callable[[], None] | None]
+        ] = queue.Queue()
         self._worker = threading.Thread(
             target=self._playback_worker,
             daemon=True,
@@ -42,8 +45,11 @@ class SamplePlayer:
         self._worker.start()
 
     def play_midi_note(
-        self, midi_number: int, duration_sec: float = 1.0,
-        level: float = 0.70, velocity: int = 96,
+        self,
+        midi_number: int,
+        duration_sec: float = 1.0,
+        level: float = 0.70,
+        velocity: int = 96,
         on_complete: Callable[[], None] | None = None,
     ) -> None:
         self._validate_midi_notes([midi_number])
@@ -54,8 +60,11 @@ class SamplePlayer:
         )
 
     def play_midi_notes(
-        self, midi_numbers: list[int], duration_sec: float = 1.2,
-        level: float = 0.70, velocity: int = 96,
+        self,
+        midi_numbers: list[int],
+        duration_sec: float = 1.2,
+        level: float = 0.70,
+        velocity: int = 96,
         on_complete=None,
     ) -> None:
         notes = list(midi_numbers)
@@ -69,19 +78,31 @@ class SamplePlayer:
         )
 
     def play_melodic_interval(
-        self, first_note: int, second_note: int, duration_sec: float = 0.65,
-        gap_sec: float = 0.20, level: float = 0.70, velocity: int = 96,
+        self,
+        first_note: int,
+        second_note: int,
+        duration_sec: float = 0.65,
+        gap_sec: float = 0.20,
+        level: float = 0.70,
+        velocity: int = 96,
         on_complete=None,
     ) -> None:
         self.play_midi_sequence(
-            [first_note, second_note], note_duration_sec=duration_sec,
-            gap_sec=gap_sec, level=level, velocity=velocity,
+            [first_note, second_note],
+            note_duration_sec=duration_sec,
+            gap_sec=gap_sec,
+            level=level,
+            velocity=velocity,
             on_complete=on_complete,
         )
 
     def play_midi_sequence(
-        self, midi_numbers: list[int], note_duration_sec: float = 0.65,
-        gap_sec: float = 0.15, level: float = 0.70, velocity: int = 96,
+        self,
+        midi_numbers: list[int],
+        note_duration_sec: float = 0.65,
+        gap_sec: float = 0.15,
+        level: float = 0.70,
+        velocity: int = 96,
         on_complete=None,
     ) -> None:
         notes = list(midi_numbers)
@@ -106,7 +127,9 @@ class SamplePlayer:
 
     # Keep the earlier method names available for existing callers.
     def play_pitch_classes(
-        self, pitch_classes: set[int], base_octave: int = 4,
+        self,
+        pitch_classes: set[int],
+        base_octave: int = 4,
         duration_sec: float = 1.2,
     ) -> None:
         if not pitch_classes:
@@ -117,7 +140,10 @@ class SamplePlayer:
         self.play_midi_notes(notes, duration_sec=duration_sec)
 
     def play_note(
-        self, note_name: str, octave: int = 4, duration_sec: float = 1.0,
+        self,
+        note_name: str,
+        octave: int = 4,
+        duration_sec: float = 1.0,
     ) -> None:
         pc = MusicTheory.note_to_pitch_class(note_name)
         if pc >= 0:
@@ -135,7 +161,11 @@ class SamplePlayer:
 
     @staticmethod
     def _validate_velocity(velocity: int) -> None:
-        if not isinstance(velocity, int) or isinstance(velocity, bool) or not 1 <= velocity <= 127:
+        if (
+            not isinstance(velocity, int)
+            or isinstance(velocity, bool)
+            or not 1 <= velocity <= 127
+        ):
             raise ValueError("Velocity must be an integer from 1 to 127.")
 
     @classmethod
@@ -156,15 +186,22 @@ class SamplePlayer:
             raise ValueError("Playback level must be greater than 0 and at most 1.")
 
     def _render_midi_notes(
-        self, midi_numbers: list[int], duration_sec: float,
-        level: float, velocity: int = 96,
+        self,
+        midi_numbers: list[int],
+        duration_sec: float,
+        level: float,
+        velocity: int = 96,
     ) -> np.ndarray:
         self._validate_velocity(velocity)
         return self._synth.render_notes(midi_numbers, duration_sec, level, velocity)
 
     def _render_midi_sequence(
-        self, midi_numbers: list[int], note_duration_sec: float,
-        gap_sec: float, level: float, velocity: int = 96,
+        self,
+        midi_numbers: list[int],
+        note_duration_sec: float,
+        gap_sec: float,
+        level: float,
+        velocity: int = 96,
     ) -> np.ndarray:
         buffers = []
         gap_samples = int(self.sample_rate * gap_sec)

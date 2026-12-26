@@ -89,9 +89,8 @@ class AppState:
         player_id = self.active_player_id
 
         self.instrument_configuration: InstrumentConfiguration = (
-            self.db.get_instrument_configuration(player_id=player_id
+            self.db.get_instrument_configuration(player_id=player_id)
         )
-)
 
         self.user_profile: UserProfileData = self.db.get_user_profile(
             player_id=player_id
@@ -115,9 +114,7 @@ class AppState:
         """Save and activate an instrument configuration for the active player."""
 
         if not isinstance(configuration, InstrumentConfiguration):
-            raise TypeError(
-                "configuration must be an InstrumentConfiguration."
-            )
+            raise TypeError("configuration must be an InstrumentConfiguration.")
 
         self.db.save_instrument_configuration(
             configuration,
@@ -153,9 +150,7 @@ class AppState:
     def reset_player_progress(self, player_id: int | None = None) -> None:
         """Reset one player's progress and refresh state if they are active."""
 
-        target_player_id = (
-            self.active_player_id if player_id is None else player_id
-        )
+        target_player_id = self.active_player_id if player_id is None else player_id
 
         self.db.reset_player_progress(player_id=target_player_id)
 
@@ -276,9 +271,7 @@ class AppState:
         now = time.time()
         response_time = max(0.1, now - self.target_start_time)
 
-        next_streak = (
-            self.user_profile.current_streak + 1 if is_correct else 0
-        )
+        next_streak = self.user_profile.current_streak + 1 if is_correct else 0
         xp_earned = GamificationPolicy.calculate_attempt_xp(
             is_correct=is_correct,
             response_time_sec=response_time,
@@ -303,19 +296,13 @@ class AppState:
             elif self.trainer_mode == TrainerSubMode.STRUMMED_CHORD:
                 chords = chords + 1 if is_correct and response_time <= 2.0 else 0
             elif self.trainer_mode == TrainerSubMode.ARPEGGIO_CHORD:
-                arpeggios = (
-                    arpeggios + 1
-                    if is_correct and response_time <= 2.0
-                    else 0
-                )
+                arpeggios = arpeggios + 1 if is_correct and response_time <= 2.0 else 0
 
             next_boss = HeroBossProgress(
                 consecutive_notes_under_2s=notes,
                 consecutive_chords_under_2s=chords,
                 consecutive_arpeggios_under_2s=arpeggios,
-                target_required_per_stage=(
-                    self.hero_boss.target_required_per_stage
-                ),
+                target_required_per_stage=(self.hero_boss.target_required_per_stage),
             )
 
         self.db.record_practice_attempt(
@@ -334,9 +321,7 @@ class AppState:
                 HeroBossData(
                     consecutive_notes=next_boss.consecutive_notes_under_2s,
                     consecutive_chords=next_boss.consecutive_chords_under_2s,
-                    consecutive_arpeggios=(
-                        next_boss.consecutive_arpeggios_under_2s
-                    ),
+                    consecutive_arpeggios=(next_boss.consecutive_arpeggios_under_2s),
                 )
                 if next_boss is not None
                 else None
@@ -366,9 +351,7 @@ class AppState:
         replay_count: int,
     ) -> int:
         """Atomically persist an Ear Training result and profile progress."""
-        next_streak = (
-            self.user_profile.current_streak + 1 if is_correct else 0
-        )
+        next_streak = self.user_profile.current_streak + 1 if is_correct else 0
         xp_earned = GamificationPolicy.calculate_attempt_xp(
             is_correct=is_correct,
             response_time_sec=response_time_sec,
@@ -430,13 +413,9 @@ class AppState:
 
     def _evaluate_badges(self) -> None:
         """Unlock only badges whose requirements are backed by recorded data."""
-        summary = self.db.get_analytics_summary(
-            player_id=self.active_player_id
-        )
+        summary = self.db.get_analytics_summary(player_id=self.active_player_id)
         ear = (
-            self.db.get_ear_training_analytics(
-                player_id=self.active_player_id
-            )
+            self.db.get_ear_training_analytics(player_id=self.active_player_id)
             if hasattr(self.db, "get_ear_training_analytics")
             else {}
         )
@@ -497,8 +476,7 @@ class AppState:
         identified_intervals = {
             name
             for name, totals in interval_attempts.items()
-            if totals["attempts"] > 0
-            and totals["correct"] == totals["attempts"]
+            if totals["attempts"] > 0 and totals["correct"] == totals["attempts"]
         }
 
         interval_correct = sum(
@@ -509,10 +487,9 @@ class AppState:
                 "interval_identification",
             )
         )
-        single_pitch_correct = (
-            exercises.get("single_note", {}).get("correct", 0)
-            + exercises.get("note_identification", {}).get("correct", 0)
-        )
+        single_pitch_correct = exercises.get("single_note", {}).get(
+            "correct", 0
+        ) + exercises.get("note_identification", {}).get("correct", 0)
         chord_quality_targets_met = (
             answer_correct("chord_quality", "Major") > 0
             and answer_correct("chord_quality", "Minor") > 0
@@ -532,17 +509,11 @@ class AppState:
             "tr_b2": single.get("correct_under_3s", 0) >= 10,
             "tr_b3": strummed.get("correct", 0) >= 5,
             "tr_i1": single.get("correct_under_2s", 0) >= 15,
-            "tr_i2": (
-                strummed.get("correct", 0)
-                + arpeggio.get("correct", 0)
-            ) >= 20,
+            "tr_i2": (strummed.get("correct", 0) + arpeggio.get("correct", 0)) >= 20,
             "tr_i3": arpeggio.get("correct", 0) >= 10,
-            "tr_a1": (
-                trainer_attempts >= 50 and trainer_accuracy >= 95.0
-            ),
+            "tr_a1": (trainer_attempts >= 50 and trainer_accuracy >= 95.0),
             "tr_a2": fastest_note is not None and fastest_note < 1.0,
             "tr_a4": summary.get("recent_trainer_note_streak", 0) >= 25,
-
             # Ear Training badges.
             "et_b1": ear.get("total_attempts", 0) >= 1,
             "et_b2": interval_answer_correct("Major Third"),
@@ -554,7 +525,6 @@ class AppState:
             "et_a2": exercises.get("chord_inversion", {}).get("correct", 0) >= 10,
             "et_a3": ear.get("total_attempts", 0) >= 50,
             "et_a4": len(identified_intervals) == 12,
-
             # General progress badges.
             "an_b2": self.user_profile.total_xp >= 100,
             "an_b3": self.user_profile.current_streak >= 3,
@@ -565,9 +535,7 @@ class AppState:
             "an_hero": self.hero_boss.is_boss_defeated,
         }
 
-        available_ids = {
-            badge.id for badge in SYSTEM_BADGES if badge.available
-        }
+        available_ids = {badge.id for badge in SYSTEM_BADGES if badge.available}
         for badge_id, condition in badge_checks.items():
             if (
                 badge_id in available_ids
@@ -579,4 +547,3 @@ class AppState:
                     player_id=self.active_player_id,
                 ):
                     self.unlocked_badge_ids.add(badge_id)
-

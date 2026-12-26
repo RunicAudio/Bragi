@@ -89,9 +89,7 @@ def audio_engine(monkeypatch):
 
     monkeypatch.setattr(
         "dsp.audio_engine.sd.query_devices",
-        lambda *args, **kwargs: (
-            devices if not args else devices[args[0]]
-        ),
+        lambda *args, **kwargs: devices if not args else devices[args[0]],
     )
 
     monkeypatch.setattr(
@@ -112,7 +110,6 @@ def audio_engine(monkeypatch):
 
 
 class TestAudioEngineInitialization:
-
     def test_initializes_with_default_sample_rate(self, audio_engine):
         assert audio_engine.sample_rate == 48000
 
@@ -131,9 +128,7 @@ class TestAudioEngineInitialization:
     def test_initializes_empty_audio_queue(self, audio_engine):
         assert audio_engine._audio_queue.empty()
 
-    def test_initializes_dsp_components_at_matching_sample_rate(
-        self, audio_engine
-    ):
+    def test_initializes_dsp_components_at_matching_sample_rate(self, audio_engine):
         assert audio_engine.pitch_tracker.sample_rate == 48000
         assert audio_engine.chroma_analyzer.sample_rate == 48000
 
@@ -176,7 +171,6 @@ class TestAudioEngineInitialization:
 
 
 class TestAudioDeviceDiscovery:
-
     def test_discovers_all_input_devices_across_host_apis(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
@@ -189,10 +183,7 @@ class TestAudioDeviceDiscovery:
         assert devices[0]["is_default"] is True
 
         advanced = audio_engine.get_input_devices(show_all=True)
-        assert {
-            (device["name"], device["host_api"])
-            for device in advanced
-        } == {
+        assert {(device["name"], device["host_api"]) for device in advanced} == {
             ("Microphone Array", "Windows WASAPI"),
             ("Multichannel Audio Interface", "Windows WASAPI"),
             ("Alternate API Input", "MME"),
@@ -543,10 +534,7 @@ class TestAudioDeviceDiscovery:
     def test_marks_only_the_system_default_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
 
-        default_devices = [
-            device for device in devices
-            if device["is_default"]
-        ]
+        default_devices = [device for device in devices if device["is_default"]]
 
         assert len(default_devices) == 1
         assert default_devices[0]["id"] == 1
@@ -568,9 +556,7 @@ class TestAudioDeviceDiscovery:
 
     def test_restores_saved_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
-        saved_device = next(
-            device for device in devices if device["id"] == 2
-        )
+        saved_device = next(device for device in devices if device["id"] == 2)
 
         audio_engine.db.set_setting(
             "audio_input_device",
@@ -597,9 +583,7 @@ class TestAudioDeviceDiscovery:
 
     def test_persists_selected_device(self, audio_engine, monkeypatch):
         devices = audio_engine.get_input_devices()
-        selected_device = next(
-            device for device in devices if device["id"] == 2
-        )
+        selected_device = next(device for device in devices if device["id"] == 2)
 
         mock_stop = MagicMock()
         mock_start = MagicMock()
@@ -610,9 +594,9 @@ class TestAudioDeviceDiscovery:
 
         audio_engine.set_device(selected_device["key"])
 
-        assert audio_engine.db.get_setting(
-            "audio_input_device"
-        ) == selected_device["key"]
+        assert (
+            audio_engine.db.get_setting("audio_input_device") == selected_device["key"]
+        )
 
         assert audio_engine.device_id == selected_device["id"]
         assert audio_engine.device_key == selected_device["key"]
@@ -620,11 +604,9 @@ class TestAudioDeviceDiscovery:
         mock_stop.assert_called_once()
         mock_start.assert_called_once()
 
-class TestAudioStreamLifecycle:
 
-    def test_prefers_48000_hz_over_device_native_rate(
-        self, audio_engine, monkeypatch
-    ):
+class TestAudioStreamLifecycle:
+    def test_prefers_48000_hz_over_device_native_rate(self, audio_engine, monkeypatch):
         mock_stream = MagicMock()
 
         monkeypatch.setattr(
@@ -687,9 +669,7 @@ class TestAudioStreamLifecycle:
         finally:
             audio_engine.stop()
 
-    def test_closes_failed_stream_before_fallback(
-        self, audio_engine, monkeypatch
-    ):
+    def test_closes_failed_stream_before_fallback(self, audio_engine, monkeypatch):
         streams = []
 
         def create_stream(**kwargs):
@@ -697,9 +677,7 @@ class TestAudioStreamLifecycle:
             streams.append(stream)
 
             if len(streams) == 1:
-                stream.start.side_effect = RuntimeError(
-                    "First stream failed to start"
-                )
+                stream.start.side_effect = RuntimeError("First stream failed to start")
 
             return stream
 
@@ -751,14 +729,10 @@ class TestAudioStreamLifecycle:
             ],
         )
         settings_factory = MagicMock()
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.AsioSettings", settings_factory
-        )
+        monkeypatch.setattr("dsp.audio_engine.sd.AsioSettings", settings_factory)
         mock_stream = MagicMock()
         stream_factory = MagicMock(return_value=mock_stream)
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.InputStream", stream_factory
-        )
+        monkeypatch.setattr("dsp.audio_engine.sd.InputStream", stream_factory)
 
         audio_engine.device_id = 13
         audio_engine.asio_input_channels = [2]
@@ -767,7 +741,10 @@ class TestAudioStreamLifecycle:
         try:
             settings_factory.assert_called_once_with(channel_selectors=[2])
             assert stream_factory.call_args.kwargs["channels"] == 1
-            assert stream_factory.call_args.kwargs["extra_settings"] is settings_factory.return_value
+            assert (
+                stream_factory.call_args.kwargs["extra_settings"]
+                is settings_factory.return_value
+            )
         finally:
             audio_engine.stop()
 
@@ -793,13 +770,9 @@ class TestAudioStreamLifecycle:
             ],
         )
         settings_factory = MagicMock()
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.AsioSettings", settings_factory
-        )
+        monkeypatch.setattr("dsp.audio_engine.sd.AsioSettings", settings_factory)
         stream_factory = MagicMock(return_value=MagicMock())
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.InputStream", stream_factory
-        )
+        monkeypatch.setattr("dsp.audio_engine.sd.InputStream", stream_factory)
 
         audio_engine.device_id = 14
         audio_engine.asio_input_channels = [1, 4]
@@ -836,9 +809,12 @@ class TestAudioStreamLifecycle:
 
         assert audio_engine.set_asio_input_channels([2, 5]) is True
         assert audio_engine.asio_input_channels == [2, 5]
-        assert audio_engine.db.get_setting(
-            "asio_input_channels:ASIO|Generic ASIO Interface|8ch"
-        ) == "2,5"
+        assert (
+            audio_engine.db.get_setting(
+                "asio_input_channels:ASIO|Generic ASIO Interface|8ch"
+            )
+            == "2,5"
+        )
 
         audio_engine.asio_input_channels = []
         audio_engine._load_asio_input_channels()
@@ -959,15 +935,16 @@ class TestAudioStreamLifecycle:
             assert audio_engine.sample_rate == 48000
             assert audio_engine.stream is not None
 
-            assert [
-                attempt["channels"]
-                for attempt in stream_attempts
-            ] == [1, 2, 3, 4, 5, 6]
+            assert [attempt["channels"] for attempt in stream_attempts] == [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+            ]
 
-            assert all(
-                attempt["samplerate"] == 48000
-                for attempt in stream_attempts
-            )
+            assert all(attempt["samplerate"] == 48000 for attempt in stream_attempts)
 
             audio_engine.stream.start.assert_called_once()
 
@@ -981,9 +958,7 @@ class TestAudioStreamLifecycle:
         assert audio_engine.stream is None
         assert audio_engine._dsp_thread is None
 
-    def test_does_not_start_duplicate_stream(
-        self, audio_engine, monkeypatch
-    ):
+    def test_does_not_start_duplicate_stream(self, audio_engine, monkeypatch):
         mock_stream = MagicMock()
 
         monkeypatch.setattr(
@@ -1007,6 +982,7 @@ class TestAudioStreamLifecycle:
             mock_stream.start.assert_called_once()
         finally:
             audio_engine.stop()
+
     def test_shuts_down_worker_when_all_stream_attempts_fail(
         self, audio_engine, monkeypatch
     ):
@@ -1033,8 +1009,8 @@ class TestAudioStreamLifecycle:
         assert mock_stream.start.call_count == 2
         assert mock_stream.close.call_count == 2
 
-class TestAudioCallback:
 
+class TestAudioCallback:
     def test_ignores_audio_when_engine_is_stopped(self, audio_engine):
         audio_data = np.ones((512, 1), dtype=np.float32)
 
@@ -1075,10 +1051,7 @@ class TestAudioCallback:
 
         assert audio_engine._audio_queue.qsize() == 4
 
-        blocks = [
-            audio_engine._audio_queue.get_nowait()
-            for _ in range(4)
-        ]
+        blocks = [audio_engine._audio_queue.get_nowait() for _ in range(4)]
 
         np.testing.assert_array_equal(blocks[0], second)
         np.testing.assert_array_equal(blocks[1], third)
@@ -1098,8 +1071,8 @@ class TestAudioCallback:
         assert "Simulated audio error" in caplog.text
         assert audio_engine.is_running is True
 
-class TestAudioCallbackChannelSelection:
 
+class TestAudioCallbackChannelSelection:
     def test_uses_only_first_selected_input_channel(self, audio_engine):
         audio_engine.is_running = True
         guitar = np.array([0.2, -0.4, 0.6], dtype=np.float32)
@@ -1125,10 +1098,7 @@ class TestAudioCallbackChannelSelection:
 
 
 class TestDSPWorkerProcessing:
-
-    def test_updates_rolling_buffer_with_small_audio_block(
-        self, audio_engine
-    ):
+    def test_updates_rolling_buffer_with_small_audio_block(self, audio_engine):
         audio_block = np.array([1.0, 2.0, 3.0], dtype=np.float32)
 
         audio_engine._audio_queue.put_nowait(audio_block)
@@ -1146,9 +1116,7 @@ class TestDSPWorkerProcessing:
             np.zeros(4093, dtype=np.float32),
         )
 
-    def test_replaces_buffer_with_last_4096_samples_of_large_block(
-        self, audio_engine
-    ):
+    def test_replaces_buffer_with_last_4096_samples_of_large_block(self, audio_engine):
         audio_block = np.arange(5000, dtype=np.float32)
 
         audio_engine._audio_queue.put_nowait(audio_block)
@@ -1160,9 +1128,10 @@ class TestDSPWorkerProcessing:
             audio_engine._pcm_buffer,
             audio_block[-4096:],
         )
+
     def test_processes_audio_through_pitch_tracker_and_chromagram(
-    self, audio_engine, monkeypatch
-):
+        self, audio_engine, monkeypatch
+    ):
         from unittest.mock import MagicMock
 
         audio_block = np.ones(2048, dtype=np.float32)
@@ -1210,7 +1179,6 @@ class TestDSPWorkerProcessing:
 
         assert audio_engine.get_active_strum_pcs() == {0, 4, 7}
 
-
     def test_records_in_tune_pitch_class_in_arpeggio_history(
         self, audio_engine, monkeypatch
     ):
@@ -1236,9 +1204,7 @@ class TestDSPWorkerProcessing:
             MagicMock(return_value=(set(), np.zeros(12))),
         )
 
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
         audio_engine._dsp_stop_event.set()
 
         audio_engine._process_audio_queue()
@@ -1282,9 +1248,7 @@ class TestDSPWorkerProcessing:
             MagicMock(return_value=(set(), np.zeros(12))),
         )
 
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
         audio_engine._dsp_stop_event.set()
 
         audio_engine._process_audio_queue()
@@ -1313,7 +1277,6 @@ class TestDSPWorkerProcessing:
             ),
         ],
     )
-
     def test_does_not_record_invalid_arpeggio_pitches(
         self, audio_engine, monkeypatch, pitch
     ):
@@ -1331,9 +1294,7 @@ class TestDSPWorkerProcessing:
             MagicMock(return_value=(set(), np.zeros(12))),
         )
 
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
         audio_engine._dsp_stop_event.set()
 
         audio_engine._process_audio_queue()
@@ -1368,9 +1329,7 @@ class TestDSPWorkerProcessing:
             lambda: 100.0,
         )
 
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
         audio_engine._dsp_stop_event.set()
 
         audio_engine._process_audio_queue()
@@ -1399,9 +1358,7 @@ class TestDSPWorkerProcessing:
 
         loop = FakeLoop()
         page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=loop)
-            )
+            session=SimpleNamespace(connection=SimpleNamespace(loop=loop))
         )
         audio_engine.set_ui_page(page)
 
@@ -1436,9 +1393,7 @@ class TestDSPWorkerProcessing:
 
         loop = FakeLoop()
         page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=loop)
-            )
+            session=SimpleNamespace(connection=SimpleNamespace(loop=loop))
         )
         audio_engine.set_ui_page(page)
 
@@ -1465,9 +1420,7 @@ class TestDSPWorkerProcessing:
         asyncio.run(scheduled[0])
         publish.assert_awaited_once_with(pitch)
 
-    def test_detaches_page_when_event_loop_is_closed(
-        self, audio_engine
-    ):
+    def test_detaches_page_when_event_loop_is_closed(self, audio_engine):
         from types import SimpleNamespace
 
         class ClosedLoop:
@@ -1475,9 +1428,7 @@ class TestDSPWorkerProcessing:
                 raise RuntimeError("Event loop is closed")
 
         page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=ClosedLoop())
-            )
+            session=SimpleNamespace(connection=SimpleNamespace(loop=ClosedLoop()))
         )
         audio_engine.set_ui_page(page)
 
@@ -1514,9 +1465,7 @@ class TestDSPWorkerProcessing:
 
         loop = FakeLoop()
         page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=loop)
-            )
+            session=SimpleNamespace(connection=SimpleNamespace(loop=loop))
         )
         audio_engine.set_ui_page(page)
 
@@ -1529,9 +1478,7 @@ class TestDSPWorkerProcessing:
 
         publish.assert_not_called()
 
-    def test_throttles_ui_dispatch_to_20_hz(
-        self, audio_engine, monkeypatch
-    ):
+    def test_throttles_ui_dispatch_to_20_hz(self, audio_engine, monkeypatch):
         from unittest.mock import MagicMock
 
         mock_pitch = LivePitch(
@@ -1562,15 +1509,9 @@ class TestDSPWorkerProcessing:
             dispatch_mock,
         )
 
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
 
         class FakeStopEvent:
             def __init__(self):
@@ -1594,9 +1535,7 @@ class TestDSPWorkerProcessing:
 
         assert dispatch_mock.call_count == 2
 
-    def test_skips_ui_dispatch_when_page_is_none(
-        self, audio_engine, monkeypatch
-    ):
+    def test_skips_ui_dispatch_when_page_is_none(self, audio_engine, monkeypatch):
         from unittest.mock import MagicMock
 
         mock_pitch = LivePitch(
@@ -1623,9 +1562,7 @@ class TestDSPWorkerProcessing:
 
         audio_engine._ui_page = None
 
-        audio_engine._audio_queue.put_nowait(
-            np.ones(2048, dtype=np.float32)
-        )
+        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
 
         audio_engine._dsp_stop_event.set()
         audio_engine._process_audio_queue()
@@ -1633,9 +1570,7 @@ class TestDSPWorkerProcessing:
         pitch_mock.assert_called_once()
         assert audio_engine._last_ui_notify_time > 0
 
-    def test_detaches_destroyed_flet_page(
-        self, audio_engine, monkeypatch
-    ):
+    def test_detaches_destroyed_flet_page(self, audio_engine, monkeypatch):
         class DestroyedPage:
             def run_task(self, _handler, *args):
                 raise RuntimeError("The Flet page is already closed.")
@@ -1655,9 +1590,7 @@ class TestDSPWorkerProcessing:
 
         assert audio_engine._ui_page is None
 
-    def test_detaches_page_when_task_scheduling_fails(
-        self, audio_engine
-    ):
+    def test_detaches_page_when_task_scheduling_fails(self, audio_engine):
         from types import SimpleNamespace
 
         class FailingLoop:
@@ -1665,9 +1598,7 @@ class TestDSPWorkerProcessing:
                 raise RuntimeError("Page is closing.")
 
         page = SimpleNamespace(
-            session=SimpleNamespace(
-                connection=SimpleNamespace(loop=FailingLoop())
-            )
+            session=SimpleNamespace(connection=SimpleNamespace(loop=FailingLoop()))
         )
         audio_engine.set_ui_page(page)
 
@@ -1699,9 +1630,7 @@ class TestDSPWorkerProcessing:
 
         asyncio.run(audio_engine._publish_live_pitch(mock_pitch))
 
-        audio_engine.app_state.update_live_pitch.assert_called_once_with(
-            mock_pitch
-        )
+        audio_engine.app_state.update_live_pitch.assert_called_once_with(mock_pitch)
 
     def test_get_active_strum_pcs_returns_copy(self, audio_engine):
         audio_engine._active_strum_pcs = {0, 4, 7}
@@ -1752,10 +1681,7 @@ class TestDSPWorkerProcessing:
         audio_engine.chroma_analyzer.clear.assert_called_once()
 
 
-
-def test_start_clears_audio_history_from_previous_stream(
-    audio_engine, monkeypatch
-):
+def test_start_clears_audio_history_from_previous_stream(audio_engine, monkeypatch):
     from unittest.mock import MagicMock
 
     audio_engine._arpeggio_history = [
@@ -1763,9 +1689,7 @@ def test_start_clears_audio_history_from_previous_stream(
         (4, 100.1),
     ]
     audio_engine._active_strum_pcs = {0, 4, 7}
-    audio_engine.chroma_analyzer._history.append(
-        np.ones(12, dtype=np.float32)
-    )
+    audio_engine.chroma_analyzer._history.append(np.ones(12, dtype=np.float32))
 
     mock_stream = MagicMock()
     monkeypatch.setattr(
@@ -1783,7 +1707,6 @@ def test_start_clears_audio_history_from_previous_stream(
         audio_engine.stop()
 
 
-
 def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
     from unittest.mock import MagicMock
 
@@ -1798,7 +1721,6 @@ def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
     mock_stream.close.assert_called_once()
     assert audio_engine.stream is None
     assert audio_engine.is_running is False
-
 
 
 def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
@@ -1823,8 +1745,8 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
     assert previous_worker.join_calls == [3.0]
     assert audio_engine.is_running is False
 
-class TestASIOConfigurationRegressionCoverage:
 
+class TestASIOConfigurationRegressionCoverage:
     def test_switching_asio_channels_restarts_active_stream_and_persists(
         self, audio_engine, monkeypatch
     ):
@@ -1849,9 +1771,7 @@ class TestASIOConfigurationRegressionCoverage:
         audio_engine.device_key = "ASIO|Generic ASIO Interface|4ch"
         audio_engine.asio_input_channels = [0, 1]
         audio_engine.is_running = True
-        stop = MagicMock(
-            side_effect=lambda: setattr(audio_engine, "is_running", False)
-        )
+        stop = MagicMock(side_effect=lambda: setattr(audio_engine, "is_running", False))
         selected_routes = []
 
         def restart():
@@ -1867,9 +1787,12 @@ class TestASIOConfigurationRegressionCoverage:
         assert selected_routes == [[2, 3]]
         assert audio_engine.is_running is True
         assert audio_engine.asio_input_channels == [2, 3]
-        assert audio_engine.db.get_setting(
-            "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
-        ) == "2,3"
+        assert (
+            audio_engine.db.get_setting(
+                "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
+            )
+            == "2,3"
+        )
 
     def test_failed_asio_channel_restart_rolls_back_previous_route(
         self, audio_engine, monkeypatch
@@ -1912,9 +1835,12 @@ class TestASIOConfigurationRegressionCoverage:
         assert attempted_routes == [[2, 3], [0, 1]]
         assert audio_engine.asio_input_channels == [0, 1]
         assert audio_engine.is_running is True
-        assert audio_engine.db.get_setting(
-            "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
-        ) is None
+        assert (
+            audio_engine.db.get_setting(
+                "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
+            )
+            is None
+        )
 
     def test_wasapi_stream_uses_generic_setup_without_asio_settings(
         self, audio_engine, monkeypatch

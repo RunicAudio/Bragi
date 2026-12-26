@@ -72,16 +72,12 @@ class SpelledNote:
     @property
     def pitch_class(self) -> int:
         """Return the note's numeric pitch class (0-11)."""
-        return (
-            NATURAL_PITCH_CLASSES[self.letter] + self.accidental
-        ) % 12
+        return (NATURAL_PITCH_CLASSES[self.letter] + self.accidental) % 12
 
     def format(self, unicode_accidentals: bool = False) -> str:
         """Return the written note name."""
         accidental_map = (
-            UNICODE_ACCIDENTALS
-            if unicode_accidentals
-            else ASCII_ACCIDENTALS
+            UNICODE_ACCIDENTALS if unicode_accidentals else ASCII_ACCIDENTALS
         )
 
         if self.accidental not in accidental_map:
@@ -117,9 +113,7 @@ def parse_note(note_name: str) -> SpelledNote:
     accidental_text = clean_note[1:]
 
     if accidental_text not in ACCIDENTAL_OFFSETS:
-        raise ValueError(
-            f"Unsupported accidental or note spelling: {note_name}"
-        )
+        raise ValueError(f"Unsupported accidental or note spelling: {note_name}")
 
     return SpelledNote(
         letter=letter,
@@ -166,13 +160,9 @@ def spell_interval(
     root_letter_index = LETTER_ORDER.index(root.letter)
 
     diatonic_steps = interval_number - 1
-    target_letter_index = (
-        root_letter_index + diatonic_steps
-    ) % len(LETTER_ORDER)
+    target_letter_index = (root_letter_index + diatonic_steps) % len(LETTER_ORDER)
 
-    octave_displacement = (
-        root_letter_index + diatonic_steps
-    ) // len(LETTER_ORDER)
+    octave_displacement = (root_letter_index + diatonic_steps) // len(LETTER_ORDER)
 
     target_letter = LETTER_ORDER[target_letter_index]
 
@@ -182,20 +172,14 @@ def spell_interval(
         - NATURAL_PITCH_CLASSES[root.letter]
     )
 
-    target_accidental = (
-        root.accidental
-        + semitones
-        - natural_interval_semitones
-    )
+    target_accidental = root.accidental + semitones - natural_interval_semitones
 
     target = SpelledNote(
         letter=target_letter,
         accidental=target_accidental,
     )
 
-    return target.format(
-        unicode_accidentals=unicode_accidentals
-    )
+    return target.format(unicode_accidentals=unicode_accidentals)
 
 
 def spell_note_from_pitch_class(
@@ -218,9 +202,7 @@ def spell_note_from_pitch_class(
 
     root = parse_note(root_note)
 
-    semitones = (
-        target_pitch_class - root.pitch_class
-    ) % 12
+    semitones = (target_pitch_class - root.pitch_class) % 12
 
     return spell_interval(
         root_note=root_note,

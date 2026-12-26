@@ -31,37 +31,24 @@ def generator():
 
 
 class TestIntervalCatalogue:
-
     def test_catalogue_contains_thirteen_intervals(self):
         assert len(INTERVAL_CATALOGUE) == 13
 
     def test_level_one_contains_eight_intervals(self):
-        intervals = get_intervals_for_level(
-            EarTrainingLevel.FOUNDATIONS
-        )
+        intervals = get_intervals_for_level(EarTrainingLevel.FOUNDATIONS)
         assert len(intervals) == 8
 
     def test_level_two_contains_all_thirteen_intervals(self):
-        intervals = get_intervals_for_level(
-            EarTrainingLevel.INTERMEDIATE
-        )
+        intervals = get_intervals_for_level(EarTrainingLevel.INTERMEDIATE)
         assert len(intervals) == 13
 
     def test_level_one_excludes_tritone(self):
-        intervals = get_intervals_for_level(
-            EarTrainingLevel.FOUNDATIONS
-        )
-        assert "tritone" not in {
-            interval.interval_id for interval in intervals
-        }
+        intervals = get_intervals_for_level(EarTrainingLevel.FOUNDATIONS)
+        assert "tritone" not in {interval.interval_id for interval in intervals}
 
     def test_level_two_includes_tritone(self):
-        intervals = get_intervals_for_level(
-            EarTrainingLevel.INTERMEDIATE
-        )
-        assert "tritone" in {
-            interval.interval_id for interval in intervals
-        }
+        intervals = get_intervals_for_level(EarTrainingLevel.INTERMEDIATE)
+        assert "tritone" in {interval.interval_id for interval in intervals}
 
     def test_interval_semitone_values(self):
         expected = {
@@ -81,8 +68,7 @@ class TestIntervalCatalogue:
         }
 
         actual = {
-            key: interval.semitones
-            for key, interval in INTERVAL_CATALOGUE.items()
+            key: interval.semitones for key, interval in INTERVAL_CATALOGUE.items()
         }
 
         assert actual == expected
@@ -105,8 +91,8 @@ class TestIntervalCatalogue:
         assert len(intervals) == 12
         assert all(interval.semitones > 12 for interval in intervals)
 
-class TestChordDefinitions:
 
+class TestChordDefinitions:
     def test_all_eight_chord_qualities_are_defined(self):
         assert len(CHORD_INTERVALS) == 8
 
@@ -127,23 +113,13 @@ class TestChordDefinitions:
         assert CHORD_INTERVALS[quality] == expected
 
     def test_level_one_has_four_chord_qualities(self):
-        assert len(
-            CHORD_QUALITIES_BY_LEVEL[
-                EarTrainingLevel.FOUNDATIONS
-            ]
-        ) == 4
+        assert len(CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.FOUNDATIONS]) == 4
 
     def test_level_two_has_eight_chord_qualities(self):
-        assert len(
-            CHORD_QUALITIES_BY_LEVEL[
-                EarTrainingLevel.INTERMEDIATE
-            ]
-        ) == 8
+        assert len(CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.INTERMEDIATE]) == 8
 
     def test_level_one_excludes_extended_chords(self):
-        qualities = CHORD_QUALITIES_BY_LEVEL[
-            EarTrainingLevel.FOUNDATIONS
-        ]
+        qualities = CHORD_QUALITIES_BY_LEVEL[EarTrainingLevel.FOUNDATIONS]
 
         assert "Sus2" not in qualities
         assert "Dominant 7th" not in qualities
@@ -152,7 +128,6 @@ class TestChordDefinitions:
 
 
 class TestQuestionGeneration:
-
     @pytest.mark.parametrize(
         "level, exercise_type",
         [
@@ -280,14 +255,10 @@ class TestQuestionGeneration:
             for _ in range(200):
                 question = generator.generate(level)
 
-                assert all(
-                    21 <= note <= 108
-                    for note in question.midi_notes
-                )
+                assert all(21 <= note <= 108 for note in question.midi_notes)
 
 
 class TestSingleNoteGeneration:
-
     def test_level_one_identifies_pitch_class(self, generator):
         question = generator.generate(
             EarTrainingLevel.FOUNDATIONS,
@@ -316,13 +287,10 @@ class TestSingleNoteGeneration:
 
         target_octave = question.target_answer[-1]
 
-        assert all(
-            option[-1] == target_octave
-            for option in question.answer_options
-        )
+        assert all(option[-1] == target_octave for option in question.answer_options)
+
 
 class TestRegisterDistribution:
-
     @pytest.mark.parametrize(
         "level",
         [
@@ -372,7 +340,6 @@ class TestRegisterDistribution:
 
 
 class TestAnswerOptionLimiting:
-
     @pytest.mark.parametrize(
         "exercise_type",
         [
@@ -437,8 +404,8 @@ class TestAnswerOptionLimiting:
         assert limited is question
         assert len(limited.answer_options) == 4
 
-class TestIntervalGeneration:
 
+class TestIntervalGeneration:
     @pytest.mark.parametrize(
         "level, exercise_type",
         [
@@ -517,9 +484,10 @@ class TestIntervalGeneration:
 
             interval = INTERVAL_CATALOGUE[question.interval_id]
 
-            assert abs(
-                question.midi_notes[1] - question.midi_notes[0]
-            ) == interval.semitones
+            assert (
+                abs(question.midi_notes[1] - question.midi_notes[0])
+                == interval.semitones
+            )
 
             assert all(36 <= note <= 96 for note in question.midi_notes)
 
@@ -570,10 +538,7 @@ class TestIntervalGeneration:
             question = generator.generate(level, exercise_type)
 
             assert len(question.midi_notes) == 2
-            assert all(
-                36 <= note <= 96
-                for note in question.midi_notes
-            )
+            assert all(36 <= note <= 96 for note in question.midi_notes)
 
             first, second = question.midi_notes
 
@@ -637,7 +602,6 @@ class TestIntervalGeneration:
 
 
 class TestChordGeneration:
-
     @pytest.mark.parametrize(
         "level",
         [EarTrainingLevel.FOUNDATIONS, EarTrainingLevel.INTERMEDIATE],
@@ -672,9 +636,7 @@ class TestChordGeneration:
         assert generated == set(CHORD_INTERVALS.keys())
 
     def test_c_major_voicing_matches_conventional_two_hand_registers(self):
-        assert build_piano_chord_voicing(60, "Major") == (
-            36, 43, 60, 64, 67, 72
-        )
+        assert build_piano_chord_voicing(60, "Major") == (36, 43, 60, 64, 67, 72)
 
     def test_chord_identification_generates_two_hand_voicings(self, generator):
         for _ in range(100):
@@ -694,9 +656,7 @@ class TestChordGeneration:
             assert question.target_answer in question.answer_options
 
     def test_chord_inversion_generates_two_hand_voicings(self, generator):
-        inversion_names = (
-            "Root Position", "First Inversion", "Second Inversion"
-        )
+        inversion_names = ("Root Position", "First Inversion", "Second Inversion")
         for _ in range(100):
             question = generator.generate(
                 EarTrainingLevel.ADVANCED, ExerciseType.CHORD_INVERSION
@@ -704,7 +664,8 @@ class TestChordGeneration:
             assert question.inversion in (0, 1, 2)
             assert question.target_answer == inversion_names[question.inversion]
             assert question.midi_notes == build_piano_chord_voicing(
-                question.starting_note, question.chord_quality,
+                question.starting_note,
+                question.chord_quality,
                 question.inversion,
             )
             assert len(question.midi_notes) == 6
@@ -771,8 +732,8 @@ class TestChordGeneration:
         assert ascending == build_piano_chord_voicing(60, "Major", inversion)
         assert ascending == tuple(sorted(ascending))
 
-class TestQuestionValidation:
 
+class TestQuestionValidation:
     def test_empty_prompt_is_rejected(self):
         with pytest.raises(ValueError):
             EarTrainingQuestion(
@@ -904,29 +865,22 @@ class TestQuestionValidation:
 
 
 class TestDeterministicGeneration:
-
     def test_same_seed_generates_same_questions(self):
-        first = EarTrainingQuestionGenerator(
-            rng=random.Random(1234)
-        )
-        second = EarTrainingQuestionGenerator(
-            rng=random.Random(1234)
-        )
+        first = EarTrainingQuestionGenerator(rng=random.Random(1234))
+        second = EarTrainingQuestionGenerator(rng=random.Random(1234))
 
         first_questions = [
-            first.generate(EarTrainingLevel.INTERMEDIATE)
-            for _ in range(20)
+            first.generate(EarTrainingLevel.INTERMEDIATE) for _ in range(20)
         ]
 
         second_questions = [
-            second.generate(EarTrainingLevel.INTERMEDIATE)
-            for _ in range(20)
+            second.generate(EarTrainingLevel.INTERMEDIATE) for _ in range(20)
         ]
 
         assert first_questions == second_questions
 
-class TestEarTrainingAnswerValidator:
 
+class TestEarTrainingAnswerValidator:
     @staticmethod
     def make_question(
         level,

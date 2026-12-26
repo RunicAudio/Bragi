@@ -41,9 +41,7 @@ class TunerPitchSmoother:
             elapsed = max(0.0, timestamp - self._last_timestamp)
             alpha = 1.0 - math.exp(-elapsed / self.time_constant)
 
-            self._filtered_cents += alpha * (
-                cents - self._filtered_cents
-            )
+            self._filtered_cents += alpha * (cents - self._filtered_cents)
 
         self._active_midi_number = midi_number
         self._last_timestamp = timestamp

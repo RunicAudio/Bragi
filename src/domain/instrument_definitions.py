@@ -25,6 +25,7 @@ MAX_STRING_COUNT = 12
 
 # Supported instrument types.
 
+
 class InstrumentType(str, Enum):
     GUITAR = "Guitar"
     BASS = "Bass"
@@ -34,6 +35,7 @@ class InstrumentType(str, Enum):
 
 
 # Convert notes and frequencies.
+
 
 def note_to_midi_number(note: str, octave: int) -> int:
     """
@@ -48,10 +50,7 @@ def note_to_midi_number(note: str, octave: int) -> int:
 
     spelled_note = parse_note(note)
 
-    return (
-        (octave + 1) * 12
-        + spelled_note.pitch_class
-    )
+    return (octave + 1) * 12 + spelled_note.pitch_class
 
 
 def note_to_frequency(note: str, octave: int) -> float:
@@ -59,12 +58,11 @@ def note_to_frequency(note: str, octave: int) -> float:
 
     midi_number = note_to_midi_number(note, octave)
 
-    return A4_FREQUENCY * (
-        2 ** ((midi_number - A4_MIDI_NUMBER) / 12)
-    )
+    return A4_FREQUENCY * (2 ** ((midi_number - A4_MIDI_NUMBER) / 12))
 
 
 # Store the tuning of one instrument string.
+
 
 @dataclass(frozen=True)
 class TuningString:
@@ -130,6 +128,7 @@ class TuningString:
 
 # Store the full instrument configuration.
 
+
 @dataclass(frozen=True)
 class InstrumentConfiguration:
     """
@@ -158,9 +157,8 @@ class InstrumentConfiguration:
 
         object.__setattr__(self, "instrument_type", instrument_type)
 
-        if (
-            not isinstance(self.string_count, int)
-            or isinstance(self.string_count, bool)
+        if not isinstance(self.string_count, int) or isinstance(
+            self.string_count, bool
         ):
             raise TypeError("String count must be an integer.")
 
@@ -226,17 +224,12 @@ class InstrumentConfiguration:
             if string.string_number == string_number:
                 return string
 
-        raise ValueError(
-            f"String {string_number} does not exist on this instrument."
-        )
+        raise ValueError(f"String {string_number} does not exist on this instrument.")
 
     def get_frequencies(self) -> dict[int, float]:
         """Return open-string frequencies indexed by physical string number."""
 
-        return {
-            string.string_number: string.frequency
-            for string in self.strings
-        }
+        return {string.string_number: string.frequency for string in self.strings}
 
     def to_dict(self) -> dict[str, Any]:
         """Convert the configuration into a JSON-serializable dictionary."""
@@ -275,9 +268,7 @@ class InstrumentConfiguration:
         missing_fields = required_fields - data.keys()
 
         if missing_fields:
-            raise ValueError(
-                f"Missing configuration fields: {sorted(missing_fields)}"
-            )
+            raise ValueError(f"Missing configuration fields: {sorted(missing_fields)}")
 
         strings = tuple(
             TuningString(
@@ -302,7 +293,6 @@ class InstrumentConfiguration:
 # Define the standard tunings for each instrument.
 
 STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
-
     InstrumentType.GUITAR: InstrumentConfiguration(
         instrument_type=InstrumentType.GUITAR,
         string_count=6,
@@ -316,7 +306,6 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
             TuningString(1, "E", 4),
         ),
     ),
-
     InstrumentType.BASS: InstrumentConfiguration(
         instrument_type=InstrumentType.BASS,
         string_count=4,
@@ -328,7 +317,6 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
             TuningString(1, "G", 2),
         ),
     ),
-
     InstrumentType.UKULELE: InstrumentConfiguration(
         instrument_type=InstrumentType.UKULELE,
         string_count=4,
@@ -340,7 +328,6 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
             TuningString(1, "A", 4),
         ),
     ),
-
     InstrumentType.BARITONE_UKULELE: InstrumentConfiguration(
         instrument_type=InstrumentType.BARITONE_UKULELE,
         string_count=4,
@@ -352,7 +339,6 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
             TuningString(1, "E", 4),
         ),
     ),
-
     InstrumentType.BANJO: InstrumentConfiguration(
         instrument_type=InstrumentType.BANJO,
         string_count=5,
@@ -370,6 +356,7 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
 
 # Functions used by the rest of the application.
 
+
 def get_standard_configuration(
     instrument_type: InstrumentType | str,
 ) -> InstrumentConfiguration:
@@ -382,14 +369,10 @@ def get_standard_configuration(
     try:
         instrument_type = InstrumentType(instrument_type)
     except ValueError as exc:
-        raise ValueError(
-            f"Unsupported instrument type: {instrument_type}"
-        ) from exc
+        raise ValueError(f"Unsupported instrument type: {instrument_type}") from exc
 
     if instrument_type not in STANDARD_TUNINGS:
-        raise ValueError(
-            f"No standard tuning defined for {instrument_type.value}."
-        )
+        raise ValueError(f"No standard tuning defined for {instrument_type.value}.")
 
     return STANDARD_TUNINGS[instrument_type]
 
@@ -397,10 +380,7 @@ def get_standard_configuration(
 def get_available_instruments() -> tuple[str, ...]:
     """Return the supported instrument names for the UI."""
 
-    return tuple(
-        instrument.value
-        for instrument in InstrumentType
-    )
+    return tuple(instrument.value for instrument in InstrumentType)
 
 
 def create_custom_configuration(
@@ -418,9 +398,7 @@ def create_custom_configuration(
     try:
         instrument_type = InstrumentType(instrument_type)
     except ValueError as exc:
-        raise ValueError(
-            f"Unsupported instrument type: {instrument_type}"
-        ) from exc
+        raise ValueError(f"Unsupported instrument type: {instrument_type}") from exc
 
     strings = tuple(strings)
 

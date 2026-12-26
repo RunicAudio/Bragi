@@ -146,6 +146,7 @@ def test_scale_recognition_records_one_attempt_after_full_sequence(monkeypatch):
     view._advance_target.assert_called_once()
     assert view._scale_step_index == 3
 
+
 def test_single_note_prompt_does_not_reveal_assigned_string():
     view = TrainerView.__new__(TrainerView)
     view.app_state = SimpleNamespace(
@@ -167,4 +168,3 @@ def test_single_note_prompt_does_not_reveal_assigned_string():
 
     assert view.txt_subtitle.value == "PLAY TARGET NOTE"
     assert view.txt_target.value == "C4"
-

@@ -61,9 +61,7 @@ class InstrumentRepository:
             ).fetchone()
 
             if row is None:
-                configuration = get_standard_configuration(
-                    InstrumentType.GUITAR
-                )
+                configuration = get_standard_configuration(InstrumentType.GUITAR)
 
                 conn.execute(
                     """
@@ -91,9 +89,7 @@ class InstrumentRepository:
     ) -> None:
         """Save an instrument configuration for a specific player."""
         if not isinstance(configuration, InstrumentConfiguration):
-            raise TypeError(
-                "configuration must be an InstrumentConfiguration."
-            )
+            raise TypeError("configuration must be an InstrumentConfiguration.")
 
         configuration_json = json.dumps(configuration.to_dict())
 
@@ -115,4 +111,3 @@ class InstrumentRepository:
                 """,
                 (resolved_player_id, configuration_json),
             )
-

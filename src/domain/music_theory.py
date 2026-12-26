@@ -10,15 +10,9 @@
 
 import math
 
-CHROMATIC_SHARPS = [
-    "C", "C#", "D", "D#", "E", "F",
-    "F#", "G", "G#", "A", "A#", "B"
-]
+CHROMATIC_SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
-CHROMATIC_FLATS = [
-    "C", "Db", "D", "Eb", "E", "F",
-    "Gb", "G", "Ab", "A", "Bb", "B"
-]
+CHROMATIC_FLATS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 
 NATURAL_NOTE_PITCH_CLASSES = {
     "C": 0,
@@ -30,9 +24,10 @@ NATURAL_NOTE_PITCH_CLASSES = {
     "B": 11,
 }
 
-PIANO_MIN_MIDI = 21   # A0
+PIANO_MIN_MIDI = 21  # A0
 PIANO_MAX_MIDI = 108  # C8
 PIANO_KEY_COUNT = 88
+
 
 class MusicTheory:
     """Static utility methods for pitch classes and frequency conversion."""
@@ -89,10 +84,7 @@ class MusicTheory:
         if not math.isfinite(freq) or freq <= 0:
             return None
 
-        midi_num = (
-            12 * math.log2(freq / MusicTheory.A4_FREQ)
-            + MusicTheory.A4_MIDI
-        )
+        midi_num = 12 * math.log2(freq / MusicTheory.A4_FREQ) + MusicTheory.A4_MIDI
 
         return round(midi_num)
 
@@ -103,21 +95,13 @@ class MusicTheory:
 
         Uses A4 = 440 Hz as the reference.
         """
-        if (
-            not isinstance(midi_number, int)
-            or isinstance(midi_number, bool)
-        ):
+        if not isinstance(midi_number, int) or isinstance(midi_number, bool):
             raise ValueError("MIDI number must be an integer.")
 
-        return MusicTheory.A4_FREQ * (
-            2 ** ((midi_number - MusicTheory.A4_MIDI) / 12)
-        )
+        return MusicTheory.A4_FREQ * (2 ** ((midi_number - MusicTheory.A4_MIDI) / 12))
 
     @staticmethod
-    def midi_number_to_note_name(
-        midi_number: int,
-        prefer_flats: bool = False
-    ) -> str:
+    def midi_number_to_note_name(midi_number: int, prefer_flats: bool = False) -> str:
         """
         Convert a MIDI note number into a note name including its octave.
 
@@ -126,27 +110,20 @@ class MusicTheory:
             60 -> C4
             69 -> A4
         """
-        if (
-            not isinstance(midi_number, int)
-            or isinstance(midi_number, bool)
-        ):
+        if not isinstance(midi_number, int) or isinstance(midi_number, bool):
             raise ValueError("MIDI number must be an integer.")
 
         pitch_class = midi_number % 12
         octave = (midi_number // 12) - 1
 
         note_name = MusicTheory.pitch_class_to_note(
-            pitch_class,
-            prefer_flats=prefer_flats
+            pitch_class, prefer_flats=prefer_flats
         )
 
         return f"{note_name}{octave}"
 
     @staticmethod
-    def pitch_class_to_note(
-        pitch_class: int,
-        prefer_flats: bool = False
-    ) -> str:
+    def pitch_class_to_note(pitch_class: int, prefer_flats: bool = False) -> str:
         """
         Convert a pitch class into a note name.
 
@@ -160,8 +137,7 @@ class MusicTheory:
 
     @staticmethod
     def frequency_to_note_info(
-        freq: float,
-        prefer_flats: bool = False
+        freq: float, prefer_flats: bool = False
     ) -> tuple[str, int, float]:
         """
         Convert frequency into note name, pitch class, and cents deviation.
@@ -172,17 +148,13 @@ class MusicTheory:
         if freq <= 0:
             return ("--", -1, 0.0)
 
-        midi_num = (
-            12 * math.log2(freq / MusicTheory.A4_FREQ)
-            + MusicTheory.A4_MIDI
-        )
+        midi_num = 12 * math.log2(freq / MusicTheory.A4_FREQ) + MusicTheory.A4_MIDI
 
         nearest_midi = round(midi_num)
         pitch_class = nearest_midi % 12
 
         note_name = MusicTheory.pitch_class_to_note(
-            pitch_class,
-            prefer_flats=prefer_flats
+            pitch_class, prefer_flats=prefer_flats
         )
 
         nearest_freq = MusicTheory.A4_FREQ * (

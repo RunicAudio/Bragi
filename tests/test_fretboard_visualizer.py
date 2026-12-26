@@ -34,9 +34,9 @@ def test_neck_svg_renders_wood_frets_strings_and_position_markers(
     assert isinstance(svg, str)
     assert isinstance(visualizer._neck_image.src, bytes)
     assert visualizer._neck_image.src.startswith(bytes.fromhex("89504E470D0A1A0A"))
-    assert "<linearGradient id=\"wood\"" in svg
-    assert "<linearGradient id=\"wire\"" in svg
-    assert "<linearGradient id=\"string\"" in svg
+    assert '<linearGradient id="wood"' in svg
+    assert '<linearGradient id="wire"' in svg
+    assert '<linearGradient id="string"' in svg
     assert 'fill="#eee6d1"' in svg
     assert 'r="7.5"' in svg
     assert svg.count('stroke-linecap="round"') == 6
@@ -108,9 +108,7 @@ def test_short_string_markers_begin_at_the_configured_physical_fret():
     visualizer = FretboardVisualizer(configuration)
 
     fifth_string_positions = [
-        position
-        for position in visualizer._positions
-        if position.string_number == 5
+        position for position in visualizer._positions if position.string_number == 5
     ]
     assert fifth_string_positions
     assert min(position.fret for position in fifth_string_positions) == 5
@@ -144,7 +142,6 @@ def test_fretboard_images_are_layered_and_centered(visualizer):
     assert visualizer.alignment == ft.Alignment.CENTER
 
 
-
 @pytest.mark.parametrize(
     "instrument_type, expected_string_count",
     [
@@ -169,24 +166,19 @@ def test_visualizer_adapts_string_geometry_and_labels_to_instrument(
     assert configuration.tuning_name.upper() in svg
 
     y_positions = [
-        visualizer._string_y(index)
-        for index in range(expected_string_count)
+        visualizer._string_y(index) for index in range(expected_string_count)
     ]
     assert y_positions == sorted(y_positions)
     assert len(set(y_positions)) == expected_string_count
 
 
 def test_four_string_instrument_uses_available_neck_height():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.BASS)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.BASS))
 
     first_y = visualizer._string_y(0)
     last_y = visualizer._string_y(3)
 
-    lane_height = (
-        visualizer.HEIGHT - visualizer.TOP - visualizer.BOTTOM
-    ) / 4
+    lane_height = (visualizer.HEIGHT - visualizer.TOP - visualizer.BOTTOM) / 4
     assert first_y == pytest.approx(visualizer.TOP + lane_height / 2)
     assert last_y == pytest.approx(
         visualizer.HEIGHT - visualizer.BOTTOM - lane_height / 2
@@ -223,11 +215,8 @@ def test_custom_tuning_is_reflected_in_visual_string_labels():
     assert "1  D4" in svg
 
 
-
 def test_open_string_markers_are_on_headstock_side_of_nut():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.GUITAR)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.GUITAR))
     open_position = next(
         position for position in visualizer._positions if position.fret == 0
     )
@@ -242,24 +231,16 @@ def test_open_string_markers_are_on_headstock_side_of_nut():
 
 
 def test_fret_labels_are_centered_inside_their_numbered_fret_spaces():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.GUITAR)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.GUITAR))
     svg = visualizer._build_neck_svg()
 
     for fret in (1, 2, 3, 5, 7, 9, 12):
         expected_x = visualizer._fret_center_x(fret)
-        assert (
-            f'<text x="{expected_x:.2f}" y="12"'
-            in svg
-        )
-
+        assert f'<text x="{expected_x:.2f}" y="12"' in svg
 
 
 def test_nut_is_a_distinct_component_before_the_first_fret_wire():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.GUITAR)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.GUITAR))
     svg = visualizer._build_neck_svg()
     nut_exit = visualizer.NUT_X + visualizer.NUT_WIDTH
     first_fret_x = visualizer._fret_x(1)
@@ -267,12 +248,10 @@ def test_nut_is_a_distinct_component_before_the_first_fret_wire():
     assert (
         f'<rect x="{visualizer.NUT_X}" y="12" '
         f'width="{visualizer.NUT_WIDTH}" '
-        f'height="{visualizer.HEIGHT-24}"'
+        f'height="{visualizer.HEIGHT - 24}"'
     ) in svg
     assert first_fret_x > nut_exit
-    assert visualizer._fret_center_x(0) == pytest.approx(
-        (nut_exit + first_fret_x) / 2
-    )
+    assert visualizer._fret_center_x(0) == pytest.approx((nut_exit + first_fret_x) / 2)
 
 
 @pytest.mark.parametrize(
@@ -286,33 +265,25 @@ def test_nut_is_a_distinct_component_before_the_first_fret_wire():
     ],
 )
 def test_string_edge_margins_are_half_the_string_lane_spacing(instrument_type):
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(instrument_type)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(instrument_type))
     count = len(visualizer._strings)
-    lane_height = (
-        visualizer.HEIGHT - visualizer.TOP - visualizer.BOTTOM
-    ) / count
+    lane_height = (visualizer.HEIGHT - visualizer.TOP - visualizer.BOTTOM) / count
 
     top_margin = visualizer._string_y(0) - visualizer.TOP
     bottom_margin = (
-        visualizer.HEIGHT - visualizer.BOTTOM
-        - visualizer._string_y(count - 1)
+        visualizer.HEIGHT - visualizer.BOTTOM - visualizer._string_y(count - 1)
     )
 
     assert top_margin == pytest.approx(lane_height / 2)
     assert bottom_margin == pytest.approx(lane_height / 2)
 
 
-
 def test_headstock_curves_into_a_distinct_nut_before_the_first_fret():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.GUITAR)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.GUITAR))
     svg = visualizer._build_neck_svg()
     nut_exit = visualizer.NUT_X + visualizer.NUT_WIDTH
 
-    assert "<path d=\"M " in svg
+    assert '<path d="M ' in svg
     assert f'x="{visualizer.NUT_X}" y="12"' in svg
     assert visualizer.NUT_X > visualizer.LEFT
     assert visualizer._fret_x(0) == pytest.approx(nut_exit)
@@ -344,16 +315,12 @@ def test_invalid_display_width_is_rejected(display_width):
         )
 
 
-
 def test_banjo_headstock_only_shows_tuners_for_full_length_strings():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.BANJO)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.BANJO))
     svg = visualizer._build_neck_svg()
 
     assert len(visualizer._headstock_strings) == 4
     assert svg.count('r="4.2"') == 4
-
 
 
 def test_neck_svg_is_well_formed_and_uses_renderer_compatible_features(
@@ -367,19 +334,16 @@ def test_neck_svg_is_well_formed_and_uses_renderer_compatible_features(
     assert "filter=" not in svg
     assert "<linearGradient" in svg
 
+
 def test_numbered_fret_centers_are_between_their_correct_fret_wires():
-    visualizer = FretboardVisualizer(
-        get_standard_configuration(InstrumentType.GUITAR)
-    )
+    visualizer = FretboardVisualizer(get_standard_configuration(InstrumentType.GUITAR))
 
     for fret in range(1, 13):
-        expected_x = (
-            visualizer._fret_x(fret - 1)
-            + visualizer._fret_x(fret)
-        ) / 2
+        expected_x = (visualizer._fret_x(fret - 1) + visualizer._fret_x(fret)) / 2
 
         assert visualizer._fret_center_x(fret) == pytest.approx(expected_x)
-        
+
+
 def test_resize_to_width_preserves_aspect_ratio_and_layer_alignment(
     visualizer,
 ):
@@ -456,9 +420,8 @@ def test_invalid_target_string_number_is_rejected(
     invalid_string_number,
 ):
     with pytest.raises(ValueError):
-        visualizer.set_highlights(
-            target_string_number=invalid_string_number
-        )
+        visualizer.set_highlights(target_string_number=invalid_string_number)
+
 
 def test_constructor_can_show_intended_string_with_exact_target_note():
     configuration = get_standard_configuration(InstrumentType.GUITAR)
@@ -473,4 +436,3 @@ def test_constructor_can_show_intended_string_with_exact_target_note():
     assert visualizer._target_midi_number == 64
     assert visualizer._target_string_number == 2
     assert "#ffb300" in visualizer._marker_image.src
-

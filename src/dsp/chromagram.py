@@ -64,10 +64,18 @@ class ChromagramAnalyzer:
         filtered = integrated.copy()
         for pc in range(12):
             if integrated[pc] > 0.60:
-                filtered[(pc + 7) % 12] = max(0.0, filtered[(pc + 7) % 12] - 0.35 * integrated[pc])
-                filtered[(pc + 4) % 12] = max(0.0, filtered[(pc + 4) % 12] - 0.20 * integrated[pc])
+                filtered[(pc + 7) % 12] = max(
+                    0.0, filtered[(pc + 7) % 12] - 0.35 * integrated[pc]
+                )
+                filtered[(pc + 4) % 12] = max(
+                    0.0, filtered[(pc + 4) % 12] - 0.20 * integrated[pc]
+                )
 
-        candidates = [(pc, filtered[pc]) for pc in range(12) if filtered[pc] >= self.chroma_threshold]
+        candidates = [
+            (pc, filtered[pc])
+            for pc in range(12)
+            if filtered[pc] >= self.chroma_threshold
+        ]
         candidates.sort(key=lambda item: item[1], reverse=True)
         active_pcs = {pc for pc, _ in candidates[: self.max_active_pcs]}
 

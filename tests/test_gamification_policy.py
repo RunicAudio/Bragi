@@ -17,6 +17,7 @@ from domain.gamification_policy import (
 
 # Check player level calculations.
 
+
 @pytest.mark.parametrize(
     ("total_xp", "expected_level"),
     [
@@ -49,55 +50,75 @@ def test_calculate_level_increases_at_threshold():
 
 # Check experience point calculations.
 
+
 def test_incorrect_attempt_awards_zero_xp():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=False,
-        response_time_sec=1.0,
-        streak=10,
-    ) == 0
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=False,
+            response_time_sec=1.0,
+            streak=10,
+        )
+        == 0
+    )
 
 
 def test_correct_attempt_base_xp():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=3.0,
-        streak=0,
-    ) == 15
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=3.0,
+            streak=0,
+        )
+        == 15
+    )
 
 
 def test_correct_attempt_under_two_seconds_gets_speed_bonus():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=1.5,
-        streak=0,
-    ) == 25
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=1.5,
+            streak=0,
+        )
+        == 25
+    )
 
 
 def test_exactly_two_seconds_gets_speed_bonus():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=2.0,
-        streak=0,
-    ) == 25
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=2.0,
+            streak=0,
+        )
+        == 25
+    )
 
 
 def test_over_two_seconds_does_not_get_speed_bonus():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=2.01,
-        streak=0,
-    ) == 15
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=2.01,
+            streak=0,
+        )
+        == 15
+    )
 
 
 def test_zero_response_time_does_not_get_speed_bonus():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=0.0,
-        streak=0,
-    ) == 15
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=0.0,
+            streak=0,
+        )
+        == 15
+    )
 
 
 # Check practice streak bonuses.
+
 
 @pytest.mark.parametrize(
     ("streak", "expected_xp"),
@@ -117,30 +138,40 @@ def test_zero_response_time_does_not_get_speed_bonus():
     ],
 )
 def test_streak_bonus_calculation(streak, expected_xp):
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=3.0,
-        streak=streak,
-    ) == expected_xp
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=3.0,
+            streak=streak,
+        )
+        == expected_xp
+    )
 
 
 def test_speed_and_streak_bonuses_stack():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=1.0,
-        streak=6,
-    ) == 35
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=1.0,
+            streak=6,
+        )
+        == 35
+    )
 
 
 def test_streak_bonus_is_capped():
-    assert GamificationPolicy.calculate_attempt_xp(
-        is_correct=True,
-        response_time_sec=3.0,
-        streak=100,
-    ) == 35
+    assert (
+        GamificationPolicy.calculate_attempt_xp(
+            is_correct=True,
+            response_time_sec=3.0,
+            streak=100,
+        )
+        == 35
+    )
 
 
 # Check Hero Boss progress.
+
 
 def test_hero_boss_default_progress():
     boss = HeroBossProgress()
@@ -220,6 +251,7 @@ def test_hero_boss_progress_can_exceed_requirement():
 
 # Check badge definitions.
 
+
 def test_system_badges_contains_40_badges():
     assert len(SYSTEM_BADGES) == 40
 
@@ -235,10 +267,7 @@ def test_system_badge_ids_are_unique():
     ["TRAINER", "TUNER", "EAR_TRAINING", "ANALYTICS"],
 )
 def test_badges_have_valid_view_categories(category):
-    assert any(
-        badge.view_category == category
-        for badge in SYSTEM_BADGES
-    )
+    assert any(badge.view_category == category for badge in SYSTEM_BADGES)
 
 
 def test_all_badges_have_required_fields():
@@ -261,16 +290,24 @@ def test_badge_tiers_are_valid():
     for badge in SYSTEM_BADGES:
         assert badge.tier in valid_tiers
 
+
 def test_unimplemented_badges_are_marked_as_planned():
     planned_ids = {
         "tr_a3",
-        "tn_b1", "tn_b2", "tn_b3", "tn_i1", "tn_i2",
-        "tn_i3", "tn_a1", "tn_a2", "tn_a3", "tn_a4",
-        "an_i2", "an_a2",
+        "tn_b1",
+        "tn_b2",
+        "tn_b3",
+        "tn_i1",
+        "tn_i2",
+        "tn_i3",
+        "tn_a1",
+        "tn_a2",
+        "tn_a3",
+        "tn_a4",
+        "an_i2",
+        "an_a2",
     }
-    planned = {
-        badge.id for badge in SYSTEM_BADGES if not badge.available
-    }
+    planned = {badge.id for badge in SYSTEM_BADGES if not badge.available}
 
     assert planned == planned_ids
     assert sum(badge.available for badge in SYSTEM_BADGES) == 27
