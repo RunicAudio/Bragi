@@ -145,8 +145,11 @@ class FretboardVisualizer(ft.Container):
         return nut_exit + scale_length * (fret_ratio / board_ratio)
 
     def _fret_center_x(self, fret: int) -> float:
-        """Return the center of the physical fret space (0 is the open space)."""
-        return (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
+        """Return the center of the numbered fret space (0 is the open space)."""
+        if fret == 0:
+            return (self._fret_x(0) + self._fret_x(1)) / 2
+
+        return (self._fret_x(fret - 1) + self._fret_x(fret)) / 2
 
     def _string_y(self, index: float) -> float:
         """Distribute any supported string count evenly across the neck."""

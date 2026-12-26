@@ -366,3 +366,16 @@ def test_neck_svg_is_well_formed_and_uses_renderer_compatible_features(
     assert "<filter" not in svg
     assert "filter=" not in svg
     assert "<linearGradient" in svg
+
+def test_numbered_fret_centers_are_between_their_correct_fret_wires():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.GUITAR)
+    )
+
+    for fret in range(1, 13):
+        expected_x = (
+            visualizer._fret_x(fret - 1)
+            + visualizer._fret_x(fret)
+        ) / 2
+
+        assert visualizer._fret_center_x(fret) == pytest.approx(expected_x)
