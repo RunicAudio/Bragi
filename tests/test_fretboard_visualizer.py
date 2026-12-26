@@ -421,3 +421,41 @@ def test_resize_to_width_never_exceeds_original_width(visualizer):
 def test_invalid_resize_width_is_rejected(visualizer, width):
     with pytest.raises(ValueError):
         visualizer.resize_to_width(width)
+
+
+def test_target_string_is_highlighted_in_marker_svg(
+    visualizer: FretboardVisualizer,
+):
+    string_number = visualizer._strings[0].string_number
+
+    visualizer.set_highlights(target_string_number=string_number)
+
+    svg = visualizer._marker_image.src
+
+    assert f'stroke="{visualizer.TARGET}"' in svg
+    assert 'stroke-width="6"' in svg
+    assert 'stroke-width="3"' in svg
+
+
+def test_target_string_highlight_can_be_cleared(
+    visualizer: FretboardVisualizer,
+):
+    string_number = visualizer._strings[0].string_number
+
+    visualizer.set_highlights(target_string_number=string_number)
+    assert f'stroke="{visualizer.TARGET}"' in visualizer._marker_image.src
+
+    visualizer.set_highlights(target_string_number=None)
+
+    assert f'stroke="{visualizer.TARGET}"' not in visualizer._marker_image.src
+
+
+@pytest.mark.parametrize("invalid_string_number", [99, True, False, 1.5, "1"])
+def test_invalid_target_string_number_is_rejected(
+    visualizer: FretboardVisualizer,
+    invalid_string_number,
+):
+    with pytest.raises(ValueError):
+        visualizer.set_highlights(
+            target_string_number=invalid_string_number
+        )
