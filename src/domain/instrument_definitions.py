@@ -84,14 +84,15 @@ class TuningString:
     note: str
     octave: int
     is_short: bool = False
+    start_fret: int = 0
 
     def __post_init__(self) -> None:
         if (
-            not isinstance(self.string_number, int)
-            or isinstance(self.string_number, bool)
-            or self.string_number < 1
+            not isinstance(self.start_fret, int)
+            or isinstance(self.start_fret, bool)
+            or self.start_fret < 0
         ):
-            raise ValueError("String number must be a positive integer.")
+            raise ValueError("Starting fret must be a non-negative integer.")
 
         if not isinstance(self.octave, int) or isinstance(self.octave, bool):
             raise TypeError("String octave must be an integer.")
