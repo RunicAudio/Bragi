@@ -24,8 +24,9 @@ class FretboardVisualizer(ft.Container):
     HEIGHT = 252
     LEFT = 48
     RIGHT = 88
-    TOP = 38
-    BOTTOM = 47
+    NUT_WIDTH = 8
+    TOP = 12
+    BOTTOM = 12
     NECK_END = WIDTH - RIGHT
     WOOD = "#49301f"
     TARGET = "#ffb300"
@@ -114,10 +115,11 @@ class FretboardVisualizer(ft.Container):
 
     def _fret_x(self, fret: float) -> float:
         """Return the equal-tempered physical fret position on the neck."""
-        scale_length = self.NECK_END - self.LEFT
+        nut_exit = self.LEFT + self.NUT_WIDTH
+        scale_length = self.NECK_END - nut_exit
         board_ratio = 1.0 - math.pow(2.0, -(self.end_fret + 1) / 12.0)
         fret_ratio = 1.0 - math.pow(2.0, -fret / 12.0)
-        return self.LEFT + scale_length * (fret_ratio / board_ratio)
+        return nut_exit + scale_length * (fret_ratio / board_ratio)
 
     def _fret_center_x(self, fret: int) -> float:
         """Return the center of the physical fret space (0 is the open space)."""
@@ -125,10 +127,13 @@ class FretboardVisualizer(ft.Container):
 
     def _string_y(self, index: float) -> float:
         """Distribute any supported string count evenly across the neck."""
-        if len(self._strings) == 1:
-            return (self.TOP + self.HEIGHT - self.BOTTOM) / 2
-        available_height = self.HEIGHT - self.TOP - self.BOTTOM
-        return self.TOP + index * available_height / (len(self._strings) - 1)
+        board_top = self.TOP
+        board_bottom = self.HEIGHT - self.BOTTOM
+        available_height = board_bottom - board_top
+        # Place each string at the center of an equal-height lane. This gives
+        # the top and bottom strings the same half-spacing edge margin.
+        lane_height = available_height / len(self._strings)
+        return board_top + lane_height * (index + 0.5)
 
     def _build_neck_svg(self) -> str:
         """Create the static wood, fret-wire, nut, string and inlay artwork."""
@@ -173,17 +178,19 @@ class FretboardVisualizer(ft.Container):
                 'fill="none" stroke="#c18a58" stroke-opacity=".10" stroke-width="1"/>'
             )
 
+        # The nut is a separate physical component before fret 1. Its
+        # right edge defines the open-string fret space boundary.
+        if self.start_fret == 0:
+            body.append(
+                f'<rect x="{self.LEFT}" y="12" width="{self.NUT_WIDTH}" height="{height-24}" rx="2" fill="#eee6d1" stroke="#7d7669" stroke-width="1"/>'
+            )
+
         # Fret wires are placed using the physical 12th-root-of-two spacing.
-        for fret in range(self.start_fret, self.end_fret + 1):
+        for fret in range(max(1, self.start_fret), self.end_fret + 1):
             x = self._fret_x(fret)
-            if fret == 0:
-                body.append(
-                    f'<rect x="{x-3.5:.2f}" y="12" width="7" height="{height-24}" rx="2" fill="#eee6d1" stroke="#7d7669" stroke-width="1"/>'
-                )
-            else:
-                body.append(
-                    f'<rect x="{x-1.5:.2f}" y="13" width="3" height="{height-26}" fill="url(#wire)" opacity=".95"/>'
-                )
+            body.append(
+                f'<rect x="{x-1.5:.2f}" y="13" width="3" height="{height-26}" fill="url(#wire)" opacity=".95"/>'
+            )
 
         # Traditional single and double position markers.
         marker_frets = (3, 5, 7, 9, 12, 15, 17, 19, 21)
