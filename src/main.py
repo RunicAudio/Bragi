@@ -29,14 +29,16 @@ from ui.views.trainer_view import TrainerView
 from ui.views.tuner_view import TunerView
 
 
-def main(page: ft.Page) -> None:
+async def main(page: ft.Page) -> None:
     configure_logging()
     page.title = "Bragi - Fretboard Mastery"
     page.window.icon = str(SRC_DIR / "assets" / "icons/icon_windows.ico")
-    page.window.width = 1440
-    page.window.height = 900
-    page.window.min_width = 1100
-    page.window.min_height = 750
+    # Use a comfortable default size while allowing smaller displays.
+    page.window.width = 1280
+    page.window.height = 800
+    page.window.min_width = 960
+    page.window.min_height = 640
+    page.window.resizable = True
     # Keep the dark theme consistent with the rest of Bragi.
     page.dark_theme = ft.Theme(
         surfaces=ft.ThemeSurfaces.TONAL,
@@ -109,9 +111,15 @@ def main(page: ft.Page) -> None:
 
     page.window.on_event = on_window_event
 
+    # Center the fully initialized window before showing it to the user.
+    await page.window.center()
+    page.window.visible = True
+    page.update()
+
 
 if __name__ == "__main__":
     ft.run(
         main,
         assets_dir=str(SRC_DIR / "assets"),
+        view=ft.AppView.FLET_APP_HIDDEN,
     )
