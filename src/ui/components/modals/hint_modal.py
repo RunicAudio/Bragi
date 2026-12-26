@@ -12,6 +12,7 @@ import flet as ft
 
 from core.app_state import AppState, TrainerSubMode
 from domain.chord_theory import CHORD_FORMULAS, explain_chord
+from domain.fretboard_engine import FretboardEngine
 from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
 from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
@@ -131,17 +132,12 @@ class HintModal(ft.AlertDialog):
 
     def _fretboard_positions(self, pitch_class: int) -> list[str]:
         configuration = self.app_state.instrument_configuration
-        positions = []
-        for string in configuration.strings:
-            max_fret = 0 if string.is_short else configuration.fret_count
-            for fret in range(max_fret + 1):
-                midi_number = string.midi_number + fret
-                if midi_number % 12 == pitch_class:
-                    positions.append(
-                        f"String {string.string_number}, fret {fret} "
-                        f"({MusicTheory.midi_number_to_note_name(midi_number)})"
-                    )
-        return positions
+        engine = FretboardEngine(configuration)
+        return [
+            f"String {position.string_number}, fret {position.fret} "
+            f"({position.note_name})"
+            for position in engine.find_pitch_class_positions(pitch_class)
+        ]
 
     def _build_single_note_content(self) -> ft.Control:
         note_name = self.app_state.target_note_name
@@ -155,7 +151,7 @@ class HintModal(ft.AlertDialog):
 
         try:
             string = configuration.get_string(string_number)
-            fret = midi_number - string.midi_number
+            fret = string.start_fret + midi_number - string.midi_number
             location = (
                 f"String {string_number} is tuned to {string.note_name}; "
                 f"the target is at fret {fret}."
