@@ -116,9 +116,9 @@ class FretboardVisualizer(ft.Container):
     def _fret_x(self, fret: float) -> float:
         """Return the equal-tempered physical fret position on the neck."""
         scale_length = self.NECK_END - self.LEFT
-        return self.LEFT + scale_length * (
-            1.0 - math.pow(2.0, -fret / 12.0)
-        )
+        board_ratio = 1.0 - math.pow(2.0, -(self.end_fret + 1) / 12.0)
+        fret_ratio = 1.0 - math.pow(2.0, -fret / 12.0)
+        return self.LEFT + scale_length * (fret_ratio / board_ratio)
 
     def _string_y(self, index: int) -> float:
         return self.TOP + index * self.STRING_GAP
