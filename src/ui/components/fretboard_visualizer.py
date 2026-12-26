@@ -289,7 +289,7 @@ class FretboardVisualizer(ft.Container):
             if max(1, self.start_fret) <= fret <= self.end_fret:
                 x = self._fret_center_x(fret)
                 body.append(
-                    f'<text x="{x:.2f}" y="18" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#e7d5b7" opacity=".9">{fret}</text>'
+                    f'<text x="{x:.2f}" y="12" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#e7d5b7" opacity=".9">{fret}</text>'
                 )
 
         body.append("</svg>")
