@@ -8,6 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Tests for the SVG fretboard renderer and live note markers."""
 
+import xml.etree.ElementTree as ET
+
 import flet as ft
 import pytest
 
@@ -348,3 +350,16 @@ def test_banjo_headstock_only_shows_tuners_for_full_length_strings():
 
     assert len(visualizer._headstock_strings) == 4
     assert svg.count('r="4.2"') == 4
+
+
+
+def test_neck_svg_is_well_formed_and_uses_renderer_compatible_features(
+    visualizer: FretboardVisualizer,
+):
+    svg = visualizer._neck_image.src
+    root = ET.fromstring(svg)
+
+    assert root.tag.endswith("svg")
+    assert "<filter" not in svg
+    assert "filter=" not in svg
+    assert "<linearGradient" in svg
