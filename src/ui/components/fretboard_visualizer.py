@@ -94,6 +94,7 @@ class FretboardVisualizer(ft.Container):
         self._target_midi_number: int | None = None
         self._live_midi_number: int | None = None
         self._live_is_acceptable: bool | None = None
+        self._target_string_number: int | None = None
 
         self._neck_svg = self._build_neck_svg()
         self._neck_image = ft.Image(
@@ -315,35 +316,80 @@ class FretboardVisualizer(ft.Container):
         return None
 
     def _build_marker_svg(self) -> str:
-        """Build only the transparent note-marker layer."""
+        """Build the transparent string-highlight and note-marker layer."""
         parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.WIDTH}" height="{self.HEIGHT}" viewBox="0 0 {self.WIDTH} {self.HEIGHT}">'
+            f'<svg xmlns="http://www.w3.org/2000/svg" '
+            f'width="{self.WIDTH}" height="{self.HEIGHT}" '
+            f'viewBox="0 0 {self.WIDTH} {self.HEIGHT}">'
         ]
+
+        # Highlight the intended string without revealing the target fret.
+        if self._target_string_number is not None:
+            target_index = next(
+                (
+                    index
+                    for index, string in enumerate(self._strings)
+                    if string.string_number == self._target_string_number
+                ),
+                None,
+            )
+
+            if target_index is not None:
+                string = self._strings[target_index]
+                y = self._string_y(target_index)
+                x_start = self._fret_x(
+                    max(self.start_fret, string.start_fret)
+                )
+
+                parts.append(
+                    f'<path d="M {x_start:.2f} {y:.2f} '
+                    f'L {self.NECK_END + 5} {y:.2f}" '
+                    f'stroke="{self.TARGET}" stroke-width="6" '
+                    'stroke-linecap="round" opacity=".32"/>'
+                )
+
+                parts.append(
+                    f'<path d="M {x_start:.2f} {y:.2f} '
+                    f'L {self.NECK_END + 5} {y:.2f}" '
+                    f'stroke="{self.TARGET}" stroke-width="3" '
+                    'stroke-linecap="round" opacity=".95"/>'
+                )
+
         for position in self._positions:
             color = self._marker_color(position)
             if color is None:
                 continue
+
             string_index = next(
                 index for index, string in enumerate(self._strings)
                 if string.string_number == position.string_number
             )
             y = self._string_y(string_index)
             fret = position.fret
+
             radius = 13 if position.midi_number in (
-                self._target_midi_number, self._live_midi_number
+                self._target_midi_number,
+                self._live_midi_number,
             ) else 11
-            # Open-string markers sit immediately outside the nut,
-            # on the headstock side, rather than inside the open fret space.
+
             x = (
                 self.NUT_X - radius
                 if fret == 0 and self.start_fret == 0
                 else self._fret_center_x(fret)
             )
+
             note = html.escape(position.note_name)
+
             parts.append(
-                f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{radius}" fill="{color}" stroke="#101820" stroke-width="1.8" opacity=".97"/>'
-                f'<text x="{x:.2f}" y="{y+3.5:.2f}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#101820">{note}</text>'
+                f'<circle cx="{x:.2f}" cy="{y:.2f}" '
+                f'r="{radius}" fill="{color}" '
+                'stroke="#101820" stroke-width="1.8" opacity=".97"/>'
+                f'<text x="{x:.2f}" y="{y+3.5:.2f}" '
+                'text-anchor="middle" font-family="Arial,sans-serif" '
+                'font-size="9" font-weight="700" '
+                f'fill="#101820">{note}</text>'
             )
+
         parts.append("</svg>")
         return "".join(parts)
 
@@ -396,7 +442,20 @@ class FretboardVisualizer(ft.Container):
         target_midi_number: int | None = None,
         live_midi_number: int | None = None,
         live_is_acceptable: bool | None = None,
+        target_string_number: int | None = None,
     ) -> None:
+        valid_string_numbers = {
+            string.string_number for string in self._strings
+        }
+
+        if (
+            target_string_number is not None
+            and target_string_number not in valid_string_numbers
+        ):
+            raise ValueError(
+                "target_string_number must identify a string "
+                "on the active instrument."
+            )
         """Update the transparent marker layer without rebuilding the neck."""
         highlighted_pcs = set(pitch_classes or ())
         if any(
@@ -417,6 +476,7 @@ class FretboardVisualizer(ft.Container):
         if live_is_acceptable is not None and not isinstance(live_is_acceptable, bool):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
+        self._target_string_number = target_string_number
         self._highlighted_pitch_classes = highlighted_pcs
         self._target_midi_number = target_midi_number
         self._live_midi_number = live_midi_number
