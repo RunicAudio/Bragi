@@ -90,9 +90,12 @@ def test_fret_positions_follow_equal_tempered_physical_spacing(
 
     assert x0 < x1 < x2 < x12
     assert x1 - x0 > x2 - x1
-    assert x12 == pytest.approx(
-        visualizer.LEFT + (visualizer.NECK_END - visualizer.LEFT) / 2
+    expected_twelfth_fret = visualizer.LEFT + (
+        (visualizer.NECK_END - visualizer.LEFT)
+        * 0.5
+        / (1.0 - 2.0 ** (-(visualizer.end_fret + 1) / 12.0))
     )
+    assert x12 == pytest.approx(expected_twelfth_fret)
 
 
 def test_short_string_markers_begin_at_the_configured_physical_fret():
