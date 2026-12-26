@@ -54,7 +54,8 @@ def test_banjo_short_string_begins_at_physical_fret_five():
 
 def test_banjo_short_string_is_excluded_before_its_start_fret():
     engine = FretboardEngine(get_standard_configuration(InstrumentType.BANJO))
-    assert engine.find_pitch_class_positions(7, end_fret=4) == []
+    positions = engine.positions(end_fret=4)
+    assert all(position.string_number != 5 for position in positions)
 
 
 def test_exact_midi_search_returns_multiple_locations():
