@@ -78,7 +78,6 @@ class TunerView(ft.Container):
                             ]
                         ),
                         width=280,
-                        max_width=280,
                         height=40,
                         bgcolor=ft.Colors.with_opacity(0.38, ft.Colors.BLACK),
                         border_radius=20,
@@ -91,12 +90,10 @@ class TunerView(ft.Container):
                 tight=True,
             ),
             width=340,
-            max_width=340,
-            max_height=340,
-            aspect_ratio=1,
+            height=340,
             bgcolor=ft.Colors.with_opacity(0.6, "#2A2A3C"),
             border=ft.Border.all(4, ft.Colors.AMBER_400),
-            border_radius=999,
+            border_radius=170,
             padding=28,
             alignment=ft.Alignment.CENTER,
         )
