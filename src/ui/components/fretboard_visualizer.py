@@ -47,6 +47,7 @@ class FretboardVisualizer(ft.Container):
         start_fret: int = 0,
         end_fret: int | None = None,
         display_width: int | None = None,
+        target_string_number: int | None = None,
     ) -> None:
         if end_fret is None:
             end_fret = configuration.fret_count
@@ -135,6 +136,7 @@ class FretboardVisualizer(ft.Container):
             target_midi_number=target_midi_number,
             live_midi_number=live_midi_number,
             live_is_acceptable=live_is_acceptable,
+            target_string_number=target_string_number,
         )
 
     def _fret_x(self, fret: float) -> float:
