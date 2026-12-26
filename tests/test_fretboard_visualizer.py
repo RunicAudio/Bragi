@@ -71,6 +71,7 @@ def test_pitch_class_highlights_cover_all_octaves_and_can_be_cleared(
         {"target_midi_number": -1},
         {"live_midi_number": 128},
         {"live_is_acceptable": "yes"},
+        {"live_is_acceptable": 1},
     ],
 )
 def test_invalid_highlight_values_are_rejected(kwargs):
