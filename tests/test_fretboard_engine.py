@@ -116,3 +116,65 @@ def test_invalid_pitch_class_and_midi_inputs_are_rejected():
         engine.find_pitch_class_positions(12)
     with pytest.raises(ValueError):
         engine.find_midi_positions(128)
+
+
+
+@pytest.mark.parametrize(
+    "instrument_type",
+    [
+        InstrumentType.GUITAR,
+        InstrumentType.BASS,
+        InstrumentType.UKULELE,
+        InstrumentType.BARITONE_UKULELE,
+        InstrumentType.BANJO,
+    ],
+)
+def test_every_standard_instrument_open_strings_match_its_tuning(
+    instrument_type: InstrumentType,
+):
+    configuration = get_standard_configuration(instrument_type)
+    engine = FretboardEngine(configuration)
+    open_positions = engine.positions(end_fret=0)
+
+    expected_open_strings = {
+        string.string_number: string.midi_number
+        for string in configuration.strings
+        if string.start_fret == 0
+    }
+    actual_open_strings = {
+        position.string_number: position.midi_number
+        for position in open_positions
+    }
+
+    assert actual_open_strings == expected_open_strings
+
+
+@pytest.mark.parametrize(
+    "instrument_type",
+    [
+        InstrumentType.GUITAR,
+        InstrumentType.BASS,
+        InstrumentType.UKULELE,
+        InstrumentType.BARITONE_UKULELE,
+        InstrumentType.BANJO,
+    ],
+)
+def test_every_standard_instrument_advances_each_string_by_semitones(
+    instrument_type: InstrumentType,
+):
+    configuration = get_standard_configuration(instrument_type)
+    engine = FretboardEngine(configuration)
+
+    for string in configuration.strings:
+        first_fretted_position = engine.positions(
+            start_fret=string.start_fret,
+            end_fret=string.start_fret + 1,
+        )
+        by_fret = {
+            position.fret: position
+            for position in first_fretted_position
+            if position.string_number == string.string_number
+        }
+
+        assert by_fret[string.start_fret].midi_number == string.midi_number
+        assert by_fret[string.start_fret + 1].midi_number == string.midi_number + 1
