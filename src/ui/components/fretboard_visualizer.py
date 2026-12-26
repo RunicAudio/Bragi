@@ -81,7 +81,7 @@ class FretboardVisualizer(ft.Container):
             src=self._build_neck_svg(),
             width=self.WIDTH,
             height=self.HEIGHT,
-            fit=ft.ImageFit.FILL,
+            fit=ft.BoxFit.FILL,
             anti_alias=True,
             semantics_label=f"{configuration.instrument_type.value} fretboard",
         )
@@ -89,7 +89,7 @@ class FretboardVisualizer(ft.Container):
             src=self._build_marker_svg(),
             width=self.WIDTH,
             height=self.HEIGHT,
-            fit=ft.ImageFit.FILL,
+            fit=ft.BoxFit.FILL,
             anti_alias=True,
             semantics_label="Fretboard note targets and detected notes",
         )
