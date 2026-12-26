@@ -268,6 +268,7 @@ class HintModal(ft.AlertDialog):
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
                 pitch_classes=scale_pitch_classes,
+                target_midi_number=self.app_state.target_midi_number,
                 end_fret=min(
                     12, self.app_state.instrument_configuration.fret_count
                 ),
@@ -293,25 +294,50 @@ class HintModal(ft.AlertDialog):
         )
         return ft.Column(controls=controls, tight=True, spacing=8)
 
+    def _build_chord_fretboard_section(self) -> list[ft.Control]:
+        """Show every chord tone across the configured instrument fretboard."""
+        explanation = self._chord_explanation
+        root, quality = self._parse_chord_name(
+            self.app_state.target_chord_name
+        )
+        chord_pitch_classes = set(get_chord_pitch_classes(root, quality))
+        tone_names = " · ".join(tone.note_name for tone in explanation.tones)
+        map_title = "Arpeggio notes" if self.is_arpeggio else "Chord notes"
+
+        return self._section(
+            "Fretboard map",
+            self._body(f"{map_title}: {tone_names}."),
+            self._body(
+                "Every occurrence of these chord tones is highlighted across "
+                "the configured fretboard."
+            ),
+            FretboardVisualizer(
+                self.app_state.instrument_configuration,
+                pitch_classes=chord_pitch_classes,
+                end_fret=min(
+                    12, self.app_state.instrument_configuration.fret_count
+                ),
+                display_width=600,
+            ),
+        )
+
     def _build_chord_intro(self) -> ft.Control:
         explanation = self._chord_explanation
         action = "Pick the chord tones separately and let each note ring clearly." if self.is_arpeggio else "Strum slowly and listen for every chord tone to speak clearly."
-        return ft.Column(
-            controls=[
-                *self._section(
-                    "Build your understanding",
-                    self._body(f"Target: {explanation.chord_name}."),
-                    self._body(
-                        "Work out the root and chord quality before revealing "
-                        "the complete note-by-note explanation."
-                    ),
-                    self._body(action),
+        controls = [
+            *self._section(
+                "Build your understanding",
+                self._body(f"Target: {explanation.chord_name}."),
+                self._body(
+                    "Work out the root and chord quality using the fretboard "
+                    "map before revealing the complete note-by-note explanation."
                 ),
-                self._body("Choose Guide Me for progressive clues or Show Me the Answer for the full theory breakdown."),
-            ],
-            tight=True,
-            spacing=8,
-        )
+                self._body(action),
+            ),
+            *self._build_chord_fretboard_section(),
+            self._body("Choose Guide Me for progressive clues or Show Me the Answer for the full theory breakdown."),
+        ]
+        return ft.Column(controls=controls, tight=True, spacing=8)
 
     def _build_chord_actions(self) -> list[ft.Control]:
         return [
@@ -350,6 +376,7 @@ class HintModal(ft.AlertDialog):
             ft.Column(
                 controls=[
                     *self._section("Guided hints", *visible),
+                    *self._build_chord_fretboard_section(),
                     self._body("Use the clues to identify the chord before revealing the full answer."),
                 ],
                 tight=True,
@@ -440,26 +467,7 @@ class HintModal(ft.AlertDialog):
             ft.ResponsiveRow(controls=tone_cards, spacing=8, run_spacing=8),
             self._body(explanation.construction_explanation),
         )
-        root, quality = self._parse_chord_name(
-            self.app_state.target_chord_name
-        )
-        chord_pitch_classes = set(
-            get_chord_pitch_classes(root, quality)
-        )
-        controls += self._section(
-            "Fretboard map",
-            self._body(
-                "Chord tones are highlighted across the configured fretboard."
-            ),
-            FretboardVisualizer(
-                self.app_state.instrument_configuration,
-                pitch_classes=chord_pitch_classes,
-                end_fret=min(
-                    12, self.app_state.instrument_configuration.fret_count
-                ),
-                display_width=600,
-            ),
-        )
+        controls += self._build_chord_fretboard_section()
         controls += self._section(
             "Inversions and voice leading",
             self._body(inversion_text),
