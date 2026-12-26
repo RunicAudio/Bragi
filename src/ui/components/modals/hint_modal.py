@@ -283,8 +283,9 @@ class HintModal(ft.AlertDialog):
         controls += self._section(
             "Fretboard map",
             self._body(
-                "Scale tones are highlighted across the full configured "
-                "fretboard. Scroll horizontally to inspect higher frets."
+                "Scale tones are highlighted across the configured "
+                "fretboard. Zoom in and drag to inspect individual notes "
+                "and higher frets."
             ),
             FretboardVisualizer(
                 self.app_state.instrument_configuration,

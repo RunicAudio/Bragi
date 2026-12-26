@@ -133,13 +133,29 @@ def test_invalid_highlight_values_are_rejected(kwargs):
         FretboardVisualizer(configuration, **kwargs)
 
 
-def test_fretboard_images_are_layered_and_centered(visualizer):
-    assert isinstance(visualizer.content, ft.Stack)
-    assert visualizer.content.controls == [
+def test_fretboard_images_are_layered_inside_zoomable_viewer_and_centered(
+    visualizer,
+):
+    assert isinstance(visualizer.content, ft.InteractiveViewer)
+    assert visualizer.content.content is visualizer._fretboard_stack
+    assert isinstance(visualizer._fretboard_stack, ft.Stack)
+    assert visualizer._fretboard_stack.controls == [
         visualizer._neck_image,
         visualizer._marker_image,
     ]
     assert visualizer.alignment == ft.Alignment.CENTER
+
+
+def test_fretboard_viewer_supports_zoom_and_pan(visualizer):
+    viewer = visualizer.content
+
+    assert viewer.pan_enabled is True
+    assert viewer.scale_enabled is True
+    assert viewer.trackpad_scroll_causes_scale is True
+    assert viewer.constrained is False
+    assert viewer.min_scale == 1.0
+    assert viewer.max_scale == 3.0
+    assert viewer.content is visualizer._fretboard_stack
 
 
 @pytest.mark.parametrize(
@@ -302,8 +318,9 @@ def test_compact_visualizer_preserves_neck_aspect_ratio():
     assert visualizer.width == 600
     assert visualizer.height == round(252 * 600 / 1180)
     assert visualizer._neck_image.fit == ft.BoxFit.CONTAIN
-    assert visualizer.content.width == 600
-    assert visualizer.content.height == visualizer.height
+    assert visualizer.content is visualizer._fretboard_viewer
+    assert visualizer._fretboard_stack.width == 600
+    assert visualizer._fretboard_stack.height == visualizer.height
 
 
 @pytest.mark.parametrize("display_width", [0, -1, True, 1.5])
@@ -361,7 +378,7 @@ def test_resize_to_width_preserves_aspect_ratio_and_layer_alignment(
     for control in (
         visualizer._neck_image,
         visualizer._marker_image,
-        visualizer.content,
+        visualizer._fretboard_stack,
     ):
         assert control.width == 900
         assert control.height == expected_height

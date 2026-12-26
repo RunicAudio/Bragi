@@ -61,6 +61,13 @@ def test_scale_hint_map_shows_all_scale_tones_and_current_target_note():
 
     assert visualizer._highlighted_pitch_classes == {0, 2, 4, 5, 7, 9, 11}
     assert visualizer._target_midi_number == 64
+    assert visualizer.content.scale_enabled is True
+    assert visualizer.content.pan_enabled is True
+    assert any(
+        "Zoom in and drag" in control.value
+        for control in content.controls
+        if hasattr(control, "value") and isinstance(control.value, str)
+    )
 
 
 def test_chord_hint_map_shows_all_chord_tones_before_answer_reveal():
