@@ -35,7 +35,7 @@ def test_neck_svg_renders_wood_frets_strings_and_position_markers(
     assert "<linearGradient id=\"string\"" in svg
     assert 'fill="#eee6d1"' in svg
     assert 'r="7.5"' in svg
-    assert svg.count('stroke="url(#string)"') == 6
+    assert svg.count('stroke-linecap="round"') == 6
 
 
 def test_target_note_is_rendered_at_every_matching_position(
@@ -159,7 +159,7 @@ def test_visualizer_adapts_string_geometry_and_labels_to_instrument(
     visualizer = FretboardVisualizer(configuration)
     svg = visualizer._neck_image.src
 
-    assert svg.count('stroke="url(#string)"') == expected_string_count
+    assert svg.count('stroke-linecap="round"') == expected_string_count
     for string in configuration.strings:
         assert f"{string.string_number}  {string.note_name}" in svg
     assert configuration.tuning_name.upper() in svg
