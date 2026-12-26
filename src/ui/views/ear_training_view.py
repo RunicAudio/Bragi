@@ -378,7 +378,6 @@ class EarTrainingView(ft.Container):
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    wrap=True,
                 ),
                 # Show the available training levels.
                 ft.Column(
@@ -476,13 +475,12 @@ class EarTrainingView(ft.Container):
                         tight=True,
                     ),
                     width=850,
-                    max_width=850,
                     bgcolor=ft.Colors.with_opacity(
                         0.8,
                         "#282A36",
                     ),
                     border_radius=16,
-                    padding=24,
+                    padding=32,
                 ),
                 # Show the player's progress.
                 ft.Text(
