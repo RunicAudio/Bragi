@@ -200,6 +200,7 @@ class HintModal(ft.AlertDialog):
                 configuration,
                 pitch_classes={pitch_class},
                 target_midi_number=midi_number,
+                target_string_number=string_number,
                 end_fret=min(12, configuration.fret_count),
                 display_width=600,
             ),
