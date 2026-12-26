@@ -56,7 +56,7 @@ class TrainerView(ft.Container):
             "", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400
         )
         self.btn_select_mode = ft.Button(
-            content=ft.Text("Change Training Mode", size=16),
+            content=ft.Text("Change Training Mode", size=16, no_wrap=True),
             icon=ft.Icons.TUNE,
             width=240,
             height=48,
@@ -163,8 +163,8 @@ class TrainerView(ft.Container):
         self.txt_mode.size = max(13, 16 * scale)
         self.txt_xp.size = max(14, 19 * scale)
         self.txt_streak.size = max(14, 19 * scale)
-        self.btn_select_mode.width = 240 * scale
-        self.btn_select_mode.height = max(40, 48 * scale)
+        self.btn_select_mode.width = 280
+        self.btn_select_mode.height = 48
         self.btn_hint.content.size = max(15, 19 * scale)
         self.btn_skip.content.size = max(15, 19 * scale)
 
@@ -177,7 +177,7 @@ class TrainerView(ft.Container):
                             controls=[
                                 ft.Container(
                                     content=self.txt_mode,
-                                    width=240 * scale,
+                                    width=280,
                                     alignment=ft.Alignment.CENTER,
                                 ),
                                 self.btn_select_mode,
