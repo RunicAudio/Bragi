@@ -263,7 +263,7 @@ class FretboardVisualizer(ft.Container):
 
         # BRAGI runes mark the first five positions; standard dots resume at fret 12.
         for fret in self.INLAY_FRETS:
-            if not self.start_fret < fret < self.end_fret:
+            if not self.start_fret < fret <= self.end_fret:
                 continue
 
             x = self._fret_center_x(fret)
