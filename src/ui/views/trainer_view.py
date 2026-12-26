@@ -143,23 +143,19 @@ class TrainerView(ft.Container):
                         ft.Row(
                             controls=[self.txt_xp, self.txt_streak],
                             spacing=16,
-                            wrap=True,
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    wrap=True,
                 ),
                 # Show the target note or chord in the center of the page.
                 ft.Container(
                     width=340,
-                    max_width=340,
-                    max_height=340,
-                    aspect_ratio=1,
+                    height=340,
                     border=ft.Border.all(
                         4,
                         ft.Colors.AMBER_400,
                     ),
-                    border_radius=999,
+                    border_radius=170,
                     bgcolor=ft.Colors.with_opacity(
                         0.55,
                         "#282A36",
@@ -201,7 +197,6 @@ class TrainerView(ft.Container):
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                     spacing=16,
-                    wrap=True,
                 ),
             ],
             spacing=24,
