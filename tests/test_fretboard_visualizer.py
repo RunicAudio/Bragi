@@ -26,7 +26,7 @@ def visualizer() -> FretboardVisualizer:
     return FretboardVisualizer(configuration)
 
 
-def test_neck_svg_renders_wood_frets_strings_and_position_markers(
+def test_neck_svg_renders_wood_frets_strings_and_rune_inlays(
     visualizer: FretboardVisualizer,
 ):
     svg = visualizer._neck_svg
@@ -38,8 +38,42 @@ def test_neck_svg_renders_wood_frets_strings_and_position_markers(
     assert '<linearGradient id="wire"' in svg
     assert '<linearGradient id="string"' in svg
     assert 'fill="#eee6d1"' in svg
-    assert 'r="7.5"' in svg
+    assert 'data-rune="Berkano"' in svg
+    assert 'data-glyph="ᛒ"' in svg
+    assert 'r="7.5"' not in svg
     assert svg.count('stroke-linecap="round"') == 6
+
+
+def test_rune_inlays_follow_the_fixed_repeating_bragi_sequence(visualizer):
+    root = ET.fromstring(visualizer._neck_svg)
+    namespace = {"svg": "http://www.w3.org/2000/svg"}
+    inlays = root.findall(".//svg:g[@data-rune]", namespace)
+
+    actual = [
+        (int(inlay.attrib["data-fret"]), inlay.attrib["data-letter"])
+        for inlay in inlays
+    ]
+
+    assert actual == [
+        (3, "B"),
+        (5, "R"),
+        (7, "A"),
+        (9, "G"),
+        (12, "I"),
+        (12, "I"),
+        (15, "B"),
+        (17, "R"),
+        (19, "A"),
+        (21, "G"),
+    ]
+
+
+def test_rune_inlays_are_decorative_and_do_not_depend_on_note_highlights(visualizer):
+    original_neck = visualizer._neck_svg
+    visualizer.set_highlights(pitch_classes={0, 2, 4, 7, 9}, target_midi_number=64)
+
+    assert visualizer._neck_svg == original_neck
+    assert 'data-rune="Berkano"' in visualizer._neck_svg
 
 
 def test_target_note_is_rendered_at_every_matching_position(

@@ -36,6 +36,14 @@ class FretboardVisualizer(ft.Container):
     LIVE_GOOD = "#22c55e"
     LIVE_BAD = "#ef4444"
     SCALE = "#06b6d4"
+    INLAY_FRETS = (3, 5, 7, 9, 12, 15, 17, 19, 21, 24)
+    INLAY_RUNES = (
+        ("B", "Berkano", "ᛒ", "M 3 2 L 3 22 M 3 3 L 15 3 L 20 8 L 15 12 L 3 12 M 3 12 L 15 12 L 20 17 L 15 21 L 3 21"),
+        ("R", "Raidho", "ᚱ", "M 4 2 L 4 22 M 4 3 L 14 3 L 19 8 L 14 12 L 4 12 M 12 12 L 19 21"),
+        ("A", "Ansuz", "ᚨ", "M 4 2 L 4 22 M 4 8 L 18 2 M 4 14 L 18 8"),
+        ("G", "Gebo", "ᚷ", "M 3 2 L 19 22 M 19 2 L 3 22"),
+        ("I", "Isa", "ᛁ", "M 11 2 L 11 22"),
+    )
 
     def __init__(
         self,
@@ -251,11 +259,15 @@ class FretboardVisualizer(ft.Container):
                 f'<rect x="{x - 1.5:.2f}" y="13" width="3" height="{height - 26}" fill="url(#wire)" opacity=".95"/>'
             )
 
-        # Traditional single and double position markers.
-        marker_frets = (3, 5, 7, 9, 12, 15, 17, 19, 21)
-        for fret in marker_frets:
+        # Decorative Elder Futhark inlays spell BRAGI and repeat independently
+        # of note names, pitch classes, tuning, or instrument configuration.
+        for marker_index, fret in enumerate(self.INLAY_FRETS):
             if not self.start_fret < fret < self.end_fret:
                 continue
+
+            rune_letter, rune_name, rune_glyph, rune_path = self.INLAY_RUNES[
+                marker_index % len(self.INLAY_RUNES)
+            ]
             x = self._fret_center_x(fret)
             if fret == 12:
                 ys = [
@@ -264,9 +276,21 @@ class FretboardVisualizer(ft.Container):
                 ]
             else:
                 ys = [self._string_y((len(self._strings) - 1) / 2)]
+
             for y in ys:
+                transform = f"translate({x - 11:.2f} {y - 12:.2f})"
                 body.append(
-                    f'<circle cx="{x:.2f}" cy="{y:.2f}" r="7.5" fill="#d9c8a2" opacity=".75" stroke="#806f50" stroke-width="1"/>'
+                    f'<g data-fret="{fret}" data-rune="{rune_name}" '
+                    f'data-letter="{rune_letter}" data-glyph="{rune_glyph}" '
+                    f'transform="{transform}">'
+                    f'<title>{rune_name} ({rune_glyph})</title>'
+                    f'<path d="{rune_path}" fill="none" stroke="#24170f" '
+                    'stroke-width="4.6" stroke-linecap="round" '
+                    'stroke-linejoin="round" opacity=".9"/>'
+                    f'<path d="{rune_path}" fill="none" stroke="#e6d3aa" '
+                    'stroke-width="2.5" stroke-linecap="round" '
+                    'stroke-linejoin="round"/>'
+                    '</g>'
                 )
 
         # String order follows pitch from high to low; thicker low strings.
