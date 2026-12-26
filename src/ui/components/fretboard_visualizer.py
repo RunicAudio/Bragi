@@ -164,7 +164,6 @@ class FretboardVisualizer(ft.Container):
     def _build_neck_svg(self) -> str:
         """Create the static wood, fret-wire, nut, string and inlay artwork."""
         width, height = self.WIDTH, self.HEIGHT
-        neck_bottom = self._string_y(len(self._strings) - 1)
         body = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
             """
@@ -347,6 +346,49 @@ class FretboardVisualizer(ft.Container):
             )
         parts.append("</svg>")
         return "".join(parts)
+
+    def resize_to_width(self, width: int) -> bool:
+        """Resize both fretboard layers while preserving their aspect ratio."""
+        if (
+            not isinstance(width, int)
+            or isinstance(width, bool)
+            or width <= 0
+        ):
+            raise ValueError("width must be a positive integer.")
+
+        width = min(width, self.WIDTH)
+
+        if width == self.display_width:
+            return False
+
+        height = round(self.HEIGHT * width / self.WIDTH)
+
+        self.display_width = width
+        self.display_height = height
+
+        for control in (self._neck_image, self._marker_image):
+            control.width = width
+            control.height = height
+
+        self._fretboard_stack.width = width
+        self._fretboard_stack.height = height
+
+        self.width = width
+        self.height = height
+
+        parent = self
+        is_mounted = False
+
+        while parent is not None:
+            if isinstance(parent, ft.Page):
+                is_mounted = True
+                break
+            parent = parent.parent
+
+        if is_mounted:
+            self.update()
+
+        return True
 
     def set_highlights(
         self,

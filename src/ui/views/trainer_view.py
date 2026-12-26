@@ -10,6 +10,7 @@
 
 import random
 import time
+
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState, TrainerSubMode
@@ -18,12 +19,12 @@ from domain.chord_definitions import (
     select_random_chord,
 )
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
+from domain.pitch_tolerance import is_trainer_note_acceptable
 from domain.scale_definitions import ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
+from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.modals.filter_modal import FilterModal
 from ui.components.modals.hint_modal import HintModal
-from ui.components.fretboard_visualizer import FretboardVisualizer
-from domain.pitch_tolerance import is_trainer_note_acceptable
 
 
 class TrainerView(ft.Container):
@@ -83,14 +84,19 @@ class TrainerView(ft.Container):
 
         self.txt_live_note = ft.Text("--", size=19, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_400)
 
+        self._fretboard_display_width = FretboardVisualizer.WIDTH
+
         self.fretboard_visualizer = FretboardVisualizer(
-            self.app_state.instrument_configuration
+            self.app_state.instrument_configuration,
+            display_width=self._fretboard_display_width,
         )
         self.fretboard_panel = ft.Container(
             content=self.fretboard_visualizer,
             expand=True,
             height=285,
             alignment=ft.Alignment.CENTER,
+            on_size_change=self._on_fretboard_panel_size_change,
+            size_change_interval=30,
         )
         self._refresh_fretboard_highlights()
 
@@ -253,7 +259,8 @@ class TrainerView(ft.Container):
     def _rebuild_fretboard_visualizer(self) -> None:
         """Recreate the fretboard when the active instrument changes."""
         self.fretboard_visualizer = FretboardVisualizer(
-            self.app_state.instrument_configuration
+            self.app_state.instrument_configuration,
+            display_width=self._fretboard_display_width,
         )
         self.fretboard_panel.content = self.fretboard_visualizer
         self._refresh_fretboard_highlights()
@@ -563,3 +570,24 @@ class TrainerView(ft.Container):
             self._update_target_display()
             self._refresh_fretboard_highlights()
             self.update()
+
+    def _on_fretboard_panel_size_change(
+        self,
+        event: ft.LayoutSizeChangeEvent,
+    ) -> None:
+        """Scale the fretboard to fit the available Trainer panel width."""
+        available_width = int(event.width) - 24
+
+        if available_width <= 0:
+            return
+
+        target_width = min(
+            FretboardVisualizer.WIDTH,
+            available_width,
+        )
+
+        if target_width == self._fretboard_display_width:
+            return
+
+        self._fretboard_display_width = target_width
+        self.fretboard_visualizer.resize_to_width(target_width)

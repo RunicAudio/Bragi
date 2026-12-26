@@ -379,3 +379,45 @@ def test_numbered_fret_centers_are_between_their_correct_fret_wires():
         ) / 2
 
         assert visualizer._fret_center_x(fret) == pytest.approx(expected_x)
+        
+def test_resize_to_width_preserves_aspect_ratio_and_layer_alignment(
+    visualizer,
+):
+    original_neck = visualizer._neck_image.src
+
+    assert visualizer.resize_to_width(900) is True
+
+    expected_height = round(252 * 900 / 1180)
+
+    assert visualizer.display_width == 900
+    assert visualizer.display_height == expected_height
+    assert visualizer.width == 900
+    assert visualizer.height == expected_height
+
+    for control in (
+        visualizer._neck_image,
+        visualizer._marker_image,
+        visualizer.content,
+    ):
+        assert control.width == 900
+        assert control.height == expected_height
+
+    assert visualizer._neck_image.src is original_neck
+
+
+def test_resize_to_width_does_not_update_when_dimensions_are_unchanged(
+    visualizer,
+):
+    assert visualizer.resize_to_width(1180) is False
+    assert visualizer.display_width == 1180
+
+
+def test_resize_to_width_never_exceeds_original_width(visualizer):
+    assert visualizer.resize_to_width(1400) is False
+    assert visualizer.display_width == 1180
+
+
+@pytest.mark.parametrize("width", [0, -1, True, 1.5])
+def test_invalid_resize_width_is_rejected(visualizer, width):
+    with pytest.raises(ValueError):
+        visualizer.resize_to_width(width)
