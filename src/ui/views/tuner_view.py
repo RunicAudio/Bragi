@@ -24,6 +24,10 @@ class TunerView(ft.Container):
         super().__init__()
         self.expand = True
         self.padding = 24
+        self.size_change_interval = 100
+        self.on_size_change = self._on_size_change
+        self._layout_scale = 1.0
+        self._last_layout_size = (0.0, 0.0)
         self.alignment = ft.Alignment.CENTER
         self.app_state = AppState.get_instance()
         # Smooth the tuner display without changing the raw pitch reading.
@@ -43,45 +47,44 @@ class TunerView(ft.Container):
             "PLAY A STRING", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE
         )
 
+        self.needle_marker = ft.Container(
+            width=6,
+            height=36,
+            bgcolor=ft.Colors.WHITE,
+            border_radius=3,
+        )
         self.needle_container = ft.Container(
             alignment=ft.Alignment(0, 0),
             animate=ft.Animation(
                 100,
                 ft.AnimationCurve.EASE_OUT,
             ),
-            content=ft.Container(
-                width=6,
-                height=36,
-                bgcolor=ft.Colors.WHITE,
-                border_radius=3,
-            ),
+            content=self.needle_marker,
         )
-
+        self.track_container = ft.Container(
+            content=ft.Stack(
+                controls=[
+                    ft.Container(
+                        alignment=ft.Alignment.CENTER,
+                        content=ft.VerticalDivider(
+                            width=2,
+                            color=ft.Colors.with_opacity(0.54, ft.Colors.WHITE),
+                        ),
+                    ),
+                    self.needle_container,
+                ]
+            ),
+            width=280,
+            height=40,
+            bgcolor=ft.Colors.with_opacity(0.38, ft.Colors.BLACK),
+            border_radius=20,
+        )
         self.gauge_container = ft.Container(
             content=ft.Column(
                 controls=[
                     self.txt_note,
                     self.txt_cents,
-                    ft.Container(
-                        content=ft.Stack(
-                            controls=[
-                                ft.Container(
-                                    alignment=ft.Alignment.CENTER,
-                                    content=ft.VerticalDivider(
-                                        width=2,
-                                        color=ft.Colors.with_opacity(
-                                            0.54, ft.Colors.WHITE
-                                        ),
-                                    ),
-                                ),
-                                self.needle_container,
-                            ]
-                        ),
-                        width=280,
-                        height=40,
-                        bgcolor=ft.Colors.with_opacity(0.38, ft.Colors.BLACK),
-                        border_radius=20,
-                    ),
+                    self.track_container,
                     self.txt_status,
                 ],
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -97,23 +100,71 @@ class TunerView(ft.Container):
             padding=28,
             alignment=ft.Alignment.CENTER,
         )
-
-        self.content = ft.Column(
-            controls=[
-                ft.Text(
-                    "CHROMATIC TUNER",
-                    size=18,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.CYAN_300,
-                ),
-                self.gauge_container,
-            ],
-            alignment=ft.MainAxisAlignment.CENTER,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=24,
+        self.txt_title = ft.Text(
+            "CHROMATIC TUNER",
+            size=18,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.CYAN_300,
         )
+        self.content = self._build_layout()
 
         self.app_state.subscribe_pitch(self._on_pitch_changed)
+
+    def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
+        """Scale the tuner gauge to the available view dimensions."""
+
+        size = (e.width, e.height)
+        if (
+            min(size) <= 0
+            or (
+                abs(size[0] - self._last_layout_size[0]) < 2
+                and abs(size[1] - self._last_layout_size[1]) < 2
+            )
+        ):
+            return
+
+        self._last_layout_size = size
+        content_width = max(0.0, e.width - 2 * self.padding)
+        content_height = max(0.0, e.height - 2 * self.padding)
+        self._layout_scale = max(
+            0.65,
+            min(1.0, content_width / 700, content_height / 500),
+        )
+        self.padding = 24 if self._layout_scale >= 0.95 else 16
+        self.content = self._build_layout()
+
+        if self.page is not None:
+            self.update()
+
+    def _build_layout(self) -> ft.Control:
+        """Build the tuner display using the current responsive scale."""
+
+        scale = self._layout_scale
+        gauge_size = 340 * scale
+        self.txt_title.size = max(15, 18 * scale)
+        self.txt_note.size = max(42, 72 * scale)
+        self.txt_cents.size = max(16, 20 * scale)
+        self.txt_status.size = max(13, 16 * scale)
+        self.needle_marker.width = max(4, 6 * scale)
+        self.needle_marker.height = max(26, 36 * scale)
+        self.track_container.width = 280 * scale
+        self.track_container.height = 40 * scale
+        self.track_container.border_radius = 20 * scale
+        self.gauge_container.width = gauge_size
+        self.gauge_container.height = gauge_size
+        self.gauge_container.border_radius = gauge_size / 2
+        self.gauge_container.border = ft.Border.all(
+            max(2, 4 * scale), ft.Colors.AMBER_400
+        )
+        self.gauge_container.padding = 28 * scale
+        self.gauge_container.content.spacing = max(8, 16 * scale)
+
+        return ft.Column(
+            controls=[self.txt_title, self.gauge_container],
+            alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=max(12, 24 * scale),
+        )
 
     def _on_pitch_changed(self) -> None:
         if self.page is None or self.app_state.current_view != ActiveViewMode.TUNER:
