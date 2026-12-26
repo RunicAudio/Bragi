@@ -202,21 +202,7 @@ class TrainerView(ft.Container):
         self.txt_xp.value = f"XP: {self.app_state.user_profile.total_xp} (Lvl {self.app_state.user_profile.user_level})"
 
         if mode == TrainerSubMode.SINGLE_NOTE:
-            string_number = self.app_state.target_string_num
-            configuration = self.app_state.instrument_configuration
-
-            try:
-                open_string_note = configuration.get_string(
-                    string_number
-                ).note
-
-                self.txt_subtitle.value = (
-                    f"String {string_number} ({open_string_note})"
-                )
-
-            except ValueError:
-                self.txt_subtitle.value = f"String {string_number}"
-
+            self.txt_subtitle.value = "PLAY TARGET NOTE"
             self.txt_target.value = self.app_state.target_note_name
 
         elif mode == TrainerSubMode.STRUMMED_CHORD:
