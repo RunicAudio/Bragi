@@ -13,6 +13,7 @@ import flet as ft
 from core.app_state import AppState, TrainerSubMode
 from domain.chord_theory import CHORD_FORMULAS, explain_chord
 from domain.fretboard_engine import FretboardEngine
+from ui.components.fretboard_visualizer import FretboardVisualizer
 from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
 from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
@@ -189,6 +190,18 @@ class HintModal(ft.AlertDialog):
             self._body(position_text),
         )
         controls += self._section(
+            "Fretboard map",
+            self._body(
+                "The target pitch class is highlighted across the configured "
+                "fretboard. The amber cell marks the exact target MIDI note."
+            ),
+            FretboardVisualizer(
+                configuration,
+                pitch_classes={pitch_class},
+                target_midi_number=midi_number,
+            ),
+        )
+        controls += self._section(
             "Musical application",
             self._body(
                 "Find the same pitch in at least two positions, then play it as "
@@ -239,6 +252,21 @@ class HintModal(ft.AlertDialog):
             "Scale formula",
             self._body(f"{scale_name}: semitone offsets from the root = {formula}."),
             self._body("Scale degrees and correctly spelled notes: " + "   ·   ".join(scale_notes)),
+        )
+        scale_pitch_classes = {
+            (MusicTheory.note_to_pitch_class(root) + offset) % 12
+            for offset in offsets
+        }
+        controls += self._section(
+            "Fretboard map",
+            self._body(
+                "Scale tones are highlighted across the full configured "
+                "fretboard. Scroll horizontally to inspect higher frets."
+            ),
+            FretboardVisualizer(
+                self.app_state.instrument_configuration,
+                pitch_classes=scale_pitch_classes,
+            ),
         )
         controls += self._section(
             "Characteristic sound",
@@ -405,6 +433,25 @@ class HintModal(ft.AlertDialog):
             self._body(f"Reference context: {explanation.reference_context}."),
             ft.ResponsiveRow(controls=tone_cards, spacing=8, run_spacing=8),
             self._body(explanation.construction_explanation),
+        )
+        root, quality = self._parse_chord_name(
+            self.app_state.target_chord_name
+        )
+        chord_pitch_classes = set(
+            __import__(
+                "domain.chord_definitions",
+                fromlist=["get_chord_pitch_classes"],
+            ).get_chord_pitch_classes(root, quality)
+        )
+        controls += self._section(
+            "Fretboard map",
+            self._body(
+                "Chord tones are highlighted across the configured fretboard."
+            ),
+            FretboardVisualizer(
+                self.app_state.instrument_configuration,
+                pitch_classes=chord_pitch_classes,
+            ),
         )
         controls += self._section(
             "Inversions and voice leading",
