@@ -245,6 +245,7 @@ class InstrumentConfiguration:
                     "note": string.note,
                     "octave": string.octave,
                     "is_short": string.is_short,
+                    "start_fret": string.start_fret,
                 }
                 for string in self.strings
             ],
@@ -278,6 +279,7 @@ class InstrumentConfiguration:
                 note=item["note"],
                 octave=item["octave"],
                 is_short=item.get("is_short", False),
+                start_fret=item.get("start_fret", 0),
             )
             for item in data["strings"]
         )
@@ -350,7 +352,7 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
         string_count=5,
         tuning_name="Open G",
         strings=(
-            TuningString(5, "G", 4, is_short=True),
+            TuningString(5, "G", 4, is_short=True, start_fret=5),
             TuningString(4, "D", 3),
             TuningString(3, "G", 3),
             TuningString(2, "B", 3),
