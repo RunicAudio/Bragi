@@ -210,12 +210,10 @@ class FretboardVisualizer(ft.Container):
                 'fill="#68452c" stroke="#24170f" stroke-width="3"/>'
             )
             peg_count = len(self._headstock_strings)
-            for peg_index in range(peg_count):
-                headstock_index = next(
-                    index for index, candidate in enumerate(self._headstock_strings)
-                    if candidate.string_number == string.string_number
-                )
-                peg_x = self.LEFT + 15 + headstock_index * (
+            for peg_index, _headstock_string in enumerate(
+                self._headstock_strings
+            ):
+                peg_x = self.LEFT + 15 + peg_index * (
                     (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
                 )
                 peg_y = height - 34
