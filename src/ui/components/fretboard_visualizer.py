@@ -24,10 +24,12 @@ class FretboardVisualizer(ft.Container):
     HEIGHT = 252
     LEFT = 48
     RIGHT = 88
+    HEADSTOCK_WIDTH = 78
     NUT_WIDTH = 8
     TOP = 12
     BOTTOM = 12
     NECK_END = WIDTH - RIGHT
+    NUT_X = LEFT + HEADSTOCK_WIDTH
     WOOD = "#49301f"
     TARGET = "#ffb300"
     LIVE_GOOD = "#22c55e"
@@ -43,6 +45,7 @@ class FretboardVisualizer(ft.Container):
         live_is_acceptable: bool | None = None,
         start_fret: int = 0,
         end_fret: int | None = None,
+        display_width: int | None = None,
     ) -> None:
         if end_fret is None:
             end_fret = configuration.fret_count
@@ -57,9 +60,20 @@ class FretboardVisualizer(ft.Container):
         ):
             raise ValueError("Invalid fretboard display range.")
 
+        if display_width is not None and (
+            not isinstance(display_width, int)
+            or isinstance(display_width, bool)
+            or display_width <= 0
+        ):
+            raise ValueError("display_width must be a positive integer or None.")
+
         self.configuration = configuration
         self.start_fret = start_fret
         self.end_fret = end_fret
+        self.display_width = display_width or self.WIDTH
+        self.display_height = round(
+            self.HEIGHT * self.display_width / self.WIDTH
+        )
         self._strings = sorted(
             configuration.strings,
             key=lambda string: string.midi_number,
@@ -79,30 +93,30 @@ class FretboardVisualizer(ft.Container):
 
         self._neck_image = ft.Image(
             src=self._build_neck_svg(),
-            width=self.WIDTH,
-            height=self.HEIGHT,
-            fit=ft.BoxFit.FILL,
+            width=self.display_width,
+            height=self.display_height,
+            fit=ft.BoxFit.CONTAIN,
             anti_alias=True,
             semantics_label=f"{configuration.instrument_type.value} fretboard",
         )
         self._marker_image = ft.Image(
             src=self._build_marker_svg(),
-            width=self.WIDTH,
-            height=self.HEIGHT,
-            fit=ft.BoxFit.FILL,
+            width=self.display_width,
+            height=self.display_height,
+            fit=ft.BoxFit.CONTAIN,
             anti_alias=True,
             semantics_label="Fretboard note targets and detected notes",
         )
         self._fretboard_stack = ft.Stack(
             controls=[self._neck_image, self._marker_image],
-            width=self.WIDTH,
-            height=self.HEIGHT,
+            width=self.display_width,
+            height=self.display_height,
         )
 
         super().__init__(
             content=self._fretboard_stack,
-            width=self.WIDTH,
-            height=self.HEIGHT,
+            width=self.display_width,
+            height=self.display_height,
             alignment=ft.Alignment.CENTER,
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         )
@@ -115,7 +129,7 @@ class FretboardVisualizer(ft.Container):
 
     def _fret_x(self, fret: float) -> float:
         """Return the equal-tempered physical fret position on the neck."""
-        nut_exit = self.LEFT + self.NUT_WIDTH
+        nut_exit = self.NUT_X + self.NUT_WIDTH
         scale_length = self.NECK_END - nut_exit
         board_ratio = 1.0 - math.pow(2.0, -(self.end_fret + 1) / 12.0)
         fret_ratio = 1.0 - math.pow(2.0, -fret / 12.0)
@@ -166,7 +180,7 @@ class FretboardVisualizer(ft.Container):
             """,
             f'<rect x="0" y="0" width="{width}" height="{height}" rx="13" fill="#111820"/>',
             f'<rect x="{self.LEFT}" y="8" width="{self.NECK_END-self.LEFT+12}" height="{height-16}" rx="7" fill="url(#wood)" stroke="#17110d" stroke-width="5"/>',
-            f'<text x="{self.LEFT+10}" y="24" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#e7d5b7" opacity=".88">{html.escape(self.configuration.instrument_type.value.upper())}  •  {html.escape(self.configuration.tuning_name.upper())}</text>',
+            f'<text x="{self.NUT_X+14}" y="24" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#e7d5b7" opacity=".88">{html.escape(self.configuration.instrument_type.value.upper())}  •  {html.escape(self.configuration.tuning_name.upper())}</text>',
         ]
 
         # Subtle grain lines keep the neck from looking like a flat brown box.
@@ -178,11 +192,35 @@ class FretboardVisualizer(ft.Container):
                 'fill="none" stroke="#c18a58" stroke-opacity=".10" stroke-width="1"/>'
             )
 
-        # The nut is a separate physical component before fret 1. Its
-        # right edge defines the open-string fret space boundary.
+        # A compact, curved six-in-line headstock silhouette leads into the
+        # neck. Tuning posts sit on the headstock side of the nut.
         if self.start_fret == 0:
             body.append(
-                f'<rect x="{self.LEFT}" y="12" width="{self.NUT_WIDTH}" height="{height-24}" rx="2" fill="#eee6d1" stroke="#7d7669" stroke-width="1"/>'
+                f'<path d="M {self.LEFT+4} 28 '
+                f'Q {self.LEFT+2} 18 {self.LEFT+18} 18 '
+                f'L {self.NUT_X-18} 27 '
+                f'Q {self.NUT_X-7} 31 {self.NUT_X-7} 43 '
+                f'L {self.NUT_X-7} {height-43} '
+                f'Q {self.NUT_X-7} {height-31} {self.NUT_X-18} {height-27} '
+                f'L {self.LEFT+18} {height-18} '
+                f'Q {self.LEFT+2} {height-18} {self.LEFT+4} {height-28} Z" '
+                'fill="#68452c" stroke="#24170f" stroke-width="3"/>'
+            )
+            peg_count = len(self._strings)
+            for peg_index in range(peg_count):
+                peg_x = self.LEFT + 15 + peg_index * (
+                    (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
+                )
+                peg_y = height - 34
+                body.append(
+                    f'<circle cx="{peg_x:.2f}" cy="{peg_y:.2f}" r="4.2" '
+                    'fill="#c7cbd0" stroke="#41474c" stroke-width="1.5"/>'
+                )
+
+            body.append(
+                f'<rect x="{self.NUT_X}" y="12" width="{self.NUT_WIDTH}" '
+                f'height="{height-24}" rx="2" fill="#eee6d1" '
+                'stroke="#7d7669" stroke-width="1.2"/>'
             )
 
         # Fret wires are placed using the physical 12th-root-of-two spacing.
@@ -217,6 +255,23 @@ class FretboardVisualizer(ft.Container):
             y = self._string_y(index)
             thickness = 1.0 + (highest - string.midi_number) / max(1, highest-lowest) * 2.1
             x_start = self._fret_x(max(self.start_fret, string.start_fret))
+            if self.start_fret == 0 and string.start_fret == 0:
+                peg_index = next(
+                    index for index, candidate in enumerate(self._strings)
+                    if candidate.string_number == string.string_number
+                )
+                peg_count = len(self._strings)
+                peg_x = self.LEFT + 15 + peg_index * (
+                    (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
+                )
+                peg_y = self.HEIGHT - 34
+                body.append(
+                    f'<path d="M {peg_x:.2f} {peg_y:.2f} '
+                    f'Q {self.NUT_X-18:.2f} {y:.2f} '
+                    f'L {self.NUT_X:.2f} {y:.2f}" '
+                    f'stroke="url(#string)" stroke-width="{thickness:.2f}" '
+                    'fill="none"/>'
+                )
             body.append(
                 f'<path d="M {x_start:.2f} {y+1.4:.2f} L {self.NECK_END+5} {y+1.4:.2f}" stroke="#05080a" stroke-opacity=".65" stroke-width="{thickness+1.4:.2f}" fill="none" filter="url(#shadow)"/>'
             )
@@ -234,7 +289,7 @@ class FretboardVisualizer(ft.Container):
             if max(1, self.start_fret) <= fret <= self.end_fret:
                 x = self._fret_center_x(fret)
                 body.append(
-                    f'<text x="{x:.2f}" y="{height-10}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#e7d5b7" opacity=".9">{fret}</text>'
+                    f'<text x="{x:.2f}" y="244" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#e7d5b7" opacity=".9">{fret}</text>'
                 )
 
         body.append("</svg>")
