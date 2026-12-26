@@ -361,12 +361,13 @@ class TrainerView(ft.Container):
         """Choose a valid note target from the active instrument configuration."""
         configuration = self.app_state.instrument_configuration
         selected_string = random.choice(configuration.strings)
-        fret = (
-            0
-            if selected_string.is_short
-            else random.randint(0, configuration.fret_count)
+        fret = random.randint(
+            selected_string.start_fret,
+            configuration.fret_count,
         )
-        target_midi = selected_string.midi_number + fret
+        target_midi = selected_string.midi_number + (
+            fret - selected_string.start_fret
+        )
         self.app_state.target_midi_number = target_midi
         self.app_state.target_note_name = MusicTheory.midi_number_to_note_name(
             target_midi
@@ -381,7 +382,7 @@ class TrainerView(ft.Container):
         )
         maximum_midi = max(
             string.midi_number
-            + (0 if string.is_short else configuration.fret_count)
+            + (configuration.fret_count - string.start_fret)
             for string in configuration.strings
         )
         root_min = max(48, minimum_midi)
