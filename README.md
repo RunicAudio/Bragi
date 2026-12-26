@@ -15,9 +15,9 @@ Bragi includes:
 
 Bragi is designed primarily for guitar and other fretted-string instruments. Ear Training can also be used without an instrument connected.
 
-**Current version: 1.0.1**
+**Current version: 1.0.2**
 
-## What's New in v1.0.1
+## What's New in v1.0.2
 
 Since v1.0.0, Bragi has received improvements to audio setup, device compatibility, and the user interface.
 
