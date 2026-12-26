@@ -8,6 +8,7 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Tests for the SVG fretboard renderer and live note markers."""
 
+from dataclasses import replace
 import xml.etree.ElementTree as ET
 
 import flet as ft
@@ -56,10 +57,25 @@ def test_bragi_runes_are_followed_by_conventional_fretboard_dots(visualizer):
     ] == [(1, "B"), (3, "R"), (5, "A"), (7, "G"), (9, "I")]
 
     assert [int(dot.attrib["data-fret"]) for dot in dots] == [
-        12, 12, 15, 17, 19, 21, 24
+        12, 12, 15, 17, 19, 21
     ]
     assert all(dot.attrib["r"] == "5.2" for dot in dots)
 
+
+
+def test_24_fret_configuration_includes_the_fret_24_inlay():
+    configuration = replace(
+        get_standard_configuration(InstrumentType.GUITAR),
+        fret_count=24,
+    )
+    visualizer = FretboardVisualizer(configuration)
+    root = ET.fromstring(visualizer._neck_svg)
+    namespace = {"svg": "http://www.w3.org/2000/svg"}
+    dots = root.findall(".//svg:circle[@data-role='standard-inlay']", namespace)
+
+    assert [int(dot.attrib["data-fret"]) for dot in dots] == [
+        12, 12, 15, 17, 19, 21, 24
+    ]
 
 def test_rune_inlays_are_decorative_and_do_not_depend_on_note_highlights(visualizer):
     original_neck = visualizer._neck_svg
