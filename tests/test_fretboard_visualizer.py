@@ -90,8 +90,9 @@ def test_fret_positions_follow_equal_tempered_physical_spacing(
 
     assert x0 < x1 < x2 < x12
     assert x1 - x0 > x2 - x1
-    expected_twelfth_fret = visualizer.LEFT + (
-        (visualizer.NECK_END - visualizer.LEFT)
+    nut_exit = visualizer.LEFT + visualizer.NUT_WIDTH
+    expected_twelfth_fret = nut_exit + (
+        (visualizer.NECK_END - nut_exit)
         * 0.5
         / (1.0 - 2.0 ** (-(visualizer.end_fret + 1) / 12.0))
     )
@@ -179,9 +180,17 @@ def test_four_string_instrument_uses_available_neck_height():
     first_y = visualizer._string_y(0)
     last_y = visualizer._string_y(3)
 
-    assert first_y == pytest.approx(visualizer.TOP)
-    assert last_y == pytest.approx(visualizer.HEIGHT - visualizer.BOTTOM)
+    lane_height = (
+        visualizer.HEIGHT - visualizer.TOP - visualizer.BOTTOM
+    ) / 4
+    assert first_y == pytest.approx(visualizer.TOP + lane_height / 2)
+    assert last_y == pytest.approx(
+        visualizer.HEIGHT - visualizer.BOTTOM - lane_height / 2
+    )
     assert last_y - first_y > 150
+    assert first_y - visualizer.TOP == pytest.approx(
+        visualizer.HEIGHT - visualizer.BOTTOM - last_y
+    )
 
 
 def test_custom_tuning_is_reflected_in_visual_string_labels():
@@ -239,3 +248,52 @@ def test_fret_labels_are_centered_inside_their_numbered_fret_spaces():
             f'<text x="{expected_x:.2f}" y="{visualizer.HEIGHT-10}"'
             in svg
         )
+
+
+
+def test_nut_is_a_distinct_component_before_the_first_fret_wire():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.GUITAR)
+    )
+    svg = visualizer._build_neck_svg()
+    nut_exit = visualizer.LEFT + visualizer.NUT_WIDTH
+    first_fret_x = visualizer._fret_x(1)
+
+    assert (
+        f'<rect x="{visualizer.LEFT}" y="12" '
+        f'width="{visualizer.NUT_WIDTH}" '
+        f'height="{visualizer.HEIGHT-24}"'
+    ) in svg
+    assert first_fret_x > nut_exit
+    assert visualizer._fret_center_x(0) == pytest.approx(
+        (nut_exit + first_fret_x) / 2
+    )
+
+
+@pytest.mark.parametrize(
+    "instrument_type",
+    [
+        InstrumentType.GUITAR,
+        InstrumentType.BASS,
+        InstrumentType.UKULELE,
+        InstrumentType.BARITONE_UKULELE,
+        InstrumentType.BANJO,
+    ],
+)
+def test_string_edge_margins_are_half_the_string_lane_spacing(instrument_type):
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(instrument_type)
+    )
+    count = len(visualizer._strings)
+    lane_height = (
+        visualizer.HEIGHT - visualizer.TOP - visualizer.BOTTOM
+    ) / count
+
+    top_margin = visualizer._string_y(0) - visualizer.TOP
+    bottom_margin = (
+        visualizer.HEIGHT - visualizer.BOTTOM
+        - visualizer._string_y(count - 1)
+    )
+
+    assert top_margin == pytest.approx(lane_height / 2)
+    assert bottom_margin == pytest.approx(lane_height / 2)
