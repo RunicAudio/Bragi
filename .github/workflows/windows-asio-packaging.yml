@@ -4,7 +4,7 @@
 # Project: https://github.com/RunicAudio/Bragi
 # This workflow checks that the Windows build includes ASIO-capable audio support.
 # Public repository access is for student testing only. Bragi is not open-source.
-# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+# Copyright (c) 2026 Arthur Belanger. All rights reserved.
 name: Windows ASIO Packaging Check
 
 on:
@@ -33,6 +33,13 @@ jobs:
         with:
           ref: dev
 
+      - name: Read project version
+        id: version
+        shell: pwsh
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+          "version=$version" >> $env:GITHUB_OUTPUT
+
       - name: Build Windows application
         id: build
         uses: flet-dev/flet-build-action@v1
@@ -40,7 +47,7 @@ jobs:
           target: windows
           runner-python-version: "3.12"
           bundled-python-version: "3.12"
-          build-version: "1.0.0"
+          build-version: ${{ steps.version.outputs.version }}
           build-number: ${{ github.run_number }}
           output-directory: build/windows
           archive-output: false
@@ -81,12 +88,12 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          iscc "/DAppVersion=1.0.0" installer.iss
+          iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer.iss
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE."
           }
 
-          $installer = "build/installer/Bragi-1.0.0-setup.exe"
+          $installer = "build/installer/Bragi-${{ steps.version.outputs.version }}-setup.exe"
           if (-not (Test-Path $installer)) {
             throw "Expected installer was not produced: $installer"
           }
@@ -95,6 +102,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bragi-windows-asio-test
-          path: build/installer/Bragi-1.0.0-setup.exe
+          path: build/installer/Bragi-${{ steps.version.outputs.version }}-setup.exe
           if-no-files-found: error
           archive: false
