@@ -90,7 +90,7 @@ def test_fret_positions_follow_equal_tempered_physical_spacing(
 
     assert x0 < x1 < x2 < x12
     assert x1 - x0 > x2 - x1
-    nut_exit = visualizer.LEFT + visualizer.NUT_WIDTH
+    nut_exit = visualizer.NUT_X + visualizer.NUT_WIDTH
     expected_twelfth_fret = nut_exit + (
         (visualizer.NECK_END - nut_exit)
         * 0.5
@@ -245,7 +245,7 @@ def test_fret_labels_are_centered_inside_their_numbered_fret_spaces():
     for fret in (1, 2, 3, 5, 7, 9, 12):
         expected_x = visualizer._fret_center_x(fret)
         assert (
-            f'<text x="{expected_x:.2f}" y="{visualizer.HEIGHT-10}"'
+            f'<text x="{expected_x:.2f}" y="18"'
             in svg
         )
 
@@ -260,7 +260,7 @@ def test_nut_is_a_distinct_component_before_the_first_fret_wire():
     first_fret_x = visualizer._fret_x(1)
 
     assert (
-        f'<rect x="{visualizer.LEFT}" y="12" '
+        f'<rect x="{visualizer.NUT_X}" y="12" '
         f'width="{visualizer.NUT_WIDTH}" '
         f'height="{visualizer.HEIGHT-24}"'
     ) in svg
@@ -297,3 +297,43 @@ def test_string_edge_margins_are_half_the_string_lane_spacing(instrument_type):
 
     assert top_margin == pytest.approx(lane_height / 2)
     assert bottom_margin == pytest.approx(lane_height / 2)
+
+
+
+def test_headstock_curves_into_a_distinct_nut_before_the_first_fret():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.GUITAR)
+    )
+    svg = visualizer._build_neck_svg()
+    nut_exit = visualizer.NUT_X + visualizer.NUT_WIDTH
+
+    assert "<path d=\"M " in svg
+    assert f'x="{visualizer.NUT_X}" y="12"' in svg
+    assert visualizer.NUT_X > visualizer.LEFT
+    assert visualizer._fret_x(0) == pytest.approx(nut_exit)
+    assert visualizer._fret_x(1) > nut_exit
+    assert visualizer._fret_center_x(0) > visualizer.NUT_X
+
+
+def test_compact_visualizer_preserves_neck_aspect_ratio():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.GUITAR),
+        target_midi_number=64,
+        end_fret=12,
+        display_width=600,
+    )
+
+    assert visualizer.width == 600
+    assert visualizer.height == round(252 * 600 / 1180)
+    assert visualizer._neck_image.fit == ft.BoxFit.CONTAIN
+    assert visualizer.content.width == 600
+    assert visualizer.content.height == visualizer.height
+
+
+@pytest.mark.parametrize("display_width", [0, -1, True, 1.5])
+def test_invalid_display_width_is_rejected(display_width):
+    with pytest.raises(ValueError):
+        FretboardVisualizer(
+            get_standard_configuration(InstrumentType.GUITAR),
+            display_width=display_width,
+        )
