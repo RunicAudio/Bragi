@@ -50,10 +50,32 @@ class AnalyticsView(ft.Container):
         self.expand = True
         self.bgcolor = "#101827"
         self.padding = 24
+        self.size_change_interval = 100
+        self.on_size_change = self._on_size_change
+        self._last_layout_size = (0.0, 0.0)
         self.app_state = AppState.get_instance()
         self.app_state.subscribe_gamification(self._on_gamification_changed)
         self.app_state.subscribe_view(self._on_view_changed)
         self.content = self._build_content()
+
+    def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
+        """Adjust dashboard gutters without re-querying persisted analytics."""
+
+        size = (e.width, e.height)
+        if (
+            min(size) <= 0
+            or (
+                abs(size[0] - self._last_layout_size[0]) < 2
+                and abs(size[1] - self._last_layout_size[1]) < 2
+            )
+        ):
+            return
+
+        self._last_layout_size = size
+        self.padding = 24 if e.width >= 1100 else 16
+
+        if self.page is not None:
+            self.update()
 
     @staticmethod
     def _metric_card(label: str, value: str, color) -> ft.Control:
