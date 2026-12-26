@@ -318,9 +318,11 @@ class FretboardVisualizer(ft.Container):
     def _build_marker_svg(self) -> str:
         """Build the transparent string-highlight and note-marker layer."""
         parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" '
-            f'width="{self.WIDTH}" height="{self.HEIGHT}" '
-            f'viewBox="0 0 {self.WIDTH} {self.HEIGHT}">'
+            (
+                f'<svg xmlns="http://www.w3.org/2000/svg" '
+                f'width="{self.WIDTH}" height="{self.HEIGHT}" '
+                f'viewBox="0 0 {self.WIDTH} {self.HEIGHT}">'
+            )
         ]
 
         # Highlight the intended string without revealing the target fret.
