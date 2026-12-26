@@ -23,10 +23,9 @@ class FretboardVisualizer(ft.Container):
     WIDTH = 1180
     HEIGHT = 252
     LEFT = 48
-    RIGHT = 24
-    TOP = 25
-    BOTTOM = 25
-    STRING_GAP = 37
+    RIGHT = 88
+    TOP = 38
+    BOTTOM = 47
     NECK_END = WIDTH - RIGHT
     WOOD = "#49301f"
     TARGET = "#ffb300"
@@ -120,13 +119,17 @@ class FretboardVisualizer(ft.Container):
         fret_ratio = 1.0 - math.pow(2.0, -fret / 12.0)
         return self.LEFT + scale_length * (fret_ratio / board_ratio)
 
-    def _string_y(self, index: int) -> float:
-        return self.TOP + index * self.STRING_GAP
+    def _string_y(self, index: float) -> float:
+        """Distribute any supported string count evenly across the neck."""
+        if len(self._strings) == 1:
+            return (self.TOP + self.HEIGHT - self.BOTTOM) / 2
+        available_height = self.HEIGHT - self.TOP - self.BOTTOM
+        return self.TOP + index * available_height / (len(self._strings) - 1)
 
     def _build_neck_svg(self) -> str:
         """Create the static wood, fret-wire, nut, string and inlay artwork."""
         width, height = self.WIDTH, self.HEIGHT
-        neck_bottom = self.TOP + (len(self._strings) - 1) * self.STRING_GAP
+        neck_bottom = self._string_y(len(self._strings) - 1)
         body = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
             """
@@ -154,6 +157,7 @@ class FretboardVisualizer(ft.Container):
             """,
             f'<rect x="0" y="0" width="{width}" height="{height}" rx="13" fill="#111820"/>',
             f'<rect x="{self.LEFT}" y="8" width="{self.NECK_END-self.LEFT+12}" height="{height-16}" rx="7" fill="url(#wood)" stroke="#17110d" stroke-width="5"/>',
+            f'<text x="{self.LEFT+10}" y="24" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#e7d5b7" opacity=".88">{html.escape(self.configuration.instrument_type.value.upper())}  •  {html.escape(self.configuration.tuning_name.upper())}</text>',
         ]
 
         # Subtle grain lines keep the neck from looking like a flat brown box.
@@ -184,10 +188,12 @@ class FretboardVisualizer(ft.Container):
                 continue
             x = (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
             if fret == 12:
-                ys = [self.TOP + self.STRING_GAP * 1.5,
-                      self.TOP + self.STRING_GAP * 3.5]
+                ys = [
+                    self._string_y(len(self._strings) * 0.25 - 0.5),
+                    self._string_y(len(self._strings) * 0.75 - 0.5),
+                ]
             else:
-                ys = [self.TOP + self.STRING_GAP * (len(self._strings)-1) / 2]
+                ys = [self._string_y((len(self._strings) - 1) / 2)]
             for y in ys:
                 body.append(
                     f'<circle cx="{x:.2f}" cy="{y:.2f}" r="7.5" fill="#d9c8a2" opacity=".75" stroke="#806f50" stroke-width="1"/>'
@@ -206,6 +212,19 @@ class FretboardVisualizer(ft.Container):
             body.append(
                 f'<path d="M {x_start:.2f} {y:.2f} L {self.NECK_END+5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
             )
+            label = html.escape(f"{string.string_number}  {string.note_name}")
+            body.append(
+                f'<text x="{width-12}" y="{y+3.5:.2f}" text-anchor="end" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#f1e5d0">{label}</text>'
+            )
+
+        # Small fret labels make physical positions easier to identify.
+        labeled_frets = {0, 3, 5, 7, 9, 12, 15, 17, 19, 21, self.end_fret}
+        for fret in sorted(labeled_frets):
+            if self.start_fret <= fret <= self.end_fret:
+                x = self._fret_x(fret)
+                body.append(
+                    f'<text x="{x:.2f}" y="{height-10}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#e7d5b7" opacity=".9">{fret}</text>'
+                )
 
         body.append("</svg>")
         return "".join(body)
