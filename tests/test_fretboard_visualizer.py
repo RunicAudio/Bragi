@@ -137,3 +137,74 @@ def test_fretboard_images_are_layered_and_centered(visualizer):
         visualizer._marker_image,
     ]
     assert visualizer.alignment == ft.Alignment.CENTER
+
+
+
+@pytest.mark.parametrize(
+    "instrument_type, expected_string_count",
+    [
+        (InstrumentType.GUITAR, 6),
+        (InstrumentType.BASS, 4),
+        (InstrumentType.UKULELE, 4),
+        (InstrumentType.BARITONE_UKULELE, 4),
+        (InstrumentType.BANJO, 5),
+    ],
+)
+def test_visualizer_adapts_string_geometry_and_labels_to_instrument(
+    instrument_type: InstrumentType,
+    expected_string_count: int,
+):
+    configuration = get_standard_configuration(instrument_type)
+    visualizer = FretboardVisualizer(configuration)
+    svg = visualizer._neck_image.src
+
+    assert svg.count('stroke="url(#string)"') == expected_string_count
+    for string in configuration.strings:
+        assert f"{string.string_number}  {string.note_name}" in svg
+    assert configuration.tuning_name.upper() in svg
+
+    y_positions = [
+        visualizer._string_y(index)
+        for index in range(expected_string_count)
+    ]
+    assert y_positions == sorted(y_positions)
+    assert len(set(y_positions)) == expected_string_count
+
+
+def test_four_string_instrument_uses_available_neck_height():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.BASS)
+    )
+
+    first_y = visualizer._string_y(0)
+    last_y = visualizer._string_y(3)
+
+    assert first_y == pytest.approx(visualizer.TOP)
+    assert last_y == pytest.approx(visualizer.HEIGHT - visualizer.BOTTOM)
+    assert last_y - first_y > 150
+
+
+def test_custom_tuning_is_reflected_in_visual_string_labels():
+    from domain.instrument_definitions import (
+        TuningString,
+        create_custom_configuration,
+    )
+
+    configuration = create_custom_configuration(
+        InstrumentType.GUITAR,
+        [
+            TuningString(6, "D", 2),
+            TuningString(5, "A", 2),
+            TuningString(4, "D", 3),
+            TuningString(3, "G", 3),
+            TuningString(2, "A", 3),
+            TuningString(1, "D", 4),
+        ],
+    )
+    visualizer = FretboardVisualizer(configuration)
+    svg = visualizer._neck_image.src
+
+    assert "CUSTOM" in svg
+    assert "6  D2" in svg
+    assert "2  A3" in svg
+    assert "1  D4" in svg
