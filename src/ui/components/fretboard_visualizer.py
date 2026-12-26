@@ -40,6 +40,15 @@ class FretboardVisualizer(ft.Container):
         ):
             raise ValueError("Invalid fretboard display range.")
 
+        # Display the highest-pitched string at the top, as in standard
+        # tablature. Sorting by pitch also places a banjo's short fifth
+        # string in its natural upper position.
+        display_strings = sorted(
+            configuration.strings,
+            key=lambda string: string.midi_number,
+            reverse=True,
+        )
+
         positions = FretboardEngine(configuration).positions(
             start_fret,
             end_fret,
@@ -59,10 +68,10 @@ class FretboardVisualizer(ft.Container):
                             f"S{string.string_number}",
                             is_header=True,
                         )
-                        for string in configuration.strings
+                        for string in display_strings
                     ],
                 ],
-                spacing=3,
+                spacing=2,
                 tight=True,
             )
         ]
@@ -71,10 +80,10 @@ class FretboardVisualizer(ft.Container):
             cells: list[ft.Control] = [
                 self._cell(str(fret), is_header=True)
             ]
-            for string in configuration.strings:
+            for string in display_strings:
                 position = position_lookup.get((string.string_number, fret))
                 if position is None:
-                    cells.append(ft.Container(width=48, height=34))
+                    cells.append(ft.Container(width=34, height=32))
                     continue
 
                 cell = self._cell(position.note_name)
@@ -82,13 +91,13 @@ class FretboardVisualizer(ft.Container):
                 cells.append(cell)
 
             fret_columns.append(
-                ft.Column(controls=cells, spacing=3, tight=True)
+                ft.Column(controls=cells, spacing=2, tight=True)
             )
 
         super().__init__(
             content=ft.Row(
                 controls=fret_columns,
-                spacing=3,
+                spacing=2,
                 scroll=ft.ScrollMode.AUTO,
                 vertical_alignment=ft.CrossAxisAlignment.START,
             ),
@@ -98,6 +107,7 @@ class FretboardVisualizer(ft.Container):
                 ft.Colors.with_opacity(0.25, ft.Colors.WHITE),
             ),
             border_radius=8,
+            height=260,
         )
 
         self._position_lookup = position_lookup
@@ -233,13 +243,13 @@ class FretboardVisualizer(ft.Container):
         return ft.Container(
             content=ft.Text(
                 label,
-                size=11 if not is_header else 10,
+                size=9,
                 weight=ft.FontWeight.BOLD if is_header else ft.FontWeight.NORMAL,
                 color=foreground,
                 text_align=ft.TextAlign.CENTER,
             ),
-            width=48,
-            height=34,
+            width=34,
+            height=32,
             alignment=ft.Alignment.CENTER,
             bgcolor=background,
             border=ft.Border.all(
