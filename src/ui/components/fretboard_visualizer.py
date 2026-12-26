@@ -37,8 +37,8 @@ class FretboardVisualizer(ft.Container):
     LIVE_BAD = "#ef4444"
     SCALE = "#06b6d4"
     BRAGI_INLAY_FRETS = (1, 3, 5, 7, 9)
-    REPEATING_BERKANO_INLAY_FRETS = (11, 12, 15, 17, 19, 21, 24)
-    INLAY_FRETS = BRAGI_INLAY_FRETS + REPEATING_BERKANO_INLAY_FRETS
+    DOT_INLAY_FRETS = (12, 15, 17, 19, 21, 24)
+    INLAY_FRETS = BRAGI_INLAY_FRETS + DOT_INLAY_FRETS
     INLAY_RUNES = (
         ("B", "Berkano", "ᛒ", "M 3 2 L 3 22 M 3 3 L 15 3 L 20 8 L 15 12 L 3 12 M 3 12 L 15 12 L 20 17 L 15 21 L 3 21"),
         ("R", "Raidho", "ᚱ", "M 4 2 L 4 22 M 4 3 L 14 3 L 19 8 L 14 12 L 4 12 M 12 12 L 19 21"),
@@ -261,20 +261,33 @@ class FretboardVisualizer(ft.Container):
                 f'<rect x="{x - 1.5:.2f}" y="13" width="3" height="{height - 26}" fill="url(#wire)" opacity=".95"/>'
             )
 
-        # Decorative Elder Futhark inlays spell BRAGI and repeat independently
-        # of note names, pitch classes, tuning, or instrument configuration.
+        # BRAGI runes mark the first five positions; standard dots resume at fret 12.
         for fret in self.INLAY_FRETS:
             if not self.start_fret < fret < self.end_fret:
                 continue
 
+            x = self._fret_center_x(fret)
             if fret in self.BRAGI_INLAY_FRETS:
                 rune_letter, rune_name, rune_glyph, rune_path = self.INLAY_RUNES[
                     self.BRAGI_INLAY_FRETS.index(fret)
                 ]
-            else:
-                rune_letter, rune_name, rune_glyph, rune_path = self.INLAY_RUNES[0]
+                y = self._string_y((len(self._strings) - 1) / 2)
+                transform = f"translate({x - 11:.2f} {y - 12:.2f})"
+                body.append(
+                    f'<g data-role="bragi-inlay" data-fret="{fret}" '
+                    f'data-rune="{rune_name}" data-letter="{rune_letter}" '
+                    f'data-glyph="{rune_glyph}" transform="{transform}">'
+                    f'<title>{rune_name} ({rune_glyph})</title>'
+                    f'<path d="{rune_path}" fill="none" stroke="#24170f" '
+                    'stroke-width="4.6" stroke-linecap="round" '
+                    'stroke-linejoin="round" opacity=".9"/>'
+                    f'<path d="{rune_path}" fill="none" stroke="#e6d3aa" '
+                    'stroke-width="2.5" stroke-linecap="round" '
+                    'stroke-linejoin="round"/>'
+                    '</g>'
+                )
+                continue
 
-            x = self._fret_center_x(fret)
             if fret == 12:
                 ys = [
                     self._string_y(len(self._strings) * 0.25 - 0.5),
@@ -284,19 +297,10 @@ class FretboardVisualizer(ft.Container):
                 ys = [self._string_y((len(self._strings) - 1) / 2)]
 
             for y in ys:
-                transform = f"translate({x - 11:.2f} {y - 12:.2f})"
                 body.append(
-                    f'<g data-fret="{fret}" data-rune="{rune_name}" '
-                    f'data-letter="{rune_letter}" data-glyph="{rune_glyph}" '
-                    f'transform="{transform}">'
-                    f'<title>{rune_name} ({rune_glyph})</title>'
-                    f'<path d="{rune_path}" fill="none" stroke="#24170f" '
-                    'stroke-width="4.6" stroke-linecap="round" '
-                    'stroke-linejoin="round" opacity=".9"/>'
-                    f'<path d="{rune_path}" fill="none" stroke="#e6d3aa" '
-                    'stroke-width="2.5" stroke-linecap="round" '
-                    'stroke-linejoin="round"/>'
-                    '</g>'
+                    f'<circle data-role="standard-inlay" data-fret="{fret}" '
+                    f'cx="{x:.2f}" cy="{y:.2f}" r="5.2" '
+                    'fill="#e6d3aa" stroke="#24170f" stroke-width="1.5"/>'
                 )
 
         # String order follows pitch from high to low; thicker low strings.
