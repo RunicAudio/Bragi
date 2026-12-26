@@ -326,7 +326,7 @@ class FretboardVisualizer(ft.Container):
                 f'<path d="M {x_start:.2f} {y + 1.4:.2f} L {self.NECK_END + 5} {y + 1.4:.2f}" stroke="#05080a" stroke-opacity=".45" stroke-width="{thickness + 1.4:.2f}" fill="none"/>'
             )
             body.append(
-                f'<path d="M {x_start:.2f} {y:.2f} L {self.NECK_END + 5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
+                f'<path data-role="fretboard-string" d="M {x_start:.2f} {y:.2f} L {self.NECK_END + 5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
             )
             label = html.escape(f"{string.string_number}  {string.note_name}")
             body.append(

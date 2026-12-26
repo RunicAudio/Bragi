@@ -41,7 +41,7 @@ def test_neck_svg_renders_wood_frets_strings_and_rune_inlays(
     assert 'data-rune="Berkano"' in svg
     assert 'data-glyph="ᛒ"' in svg
     assert 'r="7.5"' not in svg
-    assert svg.count('stroke-linecap="round"') == 6
+    assert svg.count('data-role="fretboard-string"') == len(visualizer._strings)
 
 
 def test_rune_inlays_follow_the_fixed_repeating_bragi_sequence(visualizer):
@@ -210,7 +210,7 @@ def test_visualizer_adapts_string_geometry_and_labels_to_instrument(
     visualizer = FretboardVisualizer(configuration)
     svg = visualizer._neck_svg
 
-    assert svg.count('stroke-linecap="round"') == expected_string_count
+    assert svg.count('data-role="fretboard-string"') == expected_string_count
     for string in configuration.strings:
         assert f"{string.string_number}  {string.note_name}" in svg
     assert configuration.tuning_name.upper() in svg
