@@ -122,6 +122,10 @@ Open **Hint & Theory** to see where the exercise notes are located on your selec
 
 The fretboard is drawn with proportional fret spacing and labels for the strings and frets. Note markers show the note name at each highlighted position. Scale and chord maps show all matching pitch-class positions in the displayed fret range, while the single-note map also distinguishes the exact target MIDI note from other occurrences of the same pitch class.
 
+You can **zoom in and move around the fretboard** to inspect note positions more closely. This is useful when the fretboard is displayed on a smaller screen.
+
+The fretboard also has decorative inlay markers that spell **BRAGI** across the first five marked frets. Each letter uses an Elder Futhark rune: B (Berkano), R (Raidho), A (Ansuz), G (Gebo), and I (Isa). Standard fretboard dots appear again at the later marked frets, including the double dots at fret 12. These inlays are decorative and do not represent notes or change with the exercise.
+
 The Hint & Theory dialog also explains note names, scale formulas, chord construction, intervals, and practical musical uses. Chord and arpeggio exercises include **Guide Me** for progressive clues and **Show Me the Answer** for the complete explanation.
 
 ### Tuner
