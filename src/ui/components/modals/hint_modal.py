@@ -19,7 +19,6 @@ from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
 from ui.components.fretboard_visualizer import FretboardVisualizer
 
-
 SCALE_DEGREES = {
     ScaleType.MAJOR: ["1", "2", "3", "4", "5", "6", "7"],
     ScaleType.NATURAL_MINOR: ["1", "2", "b3", "4", "5", "b6", "b7"],
