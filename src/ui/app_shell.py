@@ -57,10 +57,12 @@ class AppShell(ft.Stack):
             on_open_device=self._open_device_modal,
             on_open_instrument=self._open_instrument_modal,
         )
+        self.header_nav.width = float("inf")
 
         # Show the currently selected view.
         self.view_container = ft.Container(
             expand=True,
+            width=float("inf"),
             padding=16,
         )
 
@@ -78,6 +80,7 @@ class AppShell(ft.Stack):
                 ],
                 expand=True,
                 spacing=0,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
         ]
 
