@@ -226,6 +226,7 @@ class TrainerView(ft.Container):
         """Reflect the active exercise and detected note on the fretboard."""
         mode = self.app_state.trainer_mode
         target_midi_number = None
+        target_string_number = None
         pitch_classes: set[int] = set()
 
         if mode in (
@@ -233,7 +234,10 @@ class TrainerView(ft.Container):
             TrainerSubMode.SCALE_RECOGNITION,
         ):
             target_midi_number = self.app_state.target_midi_number
-            if mode == TrainerSubMode.SCALE_RECOGNITION:
+
+            if mode == TrainerSubMode.SINGLE_NOTE:
+                target_string_number = self.app_state.target_string_num
+            elif mode == TrainerSubMode.SCALE_RECOGNITION:
                 pitch_classes = {
                     midi_number % 12
                     for midi_number in self._scale_sequence_midi
@@ -247,9 +251,11 @@ class TrainerView(ft.Container):
             if live.is_silent or live.midi_number < 0
             else live.midi_number
         )
+
         self.fretboard_visualizer.set_highlights(
             pitch_classes=pitch_classes,
             target_midi_number=target_midi_number,
+            target_string_number=target_string_number,
             live_midi_number=live_midi_number,
             live_is_acceptable=(
                 live_is_acceptable if live_midi_number is not None else None
