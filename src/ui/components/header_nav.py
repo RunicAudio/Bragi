@@ -32,6 +32,7 @@ class HeaderNav(ft.Container):
         self.on_open_device = on_open_device
         self.on_open_instrument = on_open_instrument
 
+        self.width = float("inf")
         self.padding = ft.Padding.symmetric(horizontal=16, vertical=8)
         self.bgcolor = ft.Colors.with_opacity(0.85, "#1E1E2E")
         self.border_radius = 12
@@ -156,8 +157,6 @@ class HeaderNav(ft.Container):
                     ],
                     spacing=4,
                 ),
-                # Add space between the navigation groups.
-                ft.Container(expand=True),
                 # Add the help and player buttons.
                 self.btn_help,
                 self.btn_players,
@@ -170,8 +169,12 @@ class HeaderNav(ft.Container):
                     spacing=4,
                 ),
             ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            alignment=ft.MainAxisAlignment.CENTER,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            wrap=True,
+            spacing=4,
+            run_spacing=4,
+            run_alignment=ft.MainAxisAlignment.CENTER,
         )
 
         self._update_button_styles()
