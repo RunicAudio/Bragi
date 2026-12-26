@@ -157,6 +157,8 @@ class HeaderNav(ft.Container):
                     ],
                     spacing=4,
                 ),
+                # Keep the main navigation and utility controls separated.
+                ft.Container(expand=True),
                 # Add the help and player buttons.
                 self.btn_help,
                 self.btn_players,
@@ -169,12 +171,9 @@ class HeaderNav(ft.Container):
                     spacing=4,
                 ),
             ],
-            alignment=ft.MainAxisAlignment.CENTER,
+            alignment=ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            wrap=True,
-            spacing=4,
-            run_spacing=4,
-            run_alignment=ft.MainAxisAlignment.CENTER,
+            spacing=8,
         )
 
         self._update_button_styles()
