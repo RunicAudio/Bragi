@@ -208,3 +208,33 @@ def test_custom_tuning_is_reflected_in_visual_string_labels():
     assert "6  D2" in svg
     assert "2  A3" in svg
     assert "1  D4" in svg
+
+
+
+def test_open_string_markers_are_inside_the_open_fret_space():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.GUITAR)
+    )
+    svg = visualizer._build_marker_svg()
+    open_position = next(
+        position for position in visualizer._positions if position.fret == 0
+    )
+    expected_x = visualizer._fret_center_x(0)
+
+    assert f'cx="{expected_x:.2f}"' in svg
+    assert expected_x > visualizer.LEFT
+    assert expected_x < visualizer._fret_x(1)
+
+
+def test_fret_labels_are_centered_inside_their_numbered_fret_spaces():
+    visualizer = FretboardVisualizer(
+        get_standard_configuration(InstrumentType.GUITAR)
+    )
+    svg = visualizer._build_neck_svg()
+
+    for fret in (1, 2, 3, 5, 7, 9, 12):
+        expected_x = visualizer._fret_center_x(fret)
+        assert (
+            f'<text x="{expected_x:.2f}" y="{visualizer.HEIGHT-10}"'
+            in svg
+        )
