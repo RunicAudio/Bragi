@@ -40,8 +40,18 @@ class FretboardVisualizer(ft.Container):
     DOT_INLAY_FRETS = (12, 15, 17, 19, 21, 24)
     INLAY_FRETS = BRAGI_INLAY_FRETS + DOT_INLAY_FRETS
     INLAY_RUNES = (
-        ("B", "Berkano", "ᛒ", "M 3 2 L 3 22 M 3 3 L 15 3 L 20 8 L 15 12 L 3 12 M 3 12 L 15 12 L 20 17 L 15 21 L 3 21"),
-        ("R", "Raidho", "ᚱ", "M 4 2 L 4 22 M 4 3 L 14 3 L 19 8 L 14 12 L 4 12 M 12 12 L 19 21"),
+        (
+            "B",
+            "Berkano",
+            "ᛒ",
+            "M 3 2 L 3 22 M 3 3 L 15 3 L 20 8 L 15 12 L 3 12 M 3 12 L 15 12 L 20 17 L 15 21 L 3 21",
+        ),
+        (
+            "R",
+            "Raidho",
+            "ᚱ",
+            "M 4 2 L 4 22 M 4 3 L 14 3 L 19 8 L 14 12 L 4 12 M 12 12 L 19 21",
+        ),
         ("A", "Ansuz", "ᚨ", "M 4 2 L 4 22 M 4 8 L 18 2 M 4 14 L 18 8"),
         ("G", "Gebo", "ᚷ", "M 3 2 L 19 22 M 19 2 L 3 22"),
         ("I", "Isa", "ᛁ", "M 11 2 L 11 22"),
@@ -277,14 +287,14 @@ class FretboardVisualizer(ft.Container):
                     f'<g data-role="bragi-inlay" data-fret="{fret}" '
                     f'data-rune="{rune_name}" data-letter="{rune_letter}" '
                     f'data-glyph="{rune_glyph}" transform="{transform}">'
-                    f'<title>{rune_name} ({rune_glyph})</title>'
+                    f"<title>{rune_name} ({rune_glyph})</title>"
                     f'<path d="{rune_path}" fill="none" stroke="#24170f" '
                     'stroke-width="4.6" stroke-linecap="round" '
                     'stroke-linejoin="round" opacity=".9"/>'
                     f'<path d="{rune_path}" fill="none" stroke="#e6d3aa" '
                     'stroke-width="2.5" stroke-linecap="round" '
                     'stroke-linejoin="round"/>'
-                    '</g>'
+                    "</g>"
                 )
                 continue
 
