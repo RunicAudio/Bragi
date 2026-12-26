@@ -145,3 +145,26 @@ def test_scale_recognition_records_one_attempt_after_full_sequence(monkeypatch):
     )
     view._advance_target.assert_called_once()
     assert view._scale_step_index == 3
+
+def test_single_note_prompt_does_not_reveal_assigned_string():
+    view = TrainerView.__new__(TrainerView)
+    view.app_state = SimpleNamespace(
+        trainer_mode=TrainerSubMode.SINGLE_NOTE,
+        target_note_name="C4",
+        user_profile=SimpleNamespace(
+            total_xp=120,
+            user_level=3,
+            current_streak=4,
+        ),
+    )
+    view.txt_mode = SimpleNamespace(value="")
+    view.txt_streak = SimpleNamespace(value="")
+    view.txt_xp = SimpleNamespace(value="")
+    view.txt_subtitle = SimpleNamespace(value="")
+    view.txt_target = SimpleNamespace(value="")
+
+    view._update_target_display()
+
+    assert view.txt_subtitle.value == "PLAY TARGET NOTE"
+    assert view.txt_target.value == "C4"
+
