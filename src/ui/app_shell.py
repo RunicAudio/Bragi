@@ -18,7 +18,7 @@ from ui.components.modals.device_modal import DeviceModal
 from ui.components.modals.instrument_modal import InstrumentModal
 from ui.components.motivational_footer import MotivationalFooter
 
-logger = logging.getLogger('bragi.ui')
+logger = logging.getLogger("bragi.ui")
 
 
 class AppShell(ft.Stack):
@@ -127,4 +127,3 @@ class AppShell(ft.Stack):
     def _open_instrument_modal(self, e: ft.ControlEvent) -> None:
         """Open instrument and tuning configuration."""
         self._open_modal(InstrumentModal(), e)
-
