@@ -119,6 +119,10 @@ class FretboardVisualizer(ft.Container):
         fret_ratio = 1.0 - math.pow(2.0, -fret / 12.0)
         return self.LEFT + scale_length * (fret_ratio / board_ratio)
 
+    def _fret_center_x(self, fret: int) -> float:
+        """Return the center of the physical fret space (0 is the open space)."""
+        return (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
+
     def _string_y(self, index: float) -> float:
         """Distribute any supported string count evenly across the neck."""
         if len(self._strings) == 1:
@@ -186,7 +190,7 @@ class FretboardVisualizer(ft.Container):
         for fret in marker_frets:
             if not self.start_fret < fret < self.end_fret:
                 continue
-            x = (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
+            x = self._fret_center_x(fret)
             if fret == 12:
                 ys = [
                     self._string_y(len(self._strings) * 0.25 - 0.5),
@@ -218,10 +222,10 @@ class FretboardVisualizer(ft.Container):
             )
 
         # Small fret labels make physical positions easier to identify.
-        labeled_frets = {0, 3, 5, 7, 9, 12, 15, 17, 19, 21, self.end_fret}
+        labeled_frets = {1, 2, 3, 5, 7, 9, 12, 15, 17, 19, 21, self.end_fret}
         for fret in sorted(labeled_frets):
-            if self.start_fret <= fret <= self.end_fret:
-                x = self._fret_x(fret)
+            if max(1, self.start_fret) <= fret <= self.end_fret:
+                x = self._fret_center_x(fret)
                 body.append(
                     f'<text x="{x:.2f}" y="{height-10}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" fill="#e7d5b7" opacity=".9">{fret}</text>'
                 )
@@ -253,10 +257,7 @@ class FretboardVisualizer(ft.Container):
             )
             y = self._string_y(string_index)
             fret = position.fret
-            if fret == 0:
-                x = self.LEFT - 19
-            else:
-                x = (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
+            x = self._fret_center_x(fret)
             radius = 13 if position.midi_number in (
                 self._target_midi_number, self._live_midi_number
             ) else 11
