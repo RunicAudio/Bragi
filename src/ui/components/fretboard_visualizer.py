@@ -120,8 +120,20 @@ class FretboardVisualizer(ft.Container):
             height=self.display_height,
         )
 
-        super().__init__(
+        self._fretboard_viewer = ft.InteractiveViewer(
             content=self._fretboard_stack,
+            pan_enabled=True,
+            scale_enabled=True,
+            trackpad_scroll_causes_scale=True,
+            constrained=False,
+            min_scale=1.0,
+            max_scale=3.0,
+            scale_factor=200,
+            boundary_margin=100,
+        )
+
+        super().__init__(
+            content=self._fretboard_viewer,
             width=self.display_width,
             height=self.display_height,
             alignment=ft.Alignment.CENTER,
