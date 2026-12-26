@@ -176,9 +176,6 @@ class FretboardVisualizer(ft.Container):
                 <stop offset=".5" stop-color="#8e9698"/>
                 <stop offset="1" stop-color="#e9e8df"/>
               </linearGradient>
-              <filter id="shadow" x="-10%" y="-20%" width="120%" height="140%">
-                <feGaussianBlur stdDeviation="2"/>
-              </filter>
             </defs>
             """,
             f'<rect x="0" y="0" width="{width}" height="{height}" rx="13" fill="#111820"/>',
@@ -278,7 +275,7 @@ class FretboardVisualizer(ft.Container):
                     'fill="none"/>'
                 )
             body.append(
-                f'<path d="M {x_start:.2f} {y+1.4:.2f} L {self.NECK_END+5} {y+1.4:.2f}" stroke="#05080a" stroke-opacity=".65" stroke-width="{thickness+1.4:.2f}" fill="none" filter="url(#shadow)"/>'
+                f'<path d="M {x_start:.2f} {y+1.4:.2f} L {self.NECK_END+5} {y+1.4:.2f}" stroke="#05080a" stroke-opacity=".45" stroke-width="{thickness+1.4:.2f}" fill="none"/>'
             )
             body.append(
                 f'<path d="M {x_start:.2f} {y:.2f} L {self.NECK_END+5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
