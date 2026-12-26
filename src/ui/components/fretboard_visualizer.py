@@ -12,6 +12,7 @@ import html
 import math
 
 import flet as ft
+import resvg_py
 
 from domain.fretboard_engine import FretboardEngine, FretboardPosition
 from domain.instrument_definitions import InstrumentConfiguration
@@ -95,7 +96,11 @@ class FretboardVisualizer(ft.Container):
         self._live_is_acceptable: bool | None = None
 
         self._neck_image = ft.Image(
-            src=self._build_neck_svg(),
+            src=resvg_py.svg_to_bytes(
+                svg_string=self._build_neck_svg(),
+                width=self.WIDTH,
+                height=self.HEIGHT,
+            ),
             width=self.display_width,
             height=self.display_height,
             fit=ft.BoxFit.CONTAIN,
