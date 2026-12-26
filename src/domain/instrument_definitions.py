@@ -88,6 +88,13 @@ class TuningString:
 
     def __post_init__(self) -> None:
         if (
+            not isinstance(self.string_number, int)
+            or isinstance(self.string_number, bool)
+            or self.string_number < 1
+        ):
+            raise ValueError("String number must be a positive integer.")
+
+        if (
             not isinstance(self.start_fret, int)
             or isinstance(self.start_fret, bool)
             or self.start_fret < 0
