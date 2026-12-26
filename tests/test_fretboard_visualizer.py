@@ -215,10 +215,11 @@ def test_open_string_markers_are_inside_the_open_fret_space():
     visualizer = FretboardVisualizer(
         get_standard_configuration(InstrumentType.GUITAR)
     )
-    svg = visualizer._build_marker_svg()
     open_position = next(
         position for position in visualizer._positions if position.fret == 0
     )
+    visualizer.set_highlights(target_midi_number=open_position.midi_number)
+    svg = visualizer._build_marker_svg()
     expected_x = visualizer._fret_center_x(0)
 
     assert f'cx="{expected_x:.2f}"' in svg
