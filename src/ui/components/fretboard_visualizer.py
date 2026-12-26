@@ -444,25 +444,28 @@ class FretboardVisualizer(ft.Container):
         live_is_acceptable: bool | None = None,
         target_string_number: int | None = None,
     ) -> None:
+        """Update the transparent marker layer without rebuilding the neck."""
         valid_string_numbers = {
             string.string_number for string in self._strings
         }
 
-        if (
-            target_string_number is not None
-            and target_string_number not in valid_string_numbers
+        if target_string_number is not None and (
+            not isinstance(target_string_number, int)
+            or isinstance(target_string_number, bool)
+            or target_string_number not in valid_string_numbers
         ):
             raise ValueError(
                 "target_string_number must identify a string "
                 "on the active instrument."
             )
-        """Update the transparent marker layer without rebuilding the neck."""
+
         highlighted_pcs = set(pitch_classes or ())
         if any(
             not isinstance(pc, int) or isinstance(pc, bool) or not 0 <= pc <= 11
             for pc in highlighted_pcs
         ):
             raise ValueError("Highlighted pitch classes must be from 0 to 11.")
+
         for label, midi_number in (
             ("target_midi_number", target_midi_number),
             ("live_midi_number", live_midi_number),
@@ -473,7 +476,10 @@ class FretboardVisualizer(ft.Container):
                 or not 0 <= midi_number <= 127
             ):
                 raise ValueError(f"{label} must be an integer from 0 to 127.")
-        if live_is_acceptable is not None and not isinstance(live_is_acceptable, bool):
+
+        if live_is_acceptable is not None and not isinstance(
+            live_is_acceptable, bool
+        ):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
         self._target_string_number = target_string_number
