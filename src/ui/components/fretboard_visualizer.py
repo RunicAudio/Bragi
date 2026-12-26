@@ -6,7 +6,10 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Render an instrument-aware, horizontally scrollable fretboard."""
+"""Render a realistic, instrument-aware fretboard using layered SVG artwork."""
+
+import html
+import math
 
 import flet as ft
 
@@ -15,7 +18,21 @@ from domain.instrument_definitions import InstrumentConfiguration
 
 
 class FretboardVisualizer(ft.Container):
-    """Display configured strings and frets with efficient live highlights."""
+    """Display a proportional fretboard with independently updated note markers."""
+
+    WIDTH = 1180
+    HEIGHT = 252
+    LEFT = 48
+    RIGHT = 24
+    TOP = 25
+    BOTTOM = 25
+    STRING_GAP = 37
+    NECK_END = WIDTH - RIGHT
+    WOOD = "#49301f"
+    TARGET = "#ffb300"
+    LIVE_GOOD = "#22c55e"
+    LIVE_BAD = "#ef4444"
+    SCALE = "#06b6d4"
 
     def __init__(
         self,
@@ -40,88 +57,197 @@ class FretboardVisualizer(ft.Container):
         ):
             raise ValueError("Invalid fretboard display range.")
 
-        # Display the highest-pitched string at the top, as in standard
-        # tablature. Sorting by pitch also places a banjo's short fifth
-        # string in its natural upper position.
-        display_strings = sorted(
+        self.configuration = configuration
+        self.start_fret = start_fret
+        self.end_fret = end_fret
+        self._strings = sorted(
             configuration.strings,
             key=lambda string: string.midi_number,
             reverse=True,
         )
-
-        positions = FretboardEngine(configuration).positions(
-            start_fret,
-            end_fret,
+        self._positions = FretboardEngine(configuration).positions(
+            start_fret, end_fret
         )
-        position_lookup = {
+        self._position_lookup = {
             (position.string_number, position.fret): position
-            for position in positions
+            for position in self._positions
         }
-        position_cells: dict[tuple[int, int], ft.Container] = {}
-
-        fret_columns: list[ft.Control] = [
-            ft.Column(
-                controls=[
-                    self._cell("Fret", is_header=True),
-                    *[
-                        self._cell(
-                            f"S{string.string_number}",
-                            is_header=True,
-                        )
-                        for string in display_strings
-                    ],
-                ],
-                spacing=2,
-                tight=True,
-            )
-        ]
-
-        for fret in range(start_fret, end_fret + 1):
-            cells: list[ft.Control] = [
-                self._cell(str(fret), is_header=True)
-            ]
-            for string in display_strings:
-                position = position_lookup.get((string.string_number, fret))
-                if position is None:
-                    cells.append(ft.Container(width=34, height=32))
-                    continue
-
-                cell = self._cell(position.note_name)
-                position_cells[(string.string_number, fret)] = cell
-                cells.append(cell)
-
-            fret_columns.append(
-                ft.Column(controls=cells, spacing=2, tight=True)
-            )
-
-        super().__init__(
-            content=ft.Row(
-                controls=fret_columns,
-                spacing=2,
-                scroll=ft.ScrollMode.AUTO,
-                vertical_alignment=ft.CrossAxisAlignment.START,
-            ),
-            padding=8,
-            border=ft.Border.all(
-                1,
-                ft.Colors.with_opacity(0.25, ft.Colors.WHITE),
-            ),
-            border_radius=8,
-            height=260,
-        )
-
-        self._position_lookup = position_lookup
-        self._position_cells = position_cells
         self._highlighted_pitch_classes: set[int] = set()
         self._target_midi_number: int | None = None
         self._live_midi_number: int | None = None
         self._live_is_acceptable: bool | None = None
+
+        self._neck_image = ft.Image(
+            src=self._build_neck_svg(),
+            width=self.WIDTH,
+            height=self.HEIGHT,
+            fit=ft.ImageFit.FILL,
+            anti_alias=True,
+            semantics_label=f"{configuration.instrument_type.value} fretboard",
+        )
+        self._marker_image = ft.Image(
+            src=self._build_marker_svg(),
+            width=self.WIDTH,
+            height=self.HEIGHT,
+            fit=ft.ImageFit.FILL,
+            anti_alias=True,
+            semantics_label="Fretboard note targets and detected notes",
+        )
+        self._fretboard_stack = ft.Stack(
+            controls=[self._neck_image, self._marker_image],
+            width=self.WIDTH,
+            height=self.HEIGHT,
+        )
+
+        super().__init__(
+            content=self._fretboard_stack,
+            width=self.WIDTH,
+            height=self.HEIGHT,
+            alignment=ft.Alignment.CENTER,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+        )
         self.set_highlights(
             pitch_classes=pitch_classes,
             target_midi_number=target_midi_number,
             live_midi_number=live_midi_number,
             live_is_acceptable=live_is_acceptable,
         )
+
+    def _fret_x(self, fret: float) -> float:
+        """Return the equal-tempered physical fret position on the neck."""
+        scale_length = self.NECK_END - self.LEFT
+        return self.LEFT + scale_length * (
+            1.0 - math.pow(2.0, -fret / 12.0)
+        )
+
+    def _string_y(self, index: int) -> float:
+        return self.TOP + index * self.STRING_GAP
+
+    def _build_neck_svg(self) -> str:
+        """Create the static wood, fret-wire, nut, string and inlay artwork."""
+        width, height = self.WIDTH, self.HEIGHT
+        neck_bottom = self.TOP + (len(self._strings) - 1) * self.STRING_GAP
+        body = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+            """
+            <defs>
+              <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#68452c"/>
+                <stop offset=".48" stop-color="#382319"/>
+                <stop offset="1" stop-color="#573923"/>
+              </linearGradient>
+              <linearGradient id="wire" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#4a4d50"/>
+                <stop offset=".35" stop-color="#e1e4e5"/>
+                <stop offset=".65" stop-color="#8d969a"/>
+                <stop offset="1" stop-color="#30363a"/>
+              </linearGradient>
+              <linearGradient id="string" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f8f8f3"/>
+                <stop offset=".5" stop-color="#8e9698"/>
+                <stop offset="1" stop-color="#e9e8df"/>
+              </linearGradient>
+              <filter id="shadow" x="-10%" y="-20%" width="120%" height="140%">
+                <feGaussianBlur stdDeviation="2"/>
+              </filter>
+            </defs>
+            """,
+            f'<rect x="0" y="0" width="{width}" height="{height}" rx="13" fill="#111820"/>',
+            f'<rect x="{self.LEFT}" y="8" width="{self.NECK_END-self.LEFT+12}" height="{height-16}" rx="7" fill="url(#wood)" stroke="#17110d" stroke-width="5"/>',
+        ]
+
+        # Subtle grain lines keep the neck from looking like a flat brown box.
+        for index in range(12):
+            y = 17 + index * 19
+            body.append(
+                f'<path d="M {self.LEFT+8} {y} '
+                f'Q {width*.42} {y-5+(index%3)*4} {self.NECK_END+3} {y+2}" '
+                'fill="none" stroke="#c18a58" stroke-opacity=".10" stroke-width="1"/>'
+            )
+
+        # Fret wires are placed using the physical 12th-root-of-two spacing.
+        for fret in range(self.start_fret, self.end_fret + 1):
+            x = self._fret_x(fret)
+            if fret == 0:
+                body.append(
+                    f'<rect x="{x-3.5:.2f}" y="12" width="7" height="{height-24}" rx="2" fill="#eee6d1" stroke="#7d7669" stroke-width="1"/>'
+                )
+            else:
+                body.append(
+                    f'<rect x="{x-1.5:.2f}" y="13" width="3" height="{height-26}" fill="url(#wire)" opacity=".95"/>'
+                )
+
+        # Traditional single and double position markers.
+        marker_frets = (3, 5, 7, 9, 12, 15, 17, 19, 21)
+        for fret in marker_frets:
+            if not self.start_fret < fret < self.end_fret:
+                continue
+            x = (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
+            if fret == 12:
+                ys = [self.TOP + self.STRING_GAP * 1.5,
+                      self.TOP + self.STRING_GAP * 3.5]
+            else:
+                ys = [self.TOP + self.STRING_GAP * (len(self._strings)-1) / 2]
+            for y in ys:
+                body.append(
+                    f'<circle cx="{x:.2f}" cy="{y:.2f}" r="7.5" fill="#d9c8a2" opacity=".75" stroke="#806f50" stroke-width="1"/>'
+                )
+
+        # String order follows pitch from high to low; thicker low strings.
+        highest = max(string.midi_number for string in self._strings)
+        lowest = min(string.midi_number for string in self._strings)
+        for index, string in enumerate(self._strings):
+            y = self._string_y(index)
+            thickness = 1.0 + (highest - string.midi_number) / max(1, highest-lowest) * 2.1
+            x_start = self._fret_x(max(self.start_fret, string.start_fret))
+            body.append(
+                f'<path d="M {x_start:.2f} {y+1.4:.2f} L {self.NECK_END+5} {y+1.4:.2f}" stroke="#05080a" stroke-opacity=".65" stroke-width="{thickness+1.4:.2f}" fill="none" filter="url(#shadow)"/>'
+            )
+            body.append(
+                f'<path d="M {x_start:.2f} {y:.2f} L {self.NECK_END+5} {y:.2f}" stroke="url(#string)" stroke-width="{thickness:.2f}" stroke-linecap="round" fill="none"/>'
+            )
+
+        body.append("</svg>")
+        return "".join(body)
+
+    def _marker_color(self, position: FretboardPosition) -> str | None:
+        if position.midi_number == self._live_midi_number:
+            return self.LIVE_GOOD if self._live_is_acceptable else self.LIVE_BAD
+        if position.midi_number == self._target_midi_number:
+            return self.TARGET
+        if position.pitch_class in self._highlighted_pitch_classes:
+            return self.SCALE
+        return None
+
+    def _build_marker_svg(self) -> str:
+        """Build only the transparent note-marker layer."""
+        parts = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.WIDTH}" height="{self.HEIGHT}" viewBox="0 0 {self.WIDTH} {self.HEIGHT}">'
+        ]
+        for position in self._positions:
+            color = self._marker_color(position)
+            if color is None:
+                continue
+            string_index = next(
+                index for index, string in enumerate(self._strings)
+                if string.string_number == position.string_number
+            )
+            y = self._string_y(string_index)
+            fret = position.fret
+            if fret == self.start_fret:
+                x = self.LEFT - 19
+            else:
+                x = (self._fret_x(fret) + self._fret_x(fret + 1)) / 2
+            radius = 13 if position.midi_number in (
+                self._target_midi_number, self._live_midi_number
+            ) else 11
+            note = html.escape(position.note_name)
+            parts.append(
+                f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{radius}" fill="{color}" stroke="#101820" stroke-width="1.8" opacity=".97"/>'
+                f'<text x="{x:.2f}" y="{y+3.5:.2f}" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#101820">{note}</text>'
+            )
+        parts.append("</svg>")
+        return "".join(parts)
 
     def set_highlights(
         self,
@@ -130,16 +256,13 @@ class FretboardVisualizer(ft.Container):
         live_midi_number: int | None = None,
         live_is_acceptable: bool | None = None,
     ) -> None:
-        """Update note highlights without rebuilding the fretboard controls."""
+        """Update the transparent marker layer without rebuilding the neck."""
         highlighted_pcs = set(pitch_classes or ())
         if any(
-            not isinstance(pc, int)
-            or isinstance(pc, bool)
-            or not 0 <= pc <= 11
+            not isinstance(pc, int) or isinstance(pc, bool) or not 0 <= pc <= 11
             for pc in highlighted_pcs
         ):
             raise ValueError("Highlighted pitch classes must be from 0 to 11.")
-
         for label, midi_number in (
             ("target_midi_number", target_midi_number),
             ("live_midi_number", live_midi_number),
@@ -150,111 +273,11 @@ class FretboardVisualizer(ft.Container):
                 or not 0 <= midi_number <= 127
             ):
                 raise ValueError(f"{label} must be an integer from 0 to 127.")
-
-        if (
-            live_is_acceptable is not None
-            and not isinstance(live_is_acceptable, bool)
-        ):
+        if live_is_acceptable is not None and not isinstance(live_is_acceptable, bool):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
-        previous_keys = (
-            self._highlighted_cell_keys(
-                self._highlighted_pitch_classes,
-                self._target_midi_number,
-                self._live_midi_number,
-            )
-        )
         self._highlighted_pitch_classes = highlighted_pcs
         self._target_midi_number = target_midi_number
         self._live_midi_number = live_midi_number
         self._live_is_acceptable = live_is_acceptable
-        current_keys = self._highlighted_cell_keys(
-            highlighted_pcs,
-            target_midi_number,
-            live_midi_number,
-        )
-
-        for key in previous_keys | current_keys:
-            cell = self._position_cells.get(key)
-            position = self._position_lookup.get(key)
-            if cell is not None and position is not None:
-                self._apply_position_style(cell, position)
-
-    def _highlighted_cell_keys(
-        self,
-        pitch_classes: set[int],
-        target_midi_number: int | None,
-        live_midi_number: int | None,
-    ) -> set[tuple[int, int]]:
-        return {
-            key
-            for key, position in self._position_lookup.items()
-            if (
-                position.pitch_class in pitch_classes
-                or position.midi_number == target_midi_number
-                or position.midi_number == live_midi_number
-            )
-        }
-
-    def _apply_position_style(
-        self,
-        cell: ft.Container,
-        position: FretboardPosition,
-    ) -> None:
-        is_target = position.midi_number == self._target_midi_number
-        is_live = position.midi_number == self._live_midi_number
-        is_highlighted = (
-            position.pitch_class in self._highlighted_pitch_classes
-        )
-
-        if is_live:
-            background = (
-                ft.Colors.GREEN_700
-                if self._live_is_acceptable
-                else ft.Colors.RED_700
-            )
-            foreground = ft.Colors.WHITE
-        elif is_target:
-            background = ft.Colors.AMBER_600
-            foreground = ft.Colors.BLACK
-        elif is_highlighted:
-            background = ft.Colors.CYAN_800
-            foreground = ft.Colors.WHITE
-        else:
-            background = ft.Colors.with_opacity(0.10, ft.Colors.WHITE)
-            foreground = ft.Colors.WHITE
-
-        cell.bgcolor = background
-        if isinstance(cell.content, ft.Text):
-            cell.content.color = foreground
-
-    @staticmethod
-    def _cell(
-        label: str,
-        is_header: bool = False,
-    ) -> ft.Container:
-        if is_header:
-            background = ft.Colors.BLUE_GREY_800
-            foreground = ft.Colors.WHITE
-        else:
-            background = ft.Colors.with_opacity(0.10, ft.Colors.WHITE)
-            foreground = ft.Colors.WHITE
-
-        return ft.Container(
-            content=ft.Text(
-                label,
-                size=9,
-                weight=ft.FontWeight.BOLD if is_header else ft.FontWeight.NORMAL,
-                color=foreground,
-                text_align=ft.TextAlign.CENTER,
-            ),
-            width=34,
-            height=32,
-            alignment=ft.Alignment.CENTER,
-            bgcolor=background,
-            border=ft.Border.all(
-                1,
-                ft.Colors.with_opacity(0.18, ft.Colors.WHITE),
-            ),
-            border_radius=5,
-        )
+        self._marker_image.src = self._build_marker_svg()
