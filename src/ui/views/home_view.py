@@ -17,6 +17,7 @@ class HomeView(ft.Container):
     """Central Bragi hub with four circular navigation buttons."""
 
     DESIGN_SIZE = 600
+    LAYOUT_PADDING = 16
 
     def __init__(self) -> None:
         super().__init__()
@@ -24,7 +25,7 @@ class HomeView(ft.Container):
         self.app_state = AppState.get_instance()
         self.expand = True
         self.alignment = ft.Alignment.CENTER
-        self.padding = 16
+        self.padding = self.LAYOUT_PADDING
         self.size_change_interval = 100
         self.on_size_change = self._on_size_change
         self._last_layout_size = self.DESIGN_SIZE
@@ -38,9 +39,11 @@ class HomeView(ft.Container):
     def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
         """Resize the circular navigation to fit the available view area."""
 
-        available_width = max(0.0, e.width)
-        available_height = max(0.0, e.height)
-        size = min(self.DESIGN_SIZE, available_width, available_height)
+        # The size-change event reports the outer container dimensions.
+        # Reserve this container's padding before sizing the child Stack.
+        content_width = max(0.0, e.width - 2 * self.LAYOUT_PADDING)
+        content_height = max(0.0, e.height - 2 * self.LAYOUT_PADDING)
+        size = min(self.DESIGN_SIZE, content_width, content_height)
 
         if size <= 0 or abs(size - self._last_layout_size) < 1:
             return
