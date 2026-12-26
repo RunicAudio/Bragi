@@ -79,6 +79,9 @@ class FretboardVisualizer(ft.Container):
             key=lambda string: string.midi_number,
             reverse=True,
         )
+        self._headstock_strings = [
+            string for string in self._strings if string.start_fret == 0
+        ]
         self._positions = FretboardEngine(configuration).positions(
             start_fret, end_fret
         )
@@ -206,9 +209,13 @@ class FretboardVisualizer(ft.Container):
                 f'Q {self.LEFT+2} {height-18} {self.LEFT+4} {height-28} Z" '
                 'fill="#68452c" stroke="#24170f" stroke-width="3"/>'
             )
-            peg_count = len(self._strings)
+            peg_count = len(self._headstock_strings)
             for peg_index in range(peg_count):
-                peg_x = self.LEFT + 15 + peg_index * (
+                headstock_index = next(
+                    index for index, candidate in enumerate(self._headstock_strings)
+                    if candidate.string_number == string.string_number
+                )
+                peg_x = self.LEFT + 15 + headstock_index * (
                     (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
                 )
                 peg_y = height - 34
@@ -257,10 +264,10 @@ class FretboardVisualizer(ft.Container):
             x_start = self._fret_x(max(self.start_fret, string.start_fret))
             if self.start_fret == 0 and string.start_fret == 0:
                 peg_index = next(
-                    index for index, candidate in enumerate(self._strings)
+                    index for index, candidate in enumerate(self._headstock_strings)
                     if candidate.string_number == string.string_number
                 )
-                peg_count = len(self._strings)
+                peg_count = len(self._headstock_strings)
                 peg_x = self.LEFT + 15 + peg_index * (
                     (self.HEADSTOCK_WIDTH - 34) / max(1, peg_count - 1)
                 )
