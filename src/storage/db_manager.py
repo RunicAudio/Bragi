@@ -7,26 +7,25 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Save player profiles, instrument settings, practice history, and progress in SQLite."""
-from domain.instrument_definitions import InstrumentConfiguration
-
-from contextlib import contextmanager
-from dataclasses import dataclass
 import sqlite3
 import threading
-from typing import Any, Dict, Iterator, List, Optional, Set
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any, Optional
 
-from storage.path_utils import get_db_path
+from domain.instrument_definitions import InstrumentConfiguration
+from storage.analytics_repository import AnalyticsRepository
 from storage.db_migrations import DatabaseMigrations
+from storage.ear_training_repository import EarTrainingRepository
+from storage.instrument_repository import InstrumentRepository
+from storage.path_utils import get_db_path
 from storage.player_repository import (
     HeroBossData,
     PlayerData,
     PlayerRepository,
     UserProfileData,
 )
-from storage.instrument_repository import InstrumentRepository
 from storage.practice_repository import PracticeRepository
-from storage.ear_training_repository import EarTrainingRepository
-from storage.analytics_repository import AnalyticsRepository
 
 
 class DatabaseManager:
@@ -134,10 +133,10 @@ class DatabaseManager:
         return repository
 
     # Player, application-setting, and player-progress operations.
-    def get_players(self) -> List[PlayerData]:
+    def get_players(self) -> list[PlayerData]:
         return self._get_player_repository().get_players()
 
-    def get_player(self, player_id: int) -> Optional[PlayerData]:
+    def get_player(self, player_id: int) -> PlayerData | None:
         return self._get_player_repository().get_player(player_id)
 
     def create_player(self, name: str) -> int:
@@ -169,8 +168,8 @@ class DatabaseManager:
     def get_setting(
         self,
         key: str,
-        default: Optional[str] = None,
-    ) -> Optional[str]:
+        default: str | None = None,
+    ) -> str | None:
         return self._get_player_repository().get_setting(key, default)
 
     def set_setting(self, key: str, value: str) -> None:
@@ -182,13 +181,13 @@ class DatabaseManager:
     def delete_player(self, player_id: int) -> int:
         return self._get_player_repository().delete_player(player_id)
 
-    def _resolve_player_id(self, player_id: Optional[int]) -> int:
+    def _resolve_player_id(self, player_id: int | None) -> int:
         return self._get_player_repository()._resolve_player_id(player_id)
 
     def _resolve_player_id_in_connection(
         self,
         conn: sqlite3.Connection,
-        player_id: Optional[int],
+        player_id: int | None,
     ) -> int:
         """Resolve a player without opening a second connection."""
         return self._get_player_repository()._resolve_player_id_in_connection(
@@ -198,7 +197,7 @@ class DatabaseManager:
 
     def get_user_profile(
         self,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> UserProfileData:
         return self._get_player_repository().get_user_profile(player_id)
 
@@ -208,7 +207,7 @@ class DatabaseManager:
         user_level: int,
         current_streak: int,
         last_practice_date: str,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         return self._get_player_repository().update_user_profile(
             total_xp,
@@ -220,20 +219,20 @@ class DatabaseManager:
 
     def get_unlocked_badge_ids(
         self,
-        player_id: Optional[int] = None,
-    ) -> Set[str]:
+        player_id: int | None = None,
+    ) -> set[str]:
         return self._get_player_repository().get_unlocked_badge_ids(player_id)
 
     def unlock_badge(
         self,
         badge_id: str,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> bool:
         return self._get_player_repository().unlock_badge(badge_id, player_id)
 
     def get_hero_boss_progress(
         self,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> HeroBossData:
         return self._get_player_repository().get_hero_boss_progress(player_id)
 
@@ -242,7 +241,7 @@ class DatabaseManager:
         notes: int,
         chords: int,
         arpeggios: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         return self._get_player_repository().update_hero_boss_progress(
             notes,
@@ -263,8 +262,8 @@ class DatabaseManager:
         response_time_sec: float,
         is_correct: bool,
         xp_earned: int,
-        player_id: Optional[int] = None,
-        hero_boss: Optional[HeroBossData] = None,
+        player_id: int | None = None,
+        hero_boss: HeroBossData | None = None,
     ) -> None:
         """Persist a trainer result and its progress changes atomically."""
         players = self._get_player_repository()
@@ -320,7 +319,7 @@ class DatabaseManager:
         target_answer: str,
         submitted_answer: str,
         replay_count: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         """Persist an Ear Training result and its progress changes atomically."""
         players = self._get_player_repository()
@@ -367,7 +366,7 @@ class DatabaseManager:
 
     def get_instrument_configuration(
         self,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> InstrumentConfiguration:
         return self._get_instrument_repository().get_instrument_configuration(
             player_id
@@ -376,7 +375,7 @@ class DatabaseManager:
     def save_instrument_configuration(
         self,
         configuration: InstrumentConfiguration,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         return self._get_instrument_repository().save_instrument_configuration(
             configuration,
@@ -393,7 +392,7 @@ class DatabaseManager:
         response_time_sec: float,
         is_correct: bool,
         xp_earned: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         return self._get_practice_repository().log_attempt(
             view_mode,
@@ -407,8 +406,8 @@ class DatabaseManager:
 
     def get_analytics_summary(
         self,
-        player_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        player_id: int | None = None,
+    ) -> dict[str, Any]:
         return self._get_analytics_repository().get_analytics_summary(
             player_id
         )
@@ -417,8 +416,8 @@ class DatabaseManager:
 
     def get_ear_training_progress(
         self,
-        player_id: Optional[int] = None,
-    ) -> Dict[str, int]:
+        player_id: int | None = None,
+    ) -> dict[str, int]:
         return self._get_ear_training_repository().get_ear_training_progress(
             player_id
         )
@@ -427,7 +426,7 @@ class DatabaseManager:
         self,
         current_level: int,
         unlocked_level: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         return self._get_ear_training_repository().update_ear_training_progress(
             current_level,
@@ -444,7 +443,7 @@ class DatabaseManager:
         is_correct: bool,
         response_time_sec: float,
         replay_count: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         return self._get_ear_training_repository().log_ear_training_attempt(
             level,
@@ -459,11 +458,11 @@ class DatabaseManager:
 
     def get_ear_training_attempts(
         self,
-        player_id: Optional[int] = None,
-        limit: Optional[int] = None,
-        level: Optional[int] = None,
-        exercise_type: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        player_id: int | None = None,
+        limit: int | None = None,
+        level: int | None = None,
+        exercise_type: str | None = None,
+    ) -> list[dict[str, Any]]:
         return self._get_ear_training_repository().get_ear_training_attempts(
             player_id,
             limit,
@@ -473,8 +472,8 @@ class DatabaseManager:
 
     def get_ear_training_analytics(
         self,
-        player_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        player_id: int | None = None,
+    ) -> dict[str, Any]:
         return self._get_analytics_repository().get_ear_training_analytics(
             player_id
         )
@@ -483,7 +482,7 @@ class DatabaseManager:
 
     def reset_player_progress(
         self,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         """Reset all progress for one player without deleting the player."""
         players = self._get_player_repository()

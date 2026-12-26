@@ -8,8 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Start Bragi and connect the application views to the audio engine."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent
 if str(SRC_DIR) not in sys.path:
@@ -17,15 +17,15 @@ if str(SRC_DIR) not in sys.path:
 
 import flet as ft
 
-from core.app_state import ActiveViewMode, AppState
 from core.app_logging import configure_logging
+from core.app_state import ActiveViewMode, AppState
 from dsp.audio_engine import AudioEngine
 from ui.app_shell import AppShell
 from ui.views.analytics_view import AnalyticsView
 from ui.views.ear_training_view import EarTrainingView
+from ui.views.home_view import HomeView
 from ui.views.trainer_view import TrainerView
 from ui.views.tuner_view import TunerView
-from ui.views.home_view import HomeView
 
 
 def main(page: ft.Page) -> None:

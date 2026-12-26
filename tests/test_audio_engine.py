@@ -6,12 +6,13 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-import pytest
-import numpy as np
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
-from dsp.audio_engine import AudioEngine
+import numpy as np
+import pytest
+
 from core.app_state import LivePitch
+from dsp.audio_engine import AudioEngine
 
 
 class FakeAppState:
@@ -1414,7 +1415,7 @@ class TestDSPWorkerProcessing:
     ):
         import asyncio
         from types import SimpleNamespace
-        from unittest.mock import AsyncMock, MagicMock
+        from unittest.mock import AsyncMock
 
         pitch = LivePitch(
             note_name="E",

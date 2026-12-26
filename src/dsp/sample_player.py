@@ -7,18 +7,17 @@
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Play the piano notes used in Ear Training exercises."""
+import logging
 import queue
 import threading
-import logging
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 import sounddevice as sd
 
-
 logger = logging.getLogger('bragi.audio')
 
-from domain.music_theory import MusicTheory, PIANO_MIN_MIDI, PIANO_MAX_MIDI
+from domain.music_theory import PIANO_MAX_MIDI, PIANO_MIN_MIDI, MusicTheory
 from dsp.rhodes_synth import RhodesSynthesizer
 
 

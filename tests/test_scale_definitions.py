@@ -11,8 +11,8 @@ import pytest
 from domain.music_theory import CHROMATIC_SHARPS
 from domain.scale_definitions import (
     SCALE_FORMULAS,
-    ScaleType,
     ScaleDefinition,
+    ScaleType,
 )
 
 # Test scale formulas.

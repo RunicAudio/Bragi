@@ -11,7 +11,6 @@
 import logging
 import sys
 
-
 _APP_LOGGER_NAME = "bragi"
 _LOG_FORMAT = "[%(levelname)s] %(message)s"
 

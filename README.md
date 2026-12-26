@@ -9,7 +9,7 @@ Bragi includes:
 - **Trainer** — practise notes, chords, arpeggios, and scales with your instrument.
 - **Tuner** — check the tuning of any string.
 - **Ear Training** — practise identifying notes, intervals, and chords by listening.
-- **Hint & Theory** — learn how notes, scales, and chords are put together.
+- **Hint & Theory** — understand notes, scales, chords, and arpeggios with musical explanations and visual fretboard maps.
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
 
@@ -110,6 +110,19 @@ Bragi gives you a scale and guides you through it one note at a time. The availa
 - XP and your correct-answer streak show your current practice progress.
 
 Some controls and information depend on the selected training mode. Open the in-app Help dialog for more guidance.
+
+#### Visual fretboard maps
+
+Open **Hint & Theory** to see where the exercise notes are located on your selected instrument. The fretboard map uses the active instrument and tuning, so its string labels, open notes, and note positions match your configuration.
+
+- **Single Note:** the map marks every visible position for the target pitch class, highlights the exact target note, and identifies the assigned string.
+- **Scale Recognition:** the map highlights the notes that belong to the selected scale and marks the current target note.
+- **Strummed Chord:** the map highlights the chord tones across the visible fretboard.
+- **Arpeggio Chord:** the map highlights the same chord tones, helping you locate the notes before playing them one at a time.
+
+The fretboard is drawn with proportional fret spacing and labels for the strings and frets. Note markers show the note name at each highlighted position. Scale and chord maps show all matching pitch-class positions in the displayed fret range, while the single-note map also distinguishes the exact target MIDI note from other occurrences of the same pitch class.
+
+The Hint & Theory dialog also explains note names, scale formulas, chord construction, intervals, and practical musical uses. Chord and arpeggio exercises include **Guide Me** for progressive clues and **Show Me the Answer** for the complete explanation.
 
 ### Tuner
 
@@ -316,7 +329,7 @@ Bragi is a practice and learning tool. The following points describe what the cu
 
 ## Development
 
-Bragi is built with Python and Flet. The project uses SoundDevice and PortAudio for audio input, NumPy for audio processing, and SQLite for local player profiles and practice records.
+Bragi is built with Python and Flet. SoundDevice and PortAudio provide audio input, and NumPy supports the audio analysis used for pitch and chord recognition. The fretboard engine calculates note positions from the active instrument tuning, and the fretboard visualizer displays those positions as a layered SVG graphic. SQLite stores player profiles, instrument settings, practice results, and Ear Training progress.
 
 To run the automated tests from a development checkout:
 

@@ -8,10 +8,10 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Persist Ear Training progress and attempts in SQLite."""
 
-from datetime import datetime, timezone
 import math
 import time
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone
+from typing import Any
 
 
 class EarTrainingRepository:
@@ -59,8 +59,8 @@ class EarTrainingRepository:
 
     def get_ear_training_progress(
         self,
-        player_id: Optional[int] = None,
-    ) -> Dict[str, int]:
+        player_id: int | None = None,
+    ) -> dict[str, int]:
         with self._db_manager._get_connection() as conn:
             player_id = self._db_manager._resolve_player_id_in_connection(
                 conn,
@@ -87,7 +87,7 @@ class EarTrainingRepository:
         self,
         current_level: int,
         unlocked_level: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         for name, value in (
             ("current_level", current_level),
@@ -155,7 +155,7 @@ class EarTrainingRepository:
         is_correct: bool,
         response_time_sec: float,
         replay_count: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
             resolved_player_id = self._db_manager._resolve_player_id_in_connection(
@@ -253,11 +253,11 @@ class EarTrainingRepository:
 
     def get_ear_training_attempts(
         self,
-        player_id: Optional[int] = None,
-        limit: Optional[int] = None,
-        level: Optional[int] = None,
-        exercise_type: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        player_id: int | None = None,
+        limit: int | None = None,
+        level: int | None = None,
+        exercise_type: str | None = None,
+    ) -> list[dict[str, Any]]:
         if limit is not None:
             if (
                 isinstance(limit, bool)

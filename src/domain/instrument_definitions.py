@@ -14,7 +14,6 @@ from typing import Any
 
 from domain.note_spelling import parse_note
 
-
 # Shared instrument and tuning values.
 
 A4_FREQUENCY = 440.0
@@ -84,6 +83,7 @@ class TuningString:
     note: str
     octave: int
     is_short: bool = False
+    start_fret: int = 0
 
     def __post_init__(self) -> None:
         if (
@@ -92,6 +92,13 @@ class TuningString:
             or self.string_number < 1
         ):
             raise ValueError("String number must be a positive integer.")
+
+        if (
+            not isinstance(self.start_fret, int)
+            or isinstance(self.start_fret, bool)
+            or self.start_fret < 0
+        ):
+            raise ValueError("Starting fret must be a non-negative integer.")
 
         if not isinstance(self.octave, int) or isinstance(self.octave, bool):
             raise TypeError("String octave must be an integer.")
@@ -244,6 +251,7 @@ class InstrumentConfiguration:
                     "note": string.note,
                     "octave": string.octave,
                     "is_short": string.is_short,
+                    "start_fret": string.start_fret,
                 }
                 for string in self.strings
             ],
@@ -277,6 +285,7 @@ class InstrumentConfiguration:
                 note=item["note"],
                 octave=item["octave"],
                 is_short=item.get("is_short", False),
+                start_fret=item.get("start_fret", 0),
             )
             for item in data["strings"]
         )
@@ -349,7 +358,7 @@ STANDARD_TUNINGS: dict[InstrumentType, InstrumentConfiguration] = {
         string_count=5,
         tuning_name="Open G",
         strings=(
-            TuningString(5, "G", 4, is_short=True),
+            TuningString(5, "G", 4, is_short=True, start_fret=5),
             TuningString(4, "D", 3),
             TuningString(3, "G", 3),
             TuningString(2, "B", 3),

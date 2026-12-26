@@ -15,9 +15,9 @@ import flet as ft
 from core.app_state import ActiveViewMode, AppState
 from core.ear_training_session import EarTrainingSession
 from domain.ear_training_engine import (
+    LEVEL_EXERCISES,
     EarTrainingLevel,
     ExerciseType,
-    LEVEL_EXERCISES,
 )
 from ui.components.modals.active_recall_help_modal import (
     ActiveRecallHelpModal,

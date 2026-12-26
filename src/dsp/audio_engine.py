@@ -8,14 +8,14 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Capture audio, manage input devices, and send sound to Bragi's pitch and chord analysis."""
 
-import os
-import sys
-import time
-import logging
-import queue
 import asyncio
+import logging
+import os
+import queue
+import sys
 import threading
-from typing import Any, Dict, List, Optional, Set, Tuple
+import time
+from typing import Any, Optional
 
 import numpy as np
 
@@ -28,11 +28,10 @@ if sys.platform == "win32":
 import sounddevice as sd
 
 from core.app_state import AppState, LivePitch
+from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
 from storage.db_manager import DatabaseManager
-from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
-
 
 logger = logging.getLogger('bragi.audio')
 
@@ -53,15 +52,15 @@ class AudioEngine:
         # Rolling 4096-sample buffer ensuring analysis always receives full windows
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
 
-        self.stream: Optional[sd.InputStream] = None
+        self.stream: sd.InputStream | None = None
 
         # Persistent audio input preferences.
         self.db = DatabaseManager.get_instance()
-        self.asio_input_channels: List[int] = []
+        self.asio_input_channels: list[int] = []
 
         # Runtime device index and persistent device identity.
-        self.device_id: Optional[int] = None
-        self.device_key: Optional[str] = None
+        self.device_id: int | None = None
+        self.device_key: str | None = None
 
         self._initialize_input_device()
         self._load_asio_input_channels()
@@ -70,17 +69,17 @@ class AudioEngine:
 
         # Background DSP worker infrastructure
         self._audio_queue = queue.Queue(maxsize=4)
-        self._dsp_thread: Optional[threading.Thread] = None
+        self._dsp_thread: threading.Thread | None = None
         self._dsp_stop_event = threading.Event()
         self._analysis_lock = threading.Lock()
 
         self._ui_page = None
         self._ui_page_lock = threading.Lock()
 
-        self._arpeggio_history: List[Tuple[int, float]] = []
+        self._arpeggio_history: list[tuple[int, float]] = []
         self._last_ui_notify_time = 0.0
-        self._active_strum_pcs: Set[int] = set()
-        self._last_error_log_times: Dict[str, float] = {}
+        self._active_strum_pcs: set[int] = set()
+        self._last_error_log_times: dict[str, float] = {}
 
     @classmethod
     def get_instance(cls) -> "AudioEngine":
@@ -88,7 +87,7 @@ class AudioEngine:
             cls._instance = cls()
         return cls._instance
 
-    def _get_system_default_input_id(self) -> Optional[int]:
+    def _get_system_default_input_id(self) -> int | None:
         """Return the operating system's current default input device ID."""
         try:
             default_device_id = sd.default.device[0]
@@ -104,7 +103,7 @@ class AudioEngine:
         self,
         show_all: bool = False,
         include_technical: bool = False,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Return selectable input endpoints reported by PortAudio.
 
         Keep the same physical device selectable through different host APIs
@@ -410,13 +409,13 @@ class AudioEngine:
 
         self.db.set_setting("audio_input_device", self.device_key)
 
-    def _asio_channels_setting_key(self) -> Optional[str]:
+    def _asio_channels_setting_key(self) -> str | None:
         """Return the per-device preference key for ASIO channel routing."""
         if not self.device_key:
             return None
         return f"asio_input_channels:{self.device_key}"
 
-    def _query_selected_device_info(self) -> Tuple[Dict[str, Any], str]:
+    def _query_selected_device_info(self) -> tuple[dict[str, Any], str]:
         """Return selected input metadata and its PortAudio host API name."""
         if self.device_id is not None:
             info = sd.query_devices(self.device_id, "input")
@@ -433,7 +432,7 @@ class AudioEngine:
         return info, host_api_name
 
     @staticmethod
-    def _default_asio_channels(max_channels: int) -> List[int]:
+    def _default_asio_channels(max_channels: int) -> list[int]:
         """Choose the first available stereo pair, or the only mono input."""
         return [0, 1] if max_channels >= 2 else [0]
 
@@ -474,7 +473,7 @@ class AudioEngine:
         except Exception as error:
             logger.warning("Could not load ASIO channel routing: %s", error)
 
-    def get_asio_input_channel_options(self) -> List[Tuple[str, str]]:
+    def get_asio_input_channel_options(self) -> list[tuple[str, str]]:
         """Return all supported mono inputs and stereo channel pairs for the selected ASIO device."""
         if self.device_id is None:
             return []
@@ -502,7 +501,7 @@ class AudioEngine:
         )
         return options
 
-    def set_asio_input_channels(self, selectors: List[int]) -> bool:
+    def set_asio_input_channels(self, selectors: list[int]) -> bool:
         """Set one mono channel or two independently selected ASIO channels."""
         if self.device_id is None:
             raise ValueError("No audio input device is selected.")
@@ -821,12 +820,12 @@ class AudioEngine:
         """Publish pitch changes through Flet's event loop."""
         self.app_state.update_live_pitch(live_pitch)
 
-    def get_active_strum_pcs(self) -> Set[int]:
+    def get_active_strum_pcs(self) -> set[int]:
         with self._analysis_lock:
             return set(self._active_strum_pcs)
 
 
-    def get_accumulated_arpeggio_pcs(self) -> Set[int]:
+    def get_accumulated_arpeggio_pcs(self) -> set[int]:
         now = time.time()
         with self._analysis_lock:
             return {

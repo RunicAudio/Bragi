@@ -15,7 +15,6 @@ from domain.gamification_policy import (
     MasteryTier,
 )
 
-
 # Check player level calculations.
 
 @pytest.mark.parametrize(

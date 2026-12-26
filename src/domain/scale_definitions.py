@@ -9,7 +9,6 @@
 """Define scale types and the notes that belong to each scale."""
 
 from enum import Enum
-from typing import Dict, List, Set
 
 
 class ScaleType(str, Enum):
@@ -19,7 +18,7 @@ class ScaleType(str, Enum):
     MINOR_PENTATONIC = "Minor Pentatonic"
 
 
-SCALE_FORMULAS: Dict[ScaleType, List[int]] = {
+SCALE_FORMULAS: dict[ScaleType, list[int]] = {
     ScaleType.MAJOR: [0, 2, 4, 5, 7, 9, 11],
     ScaleType.NATURAL_MINOR: [0, 2, 3, 5, 7, 8, 10],
     ScaleType.MAJOR_PENTATONIC: [0, 2, 4, 7, 9],
@@ -37,10 +36,10 @@ class ScaleDefinition:
         self.root_pitch_class = MusicTheory.note_to_pitch_class(self.root_note)
 
         offsets = SCALE_FORMULAS.get(scale_type, [0, 2, 4, 5, 7, 9, 11])
-        self.pitch_classes: Set[int] = {(self.root_pitch_class + offset) % 12 for offset in offsets}
-        self.ordered_pitch_classes: List[int] = [(self.root_pitch_class + offset) % 12 for offset in offsets]
+        self.pitch_classes: set[int] = {(self.root_pitch_class + offset) % 12 for offset in offsets}
+        self.ordered_pitch_classes: list[int] = [(self.root_pitch_class + offset) % 12 for offset in offsets]
 
-    def get_midi_sequence(self, root_midi: int) -> List[int]:
+    def get_midi_sequence(self, root_midi: int) -> list[int]:
         """Return the scale from its root through the octave above."""
         if (
             isinstance(root_midi, bool)

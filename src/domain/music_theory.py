@@ -9,8 +9,6 @@
 """Convert between musical notes, MIDI numbers, pitch classes, and frequencies."""
 
 import math
-from typing import Optional, Tuple
-
 
 CHROMATIC_SHARPS = [
     "C", "C#", "D", "D#", "E", "F",
@@ -82,7 +80,7 @@ class MusicTheory:
         return (natural_pc + offset) % 12
 
     @staticmethod
-    def frequency_to_midi_number(freq: float) -> Optional[int]:
+    def frequency_to_midi_number(freq: float) -> int | None:
         """
         Convert a frequency into its nearest MIDI note number.
 
@@ -164,7 +162,7 @@ class MusicTheory:
     def frequency_to_note_info(
         freq: float,
         prefer_flats: bool = False
-    ) -> Tuple[str, int, float]:
+    ) -> tuple[str, int, float]:
         """
         Convert frequency into note name, pitch class, and cents deviation.
 

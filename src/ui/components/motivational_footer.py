@@ -14,7 +14,6 @@ import flet as ft
 
 from core.app_state import AppState
 
-
 # Musician quotes are short and include a source so they can be checked.
 # Miles Davis: Dave Holland's recollection in Ian Carr, Miles Davis: A Biography (1982).
 # Charlie Parker: Nat Shapiro and Nat Hentoff, Hear Me Talkin' to Ya (1955).

@@ -9,6 +9,7 @@
 """Let the player choose a Trainer mode and set the note-hold time."""
 
 import flet as ft
+
 from core.app_state import AppState, TrainerSubMode
 
 

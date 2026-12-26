@@ -11,9 +11,10 @@
 import logging
 
 import flet as ft
+
+from core.app_logging import set_developer_diagnostics
 from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
-from core.app_logging import set_developer_diagnostics
 
 
 class DeviceModal(ft.AlertDialog):

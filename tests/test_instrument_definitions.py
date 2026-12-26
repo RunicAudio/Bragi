@@ -9,17 +9,16 @@
 import pytest
 
 from domain.instrument_definitions import (
+    STANDARD_TUNINGS,
     InstrumentConfiguration,
     InstrumentType,
     TuningString,
-    STANDARD_TUNINGS,
     create_custom_configuration,
     get_available_instruments,
     get_standard_configuration,
     note_to_frequency,
     note_to_midi_number,
 )
-
 
 # Test standard instrument configurations.
 
@@ -512,3 +511,39 @@ def test_serialization_preserves_custom_fret_count():
     restored = InstrumentConfiguration.from_dict(original.to_dict())
 
     assert restored.fret_count == 24
+
+
+# Test physical fretboard starting positions.
+
+def test_banjo_fifth_string_starts_at_fifth_fret():
+    fifth = get_standard_configuration(InstrumentType.BANJO).get_string(5)
+    assert fifth.is_short is True
+    assert fifth.start_fret == 5
+
+
+def test_standard_full_length_strings_start_at_nut():
+    for instrument in InstrumentType:
+        config = get_standard_configuration(instrument)
+        for string in config.strings:
+            if not string.is_short:
+                assert string.start_fret == 0
+
+
+def test_old_serialized_configurations_default_start_fret_to_zero():
+    data = get_standard_configuration(InstrumentType.GUITAR).to_dict()
+    for string_data in data["strings"]:
+        string_data.pop("start_fret", None)
+    restored = InstrumentConfiguration.from_dict(data)
+    assert all(string.start_fret == 0 for string in restored.strings)
+
+
+def test_serialization_preserves_start_fret():
+    original = get_standard_configuration(InstrumentType.BANJO)
+    restored = InstrumentConfiguration.from_dict(original.to_dict())
+    assert restored.get_string(5).start_fret == 5
+
+
+@pytest.mark.parametrize("invalid_start_fret", [-1, True, 1.5, "5"])
+def test_tuning_string_rejects_invalid_start_fret(invalid_start_fret):
+    with pytest.raises(ValueError):
+        TuningString(1, "E", 4, start_fret=invalid_start_fret)

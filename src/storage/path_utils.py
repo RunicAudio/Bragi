@@ -8,8 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Build the folders Bragi uses to store settings and progress."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def get_app_data_dir(app_name: str = "Bragi") -> Path:

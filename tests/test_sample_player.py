@@ -6,15 +6,16 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-import numpy as np
-import pytest
 from unittest.mock import MagicMock
 
-from dsp.sample_player import SamplePlayer
+import numpy as np
+import pytest
+
 from domain.music_theory import (
-    PIANO_MIN_MIDI,
     PIANO_MAX_MIDI,
+    PIANO_MIN_MIDI,
 )
+from dsp.sample_player import SamplePlayer
 
 
 @pytest.fixture

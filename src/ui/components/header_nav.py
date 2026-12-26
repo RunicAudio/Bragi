@@ -8,13 +8,13 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Build the top navigation bar and its player and utility controls."""
 
-from typing import Callable
+from collections.abc import Callable
 
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
-from ui.components.modals.player_modal import PlayerModal
 from ui.components.modals.help_modal import HelpModal
+from ui.components.modals.player_modal import PlayerModal
 
 
 class HeaderNav(ft.Container):

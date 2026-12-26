@@ -11,11 +11,13 @@
 import flet as ft
 
 from core.app_state import AppState, TrainerSubMode
+from domain.chord_definitions import get_chord_pitch_classes
 from domain.chord_theory import CHORD_FORMULAS, explain_chord
+from domain.fretboard_engine import FretboardEngine
 from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
 from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
-
+from ui.components.fretboard_visualizer import FretboardVisualizer
 
 SCALE_DEGREES = {
     ScaleType.MAJOR: ["1", "2", "3", "4", "5", "6", "7"],
@@ -131,23 +133,17 @@ class HintModal(ft.AlertDialog):
 
     def _fretboard_positions(self, pitch_class: int) -> list[str]:
         configuration = self.app_state.instrument_configuration
-        positions = []
-        for string in configuration.strings:
-            max_fret = 0 if string.is_short else configuration.fret_count
-            for fret in range(max_fret + 1):
-                midi_number = string.midi_number + fret
-                if midi_number % 12 == pitch_class:
-                    positions.append(
-                        f"String {string.string_number}, fret {fret} "
-                        f"({MusicTheory.midi_number_to_note_name(midi_number)})"
-                    )
-        return positions
+        engine = FretboardEngine(configuration)
+        return [
+            f"String {position.string_number}, fret {position.fret} "
+            f"({position.note_name})"
+            for position in engine.find_pitch_class_positions(pitch_class)
+        ]
 
     def _build_single_note_content(self) -> ft.Control:
         note_name = self.app_state.target_note_name
         midi_number = self.app_state.target_midi_number
         pitch_class = midi_number % 12
-        note_pc_name = MusicTheory.pitch_class_to_note(pitch_class)
         flat_name = CHROMATIC_FLATS[pitch_class]
         sharp_name = CHROMATIC_SHARPS[pitch_class]
         string_number = self.app_state.target_string_num
@@ -155,7 +151,7 @@ class HintModal(ft.AlertDialog):
 
         try:
             string = configuration.get_string(string_number)
-            fret = midi_number - string.midi_number
+            fret = string.start_fret + midi_number - string.midi_number
             location = (
                 f"String {string_number} is tuned to {string.note_name}; "
                 f"the target is at fret {fret}."
@@ -191,6 +187,21 @@ class HintModal(ft.AlertDialog):
             self._body(location),
             self._body("Other locations for this pitch class in the current tuning:"),
             self._body(position_text),
+        )
+        controls += self._section(
+            "Fretboard map",
+            self._body(
+                "The target pitch class is highlighted across the configured "
+                "fretboard. The amber cell marks the exact target MIDI note."
+            ),
+            FretboardVisualizer(
+                configuration,
+                pitch_classes={pitch_class},
+                target_midi_number=midi_number,
+                target_string_number=string_number,
+                end_fret=min(12, configuration.fret_count),
+                display_width=600,
+            ),
         )
         controls += self._section(
             "Musical application",
@@ -244,6 +255,26 @@ class HintModal(ft.AlertDialog):
             self._body(f"{scale_name}: semitone offsets from the root = {formula}."),
             self._body("Scale degrees and correctly spelled notes: " + "   ·   ".join(scale_notes)),
         )
+        scale_pitch_classes = {
+            (MusicTheory.note_to_pitch_class(root) + offset) % 12
+            for offset in offsets
+        }
+        controls += self._section(
+            "Fretboard map",
+            self._body(
+                "Scale tones are highlighted across the full configured "
+                "fretboard. Scroll horizontally to inspect higher frets."
+            ),
+            FretboardVisualizer(
+                self.app_state.instrument_configuration,
+                pitch_classes=scale_pitch_classes,
+                target_midi_number=self.app_state.target_midi_number,
+                end_fret=min(
+                    12, self.app_state.instrument_configuration.fret_count
+                ),
+                display_width=600,
+            ),
+        )
         controls += self._section(
             "Characteristic sound",
             self._body(characteristic),
@@ -263,25 +294,50 @@ class HintModal(ft.AlertDialog):
         )
         return ft.Column(controls=controls, tight=True, spacing=8)
 
+    def _build_chord_fretboard_section(self) -> list[ft.Control]:
+        """Show every chord tone across the configured instrument fretboard."""
+        explanation = self._chord_explanation
+        root, quality = self._parse_chord_name(
+            self.app_state.target_chord_name
+        )
+        chord_pitch_classes = set(get_chord_pitch_classes(root, quality))
+        tone_names = " · ".join(tone.note_name for tone in explanation.tones)
+        map_title = "Arpeggio notes" if self.is_arpeggio else "Chord notes"
+
+        return self._section(
+            "Fretboard map",
+            self._body(f"{map_title}: {tone_names}."),
+            self._body(
+                "Every occurrence of these chord tones is highlighted across "
+                "the configured fretboard."
+            ),
+            FretboardVisualizer(
+                self.app_state.instrument_configuration,
+                pitch_classes=chord_pitch_classes,
+                end_fret=min(
+                    12, self.app_state.instrument_configuration.fret_count
+                ),
+                display_width=600,
+            ),
+        )
+
     def _build_chord_intro(self) -> ft.Control:
         explanation = self._chord_explanation
         action = "Pick the chord tones separately and let each note ring clearly." if self.is_arpeggio else "Strum slowly and listen for every chord tone to speak clearly."
-        return ft.Column(
-            controls=[
-                *self._section(
-                    "Build your understanding",
-                    self._body(f"Target: {explanation.chord_name}."),
-                    self._body(
-                        "Work out the root and chord quality before revealing "
-                        "the complete note-by-note explanation."
-                    ),
-                    self._body(action),
+        controls = [
+            *self._section(
+                "Build your understanding",
+                self._body(f"Target: {explanation.chord_name}."),
+                self._body(
+                    "Work out the root and chord quality using the fretboard "
+                    "map before revealing the complete note-by-note explanation."
                 ),
-                self._body("Choose Guide Me for progressive clues or Show Me the Answer for the full theory breakdown."),
-            ],
-            tight=True,
-            spacing=8,
-        )
+                self._body(action),
+            ),
+            *self._build_chord_fretboard_section(),
+            self._body("Choose Guide Me for progressive clues or Show Me the Answer for the full theory breakdown."),
+        ]
+        return ft.Column(controls=controls, tight=True, spacing=8)
 
     def _build_chord_actions(self) -> list[ft.Control]:
         return [
@@ -320,6 +376,7 @@ class HintModal(ft.AlertDialog):
             ft.Column(
                 controls=[
                     *self._section("Guided hints", *visible),
+                    *self._build_chord_fretboard_section(),
                     self._body("Use the clues to identify the chord before revealing the full answer."),
                 ],
                 tight=True,
@@ -410,6 +467,7 @@ class HintModal(ft.AlertDialog):
             ft.ResponsiveRow(controls=tone_cards, spacing=8, run_spacing=8),
             self._body(explanation.construction_explanation),
         )
+        controls += self._build_chord_fretboard_section()
         controls += self._section(
             "Inversions and voice leading",
             self._body(inversion_text),

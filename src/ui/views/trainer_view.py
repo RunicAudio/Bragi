@@ -10,6 +10,7 @@
 
 import random
 import time
+
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState, TrainerSubMode
@@ -18,11 +19,11 @@ from domain.chord_definitions import (
     select_random_chord,
 )
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
+from domain.pitch_tolerance import is_trainer_note_acceptable
 from domain.scale_definitions import ScaleDefinition, ScaleType
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.filter_modal import FilterModal
 from ui.components.modals.hint_modal import HintModal
-from domain.pitch_tolerance import is_trainer_note_acceptable
 
 
 class TrainerView(ft.Container):
@@ -191,6 +192,7 @@ class TrainerView(ft.Container):
             spacing=24,
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            scroll=ft.ScrollMode.AUTO,
         )
 
     def _update_target_display(self) -> None:
@@ -200,21 +202,7 @@ class TrainerView(ft.Container):
         self.txt_xp.value = f"XP: {self.app_state.user_profile.total_xp} (Lvl {self.app_state.user_profile.user_level})"
 
         if mode == TrainerSubMode.SINGLE_NOTE:
-            string_number = self.app_state.target_string_num
-            configuration = self.app_state.instrument_configuration
-
-            try:
-                open_string_note = configuration.get_string(
-                    string_number
-                ).note
-
-                self.txt_subtitle.value = (
-                    f"String {string_number} ({open_string_note})"
-                )
-
-            except ValueError:
-                self.txt_subtitle.value = f"String {string_number}"
-
+            self.txt_subtitle.value = "PLAY TARGET NOTE"
             self.txt_target.value = self.app_state.target_note_name
 
         elif mode == TrainerSubMode.STRUMMED_CHORD:
@@ -259,7 +247,6 @@ class TrainerView(ft.Container):
             self.txt_live_note.color = (
                 ft.Colors.GREEN_400 if is_acceptable else ft.Colors.RED_400
             )
-
             self._evaluate_auto_advance()
 
             try:
@@ -361,12 +348,13 @@ class TrainerView(ft.Container):
         """Choose a valid note target from the active instrument configuration."""
         configuration = self.app_state.instrument_configuration
         selected_string = random.choice(configuration.strings)
-        fret = (
-            0
-            if selected_string.is_short
-            else random.randint(0, configuration.fret_count)
+        fret = random.randint(
+            selected_string.start_fret,
+            configuration.fret_count,
         )
-        target_midi = selected_string.midi_number + fret
+        target_midi = selected_string.midi_number + (
+            fret - selected_string.start_fret
+        )
         self.app_state.target_midi_number = target_midi
         self.app_state.target_note_name = MusicTheory.midi_number_to_note_name(
             target_midi
@@ -381,7 +369,7 @@ class TrainerView(ft.Container):
         )
         maximum_midi = max(
             string.midi_number
-            + (0 if string.is_short else configuration.fret_count)
+            + (configuration.fret_count - string.start_fret)
             for string in configuration.strings
         )
         root_min = max(48, minimum_midi)

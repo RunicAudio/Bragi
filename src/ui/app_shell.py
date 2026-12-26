@@ -14,10 +14,9 @@ import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
 from ui.components.header_nav import HeaderNav
-from ui.components.motivational_footer import MotivationalFooter
 from ui.components.modals.device_modal import DeviceModal
 from ui.components.modals.instrument_modal import InstrumentModal
-
+from ui.components.motivational_footer import MotivationalFooter
 
 logger = logging.getLogger('bragi.ui')
 

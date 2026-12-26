@@ -10,7 +10,6 @@
 
 import math
 import time
-from typing import Optional
 
 
 class PracticeRepository:
@@ -27,7 +26,7 @@ class PracticeRepository:
         response_time_sec: float,
         is_correct: bool,
         xp_earned: int,
-        player_id: Optional[int] = None,
+        player_id: int | None = None,
     ) -> None:
         with self._db_manager._get_connection() as conn:
             resolved_player_id = self._db_manager._resolve_player_id_in_connection(

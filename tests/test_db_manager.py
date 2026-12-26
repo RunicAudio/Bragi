@@ -11,17 +11,16 @@ from contextlib import contextmanager
 
 import pytest
 
-from storage.db_manager import (
-    DatabaseManager,
-    HeroBossData,
-    UserProfileData,
-)
-
 from domain.instrument_definitions import (
     InstrumentConfiguration,
     InstrumentType,
     TuningString,
     get_standard_configuration,
+)
+from storage.db_manager import (
+    DatabaseManager,
+    HeroBossData,
+    UserProfileData,
 )
 
 
@@ -535,41 +534,38 @@ def test_hero_boss_progress_fields_update_independently(db):
 # Check database rules.
 
 def test_user_profile_enforces_one_profile_per_player(db):
-    with pytest.raises(sqlite3.IntegrityError):
-        with db._get_connection() as conn:
-            conn.execute(
-                """
+    with pytest.raises(sqlite3.IntegrityError), db._get_connection() as conn:
+        conn.execute(
+            """
                 INSERT INTO user_profile (
                     player_id, total_xp, user_level, current_streak
                 )
                 VALUES (1, 0, 1, 0)
                 """
-            )
+        )
 
 
 def test_hero_boss_enforces_one_record_per_player(db):
-    with pytest.raises(sqlite3.IntegrityError):
-        with db._get_connection() as conn:
-            conn.execute(
-                """
+    with pytest.raises(sqlite3.IntegrityError), db._get_connection() as conn:
+        conn.execute(
+            """
                 INSERT INTO hero_boss_progress (
                     player_id, consecutive_notes,
                     consecutive_chords, consecutive_arpeggios
                 )
                 VALUES (1, 0, 0, 0)
                 """
-            )
+        )
 
 
 def test_badge_id_is_unique(db):
     db.unlock_badge("tr_b1")
 
-    with pytest.raises(sqlite3.IntegrityError):
-        with db._get_connection() as conn:
-            conn.execute(
-                "INSERT INTO unlocked_badges (badge_id, unlocked_at) VALUES (?, ?)",
-                ("tr_b1", 1234567890.0),
-            )
+    with pytest.raises(sqlite3.IntegrityError), db._get_connection() as conn:
+        conn.execute(
+            "INSERT INTO unlocked_badges (badge_id, unlocked_at) VALUES (?, ?)",
+            ("tr_b1", 1234567890.0),
+        )
 
 # Check player management.
 
