@@ -95,9 +95,10 @@ class FretboardVisualizer(ft.Container):
         self._live_midi_number: int | None = None
         self._live_is_acceptable: bool | None = None
 
+        self._neck_svg = self._build_neck_svg()
         self._neck_image = ft.Image(
             src=resvg_py.svg_to_bytes(
-                svg_string=self._build_neck_svg(),
+                svg_string=self._neck_svg,
                 width=self.WIDTH,
                 height=self.HEIGHT,
             ),
@@ -326,10 +327,16 @@ class FretboardVisualizer(ft.Container):
             )
             y = self._string_y(string_index)
             fret = position.fret
-            x = self._fret_center_x(fret)
             radius = 13 if position.midi_number in (
                 self._target_midi_number, self._live_midi_number
             ) else 11
+            # Open-string markers sit immediately outside the nut,
+            # on the headstock side, rather than inside the open fret space.
+            x = (
+                self.NUT_X - radius
+                if fret == 0 and self.start_fret == 0
+                else self._fret_center_x(fret)
+            )
             note = html.escape(position.note_name)
             parts.append(
                 f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{radius}" fill="{color}" stroke="#101820" stroke-width="1.8" opacity=".97"/>'

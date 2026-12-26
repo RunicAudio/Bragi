@@ -29,9 +29,11 @@ def visualizer() -> FretboardVisualizer:
 def test_neck_svg_renders_wood_frets_strings_and_position_markers(
     visualizer: FretboardVisualizer,
 ):
-    svg = visualizer._neck_image.src
+    svg = visualizer._neck_svg
 
     assert isinstance(svg, str)
+    assert isinstance(visualizer._neck_image.src, bytes)
+    assert visualizer._neck_image.src.startswith(bytes.fromhex("89504E470D0A1A0A"))
     assert "<linearGradient id=\"wood\"" in svg
     assert "<linearGradient id=\"wire\"" in svg
     assert "<linearGradient id=\"string\"" in svg
@@ -159,7 +161,7 @@ def test_visualizer_adapts_string_geometry_and_labels_to_instrument(
 ):
     configuration = get_standard_configuration(instrument_type)
     visualizer = FretboardVisualizer(configuration)
-    svg = visualizer._neck_image.src
+    svg = visualizer._neck_svg
 
     assert svg.count('stroke-linecap="round"') == expected_string_count
     for string in configuration.strings:
@@ -213,7 +215,7 @@ def test_custom_tuning_is_reflected_in_visual_string_labels():
         ],
     )
     visualizer = FretboardVisualizer(configuration)
-    svg = visualizer._neck_image.src
+    svg = visualizer._neck_svg
 
     assert "CUSTOM" in svg
     assert "6  D2" in svg
@@ -222,7 +224,7 @@ def test_custom_tuning_is_reflected_in_visual_string_labels():
 
 
 
-def test_open_string_markers_are_inside_the_open_fret_space():
+def test_open_string_markers_are_on_headstock_side_of_nut():
     visualizer = FretboardVisualizer(
         get_standard_configuration(InstrumentType.GUITAR)
     )
@@ -231,11 +233,12 @@ def test_open_string_markers_are_inside_the_open_fret_space():
     )
     visualizer.set_highlights(target_midi_number=open_position.midi_number)
     svg = visualizer._build_marker_svg()
-    expected_x = visualizer._fret_center_x(0)
+    radius = 13
+    expected_x = visualizer.NUT_X - radius
 
     assert f'cx="{expected_x:.2f}"' in svg
-    assert expected_x > visualizer.LEFT
-    assert expected_x < visualizer._fret_x(1)
+    assert expected_x < visualizer.NUT_X
+    assert expected_x + radius == pytest.approx(visualizer.NUT_X)
 
 
 def test_fret_labels_are_centered_inside_their_numbered_fret_spaces():
@@ -356,7 +359,7 @@ def test_banjo_headstock_only_shows_tuners_for_full_length_strings():
 def test_neck_svg_is_well_formed_and_uses_renderer_compatible_features(
     visualizer: FretboardVisualizer,
 ):
-    svg = visualizer._neck_image.src
+    svg = visualizer._neck_svg
     root = ET.fromstring(svg)
 
     assert root.tag.endswith("svg")
