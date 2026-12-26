@@ -141,7 +141,10 @@ class FretboardVisualizer(ft.Container):
             ):
                 raise ValueError(f"{label} must be an integer from 0 to 127.")
 
-        if live_is_acceptable not in (True, False, None):
+        if (
+            live_is_acceptable is not None
+            and not isinstance(live_is_acceptable, bool)
+        ):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
         previous_keys = (
