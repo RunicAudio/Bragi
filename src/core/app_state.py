@@ -166,13 +166,16 @@ class AppState:
     def prepare_trainer_from_study(self) -> None:
         """Transfer the current Study selection into the existing Trainer."""
         from domain.chord_definitions import get_chord_pitch_classes
+        from domain.music_theory import MusicTheory
         from domain.scale_definitions import ScaleDefinition, ScaleType
 
         material = self.study_material_type
         if material == "Single Notes":
             self.trainer_mode = TrainerSubMode.SINGLE_NOTE
             self.target_midi_number = self.study_root_midi_number
-            self.target_note_name = self.study_root_note
+            self.target_note_name = MusicTheory.midi_number_to_note_name(
+                self.study_root_midi_number
+            )
         elif material == "Scales":
             self.trainer_mode = TrainerSubMode.SCALE_RECOGNITION
             self.target_scale_name = f"{self.study_root_note} {self.study_material_quality}"
@@ -182,7 +185,9 @@ class AppState:
             )
             self.study_pitch_classes = set(definition.pitch_classes)
             self.target_midi_number = self.study_root_midi_number
-            self.target_note_name = self.study_root_note
+            self.target_note_name = MusicTheory.midi_number_to_note_name(
+                self.study_root_midi_number
+            )
         else:
             self.trainer_mode = (
                 TrainerSubMode.STRUMMED_CHORD
