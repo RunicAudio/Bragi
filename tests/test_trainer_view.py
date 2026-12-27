@@ -11,7 +11,7 @@ from unittest.mock import Mock
 
 import flet as ft
 
-from core.app_state import LivePitch, TrainerSubMode
+from core.app_state import ActiveViewMode, LivePitch, TrainerSubMode
 from ui.views.trainer_view import TrainerView
 
 
@@ -168,3 +168,61 @@ def test_single_note_prompt_does_not_reveal_assigned_string():
 
     assert view.txt_subtitle.value == "PLAY TARGET NOTE"
     assert view.txt_target.value == "C4"
+
+
+
+def test_trainer_uses_the_scale_selected_in_study():
+    configuration = object()
+    view = TrainerView.__new__(TrainerView)
+    view.app_state = SimpleNamespace(
+        trainer_mode=TrainerSubMode.SCALE_RECOGNITION,
+        instrument_configuration=configuration,
+        study_trainer_request=True,
+        study_root_note="D",
+        study_material_quality="Natural Minor",
+        study_root_midi_number=62,
+        current_view=ActiveViewMode.TRAINER,
+        reset_target_timer=Mock(),
+    )
+    view._active_mode = TrainerSubMode.SINGLE_NOTE
+    view._instrument_configuration = configuration
+    view._scale_sequence_midi = []
+    view._scale_step_index = 0
+    view.last_advance_time = 0.0
+    view._trainer_was_active = True
+    view._reset_recognition_timer = Mock()
+    view.page = None
+
+    view._on_view_changed()
+
+    assert view._scale_sequence_midi == [62, 64, 65, 67, 69, 70, 72, 74]
+    assert view._scale_step_index == 0
+    assert view.app_state.study_trainer_request is False
+
+
+def test_trainer_consumes_study_request_when_mode_is_already_active():
+    configuration = object()
+    view = TrainerView.__new__(TrainerView)
+    view.app_state = SimpleNamespace(
+        trainer_mode=TrainerSubMode.SCALE_RECOGNITION,
+        instrument_configuration=configuration,
+        study_trainer_request=True,
+        study_root_note="E",
+        study_material_quality="Major Pentatonic",
+        study_root_midi_number=64,
+        current_view=ActiveViewMode.TRAINER,
+        reset_target_timer=Mock(),
+    )
+    view._active_mode = TrainerSubMode.SCALE_RECOGNITION
+    view._instrument_configuration = configuration
+    view._scale_sequence_midi = []
+    view._scale_step_index = 0
+    view.last_advance_time = 0.0
+    view._trainer_was_active = True
+    view._reset_recognition_timer = Mock()
+    view.page = None
+
+    view._on_view_changed()
+
+    assert view._scale_sequence_midi == [64, 66, 68, 71, 73, 76]
+    assert view.app_state.study_trainer_request is False
