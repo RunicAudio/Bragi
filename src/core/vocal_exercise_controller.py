@@ -62,6 +62,7 @@ class VocalExerciseController:
         level: VocalistLevel = VocalistLevel.FRESHMAN,
         unlocked_level: VocalistLevel = VocalistLevel.FRESHMAN,
         on_state_change: Callable[[VocalExerciseState], None] | None = None,
+        on_analysis: Callable[[VocalPitchAnalysis], None] | None = None,
         callback_dispatcher: Callable[[Callable[[], None]], None] | None = None,
     ) -> None:
         if not isinstance(level, VocalistLevel):
@@ -72,6 +73,8 @@ class VocalExerciseController:
             raise ValueError("Cannot open a vocalist level that is still locked.")
         if on_state_change is not None and not callable(on_state_change):
             raise TypeError("on_state_change must be callable or None.")
+        if on_analysis is not None and not callable(on_analysis):
+            raise TypeError("on_analysis must be callable or None.")
         if callback_dispatcher is not None and not callable(callback_dispatcher):
             raise TypeError("callback_dispatcher must be callable or None.")
 
@@ -85,6 +88,7 @@ class VocalExerciseController:
             unlocked_level=unlocked_level,
         )
         self.on_state_change = on_state_change
+        self.on_analysis = on_analysis
         self.callback_dispatcher = callback_dispatcher
 
         self.state = VocalExerciseState.IDLE
@@ -217,6 +221,22 @@ class VocalExerciseController:
                 self.session.record_analysis(result)
             except (RuntimeError, TypeError, ValueError):
                 logger.exception("Could not record a vocal analysis frame.")
+                return
+
+        if self.on_analysis is not None:
+            def notify() -> None:
+                try:
+                    self.on_analysis(result)
+                except Exception:
+                    logger.exception("Vocal Trainer analysis callback failed.")
+
+            try:
+                if self.callback_dispatcher is None:
+                    notify()
+                else:
+                    self.callback_dispatcher(notify)
+            except Exception:
+                logger.exception("Could not dispatch Vocal Trainer analysis callback.")
 
     def finish_exercise(self) -> VocalExerciseScore:
         """Detach capture, score the attempt, and preserve consistent state."""
