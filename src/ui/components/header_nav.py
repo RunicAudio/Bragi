@@ -244,6 +244,7 @@ class HeaderNav(ft.Container):
                     else ft.Colors.TRANSPARENT
                 ),
                 shape=ft.RoundedRectangleBorder(radius=8),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=8),
             )
 
     def _on_view_changed(self) -> None:
