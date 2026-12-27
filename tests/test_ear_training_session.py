@@ -62,7 +62,10 @@ class PlaybackOptions(dict):
 
     def __eq__(self, other):
         callbacks = {"on_complete", "on_error"}
-        return {key: value for key, value in self.items() if key not in callbacks} == other
+        filtered = {
+            key: value for key, value in self.items() if key not in callbacks
+        }
+        return filtered == other
 
 
 class FakeSamplePlayer:

@@ -403,7 +403,9 @@ class EarTrainingSession:
         if self.is_answered:
             raise RuntimeError("This question has already been answered.")
         if self.is_playback_pending:
-            raise RuntimeError("Wait for the question audio to finish before answering.")
+            raise RuntimeError(
+                "Wait for the question audio to finish before answering."
+            )
         if not self.is_playback_ready or self._question_started_at is None:
             raise RuntimeError("Listen to the question audio before answering.")
 
