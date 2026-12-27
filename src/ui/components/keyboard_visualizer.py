@@ -182,8 +182,8 @@ class KeyboardVisualizer(ft.Container):
                 width=self.white_key_width,
                 height=self.keyboard_height,
                 bgcolor=(
-                    ft.Colors.CYAN_100 if selected
-                    else ft.Colors.AMBER_200 if is_root
+                    ft.Colors.AMBER_200 if is_root
+                    else ft.Colors.CYAN_100 if selected
                     else ft.Colors.LIGHT_BLUE_100 if is_highlighted
                     else ft.Colors.WHITE
                 ),
