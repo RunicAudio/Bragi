@@ -68,3 +68,19 @@ def test_config_modal_switches_between_keyboard_and_fretboard_settings():
     assert modal.instrument_dropdown.visible == (
         modal.study_mode_dropdown.value == "Fretboard"
     )
+
+
+
+def test_config_modal_supports_seven_string_guitar(monkeypatch):
+    modal = InstrumentModal()
+    monkeypatch.setattr(modal, "update", lambda: None)
+    modal.study_mode_dropdown.value = "Fretboard"
+    modal._update_mode_visibility()
+
+    modal._on_string_count_changed(
+        SimpleNamespace(control=SimpleNamespace(value="7"))
+    )
+
+    assert modal.string_count == 7
+    assert len(modal.string_fields) == 7
+    assert modal.tuning_mode.value == "custom"
