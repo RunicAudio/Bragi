@@ -67,7 +67,7 @@ class KeyboardView(ft.Container):
             weight=ft.FontWeight.BOLD,
         )
         self.selected_note_details = ft.Text(
-            "Middle C · MIDI note 60",
+            "MIDI note 60 · Middle C",
             size=14,
             color=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
         )
