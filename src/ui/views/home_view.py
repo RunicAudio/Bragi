@@ -8,7 +8,7 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Build the home page and its navigation buttons."""
 
-import ft
+import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
 
@@ -61,7 +61,7 @@ class HomeView(ft.Container):
         button_size = 110
         positions = (
             ("TRAINER", ft.Icons.MUSIC_NOTE, ActiveViewMode.TRAINER, 245, 50),
-            ("KEYBOARD", ft.Icons.PIANO, ActiveViewMode.KEYBOARD, 430, 185),
+            ("KEYBOARD", ft.Icons.KEYBOARD, ActiveViewMode.KEYBOARD, 430, 185),
             ("TUNER", ft.Icons.TUNE, ActiveViewMode.TUNER, 360, 403),
             ("EAR TRAINING", ft.Icons.HEADPHONES, ActiveViewMode.EAR_TRAINING, 130, 403),
             ("ANALYTICS", ft.Icons.BAR_CHART, ActiveViewMode.ANALYTICS, 60, 185),
