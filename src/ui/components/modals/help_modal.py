@@ -171,7 +171,7 @@ class HelpModal(ft.AlertDialog):
                 "These controls are in the top-right area of the header.",
                 [
                     "Players lets different people keep their own practice progress. Choose your profile before you start.",
-                    "The music-note button opens Instrument & Tuning Configuration. Choose your instrument and tuning, or set up a custom tuning.",
+                    "Open Config to choose Keyboard or Fretboard. Select a keyboard size, or configure the fretted instrument, string count, and tuning.",
                     "The microphone button opens Audio Device & Input Setup. Choose the input that your instrument is connected to and check that Bragi can hear it.",
                     "If the note display does not react while you play, check the selected audio input, its level, and the instrument connection.",
                 ],
