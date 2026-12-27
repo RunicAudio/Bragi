@@ -2,18 +2,19 @@
 
 **Learn your fretboard, improve your pitch, and train your musical ear.**
 
-Bragi is a desktop practice app for guitar and other fretted instruments. It brings together tools for learning notes across the fretboard, checking your tuning, practising chords and scales, and recognizing musical sounds by ear.
+Bragi is a desktop music-learning app for guitar, bass, ukulele, banjo, and piano-style keyboards. It brings together tools for learning notes across the fretboard and keyboard, checking your tuning, practising chords and scales, and recognizing musical sounds by ear.
 
 Bragi includes:
 
-- **Trainer** — practise notes, chords, arpeggios, and scales with your instrument.
+- **Trainer** — practise notes, chords, arpeggios, and scales with your fretted instrument.
+- **Keyboard Study** — explore note names on 37-, 61-, 73-, and 88-key keyboards.
 - **Tuner** — check the tuning of any string.
 - **Ear Training** — practise identifying notes, intervals, and chords by listening.
 - **Hint & Theory** — understand notes, scales, chords, and arpeggios with musical explanations and visual fretboard maps.
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
 
-Bragi is designed primarily for guitar and other fretted-string instruments. Ear Training can also be used without an instrument connected.
+Trainer and Tuner currently focus on fretted-string instruments. Keyboard Study provides a visual keyboard reference; MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
 
 **Current version: 1.0.2**
 
@@ -48,14 +49,15 @@ When you first open Bragi:
 2. **Set up your instrument.** Open **Config** and choose your instrument and tuning.
 3. **Connect your instrument.** Open **Audio Input** and select the input your instrument is connected to.
 4. **Check your tuning.** Open Tuner and play one string at a time.
-5. **Start practising.** Open Trainer or Ear Training and choose an exercise.
-6. **Review your progress.** Visit Analytics to see your results.
+5. **Explore keyboard notes.** Open Keyboard Study, choose a keyboard size, and select keys to see their note names.
+6. **Start practising.** Open Trainer or Ear Training and choose an exercise.
+7. **Review your progress.** Visit Analytics to see your results.
 
 You need an audio input connected to your instrument to use Trainer and Tuner. **Ear Training does not require an instrument or microphone**; Bragi plays the questions for you.
 
 ### Need more help?
 
-Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
+Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Keyboard Study, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
 
 Active Recall also has its own **Answer Guide**, which explains how to enter answers.
 
@@ -65,7 +67,7 @@ Active Recall also has its own **Answer Guide**, which explains how to enter ans
 
 ### Home
 
-Home is the starting point for the main practice tools. Use the navigation controls to open Trainer, Tuner, Ear Training, or Analytics.
+Home is the starting point for the main learning and practice tools. Use the navigation controls to open Trainer, Keyboard Study, Tuner, Ear Training, or Analytics.
 
 The main settings are available in the header:
 
@@ -127,6 +129,19 @@ You can **zoom in and move around the fretboard** to inspect note positions more
 The fretboard also has decorative inlay markers that spell **BRAGI** across the first five marked frets. Each letter uses an Elder Futhark rune: B (Berkano), R (Raidho), A (Ansuz), G (Gebo), and I (Isa). Standard fretboard dots appear again at the later marked frets, including the double dots at fret 12. These inlays are decorative and do not represent notes or change with the exercise.
 
 The Hint & Theory dialog also explains note names, scale formulas, chord construction, intervals, and practical musical uses. Chord and arpeggio exercises include **Guide Me** for progressive clues and **Show Me the Answer** for the complete explanation.
+
+### Keyboard Study
+
+Keyboard Study provides an interactive visual reference for four common keyboard lengths:
+
+- **37 keys:** C2–C5
+- **61 keys:** C2–C7
+- **73 keys:** E1–E7
+- **88 keys:** A0–C8
+
+Choose a size from the Keyboard Size selector. Select any white or black key to display its note name and MIDI note number. The keyboard scales to the available window width and can scroll horizontally when the full range does not fit.
+
+This initial stage focuses on keyboard layout and note recognition. MIDI input, chord and scale exercises, and keyboard practice tracking will be added in later stages.
 
 ### Tuner
 
