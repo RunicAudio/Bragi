@@ -11,7 +11,7 @@
 from collections.abc import Callable
 
 from domain.vocal_reference import VocalReference
-from dsp.sample_player import SamplePlayer
+from dsp.sample_player import PlaybackHandle, SamplePlayer
 
 
 class VocalReferencePlayer:
@@ -28,21 +28,32 @@ class VocalReferencePlayer:
         self,
         reference: VocalReference,
         on_complete: Callable[[], None] | None = None,
-    ) -> None:
-        """Queue a single reference tone or a melodic scale sequence."""
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle:
+        """Queue a reference and report either successful or failed playback."""
         if not isinstance(reference, VocalReference):
             raise TypeError("reference must be a VocalReference.")
-        completion = {"on_complete": on_complete} if on_complete is not None else {}
+        callbacks = {}
+        if on_complete is not None:
+            callbacks["on_complete"] = on_complete
+        if on_error is not None:
+            callbacks["on_error"] = on_error
         if len(reference.target_midi_notes) == 1:
-            self.sample_player.play_midi_note(
+            return self.sample_player.play_midi_note(
                 reference.target_midi_notes[0],
                 duration_sec=reference.note_duration_seconds,
-                **completion,
+                **callbacks,
             )
-            return
-        self.sample_player.play_midi_sequence(
+        return self.sample_player.play_midi_sequence(
             list(reference.target_midi_notes),
             note_duration_sec=reference.note_duration_seconds,
             gap_sec=reference.gap_seconds,
-            **completion,
+            **callbacks,
         )
+
+    @staticmethod
+    def cancel(handle: PlaybackHandle) -> None:
+        """Cancel this reference request without stopping shared audio output."""
+        if not isinstance(handle, PlaybackHandle):
+            raise TypeError("handle must be a PlaybackHandle.")
+        handle.cancel()
