@@ -8,6 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Test player-scoped Vocal Trainer persistence and database migration."""
 
+import sqlite3
+
 import pytest
 
 from domain.vocal_progression import evaluate_vocal_assessment
@@ -42,7 +44,12 @@ def _score(exercise_type, value=76.5):
     )
 
 
-def _record_attempt(db, exercise_type=VocalExerciseType.PITCH_MATCHING, value=76.5):
+def _record_attempt(
+    db,
+    exercise_type=VocalExerciseType.PITCH_MATCHING,
+    value=76.5,
+    player_id=None,
+):
     return db.record_vocal_exercise_attempt(
         level=VocalistLevel.FRESHMAN,
         score=_score(exercise_type, value),
@@ -50,6 +57,7 @@ def _record_attempt(db, exercise_type=VocalExerciseType.PITCH_MATCHING, value=76
         target_duration_seconds=2.5,
         started_at=100.0,
         completed_at=102.5,
+        player_id=player_id,
     )
 
 
@@ -68,7 +76,7 @@ def test_vocal_progress_starts_at_freshman_for_every_player(db):
 
 def test_vocal_progress_and_attempts_are_player_scoped(db):
     second_player = db.create_player("Second Player")
-    _record_attempt(db, value=91.0)
+    _record_attempt(db, value=91.0, player_id=1)
 
     assert db.get_vocal_best_scores(1) == {
         VocalExerciseType.PITCH_MATCHING: 91.0
@@ -279,7 +287,7 @@ def test_failed_assessment_write_rolls_back_without_unlocking(db):
         VocalistLevel.FRESHMAN,
         {exercise: 80.0 for exercise in FRESHMAN_EXERCISES},
     )
-    with pytest.raises(Exception, match="simulated progression write failure"):
+    with pytest.raises(sqlite3.IntegrityError, match="simulated progression write failure"):
         db.record_vocal_assessment(result)
 
     assert db.get_vocal_assessments() == []
