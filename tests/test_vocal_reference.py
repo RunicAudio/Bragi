@@ -1,0 +1,244 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Test Vocal Trainer reference generation and shared playback routing."""
+
+import random
+
+import pytest
+
+from core.vocal_reference_player import VocalReferencePlayer
+from domain.vocal_reference import (
+    VocalRange,
+    VocalReference,
+    VocalReferenceGenerator,
+    VocalScaleType,
+)
+from domain.vocal_training import VocalExerciseType
+from dsp.sample_player import SamplePlayer
+
+
+class FakeSamplePlayer:
+    def __init__(self):
+        self.calls = []
+
+    def play_midi_note(self, midi_number, **kwargs):
+        self.calls.append(("note", midi_number, kwargs))
+
+    def play_midi_sequence(self, midi_numbers, **kwargs):
+        self.calls.append(("sequence", midi_numbers, kwargs))
+
+
+def test_default_range_is_configurable_and_not_a_voice_type():
+    generator = VocalReferenceGenerator(VocalRange(52, 79))
+
+    reference = generator.generate(
+        VocalExerciseType.PITCH_MATCHING,
+        root_midi=60,
+    )
+
+    assert reference.target_midi_notes == (60,)
+    assert generator.vocal_range == VocalRange(52, 79)
+
+
+def test_pitch_matching_generates_one_note_with_default_timing():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.PITCH_MATCHING,
+        root_midi=69,
+    )
+
+    assert reference.target_midi_notes == (69,)
+    assert reference.note_duration_seconds == 0.9
+    assert reference.target_duration_seconds == 1.5
+    assert reference.to_session_plan().target_midi_notes == (69,)
+
+
+def test_sustained_note_uses_longer_vocal_target_duration():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=60,
+    )
+
+    assert reference.target_midi_notes == (60,)
+    assert reference.note_duration_seconds == 1.2
+    assert reference.target_duration_seconds == 4.0
+
+
+@pytest.mark.parametrize(
+    ("scale_type", "expected"),
+    [
+        (
+            VocalScaleType.MAJOR,
+            (60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60),
+        ),
+        (
+            VocalScaleType.NATURAL_MINOR,
+            (60, 62, 63, 65, 67, 68, 70, 72, 70, 68, 67, 65, 63, 62, 60),
+        ),
+    ],
+)
+def test_scale_generation_produces_ascending_and_descending_pattern(
+    scale_type,
+    expected,
+):
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60,
+        scale_type=scale_type,
+    )
+
+    assert reference.target_midi_notes == expected
+    assert reference.scale_type == scale_type
+    assert reference.target_midi_notes[0] == reference.target_midi_notes[-1]
+    assert reference.target_midi_notes[7] == 72
+
+
+def test_scale_defaults_to_major():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60,
+    )
+
+    assert reference.scale_type == VocalScaleType.MAJOR
+
+
+def test_random_generation_can_be_reproduced_with_seeded_rng():
+    first = VocalReferenceGenerator(rng=random.Random(17))
+    second = VocalReferenceGenerator(rng=random.Random(17))
+
+    assert first.generate(VocalExerciseType.PITCH_MATCHING) == second.generate(
+        VocalExerciseType.PITCH_MATCHING
+    )
+
+
+def test_scale_root_is_limited_to_one_octave_below_range_ceiling():
+    generator = VocalReferenceGenerator(VocalRange(48, 72))
+
+    with pytest.raises(ValueError, match="Root note"):
+        generator.generate(VocalExerciseType.SCALE_SINGING, root_midi=61)
+
+
+def test_scale_requires_at_least_one_octave_of_range():
+    generator = VocalReferenceGenerator(VocalRange(60, 71))
+
+    with pytest.raises(ValueError, match="at least one octave"):
+        generator.generate(VocalExerciseType.SCALE_SINGING)
+
+
+@pytest.mark.parametrize("root", [47, 85, -1, 109])
+def test_rejects_roots_outside_configured_or_supported_range(root):
+    with pytest.raises(ValueError, match="Root note"):
+        VocalReferenceGenerator().generate(
+            VocalExerciseType.PITCH_MATCHING,
+            root_midi=root,
+        )
+
+
+def test_rejects_invalid_root_type():
+    with pytest.raises(TypeError, match="integer MIDI"):
+        VocalReferenceGenerator().generate(
+            VocalExerciseType.PITCH_MATCHING,
+            root_midi=60.5,
+        )
+
+
+def test_rejects_unsupported_exercise_type():
+    with pytest.raises(ValueError, match="not implemented"):
+        VocalReferenceGenerator().generate(VocalExerciseType.VIBRATO_CONTROL)
+
+
+def test_rejects_invalid_scale_type():
+    with pytest.raises(TypeError, match="VocalScaleType"):
+        VocalReferenceGenerator().generate(
+            VocalExerciseType.SCALE_SINGING,
+            scale_type="major",
+        )
+
+
+def test_rejects_invalid_range():
+    with pytest.raises(ValueError, match="within MIDI"):
+        VocalRange(10, 84)
+
+
+def test_rejects_reversed_range():
+    with pytest.raises(ValueError, match="within MIDI"):
+        VocalRange(84, 48)
+
+
+def test_rejects_non_integer_range_limits():
+    with pytest.raises(TypeError, match="integer MIDI"):
+        VocalRange(48.0, 84)
+
+
+def test_reference_validates_duration_values():
+    with pytest.raises(ValueError, match="target duration"):
+        VocalReference(
+            VocalExerciseType.PITCH_MATCHING,
+            (60,),
+            float("nan"),
+            1.0,
+        )
+
+
+def test_reference_player_uses_single_note_playback_for_pitch_matching():
+    player = FakeSamplePlayer()
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.PITCH_MATCHING,
+        root_midi=64,
+    )
+    completed = lambda: None
+
+    VocalReferencePlayer(player).play(reference, on_complete=completed)
+
+    assert player.calls[0][0:2] == ("note", 64)
+    assert player.calls[0][2]["duration_sec"] == 0.9
+    assert player.calls[0][2]["on_complete"] is completed
+
+
+def test_reference_player_uses_single_note_playback_for_sustained_note():
+    player = FakeSamplePlayer()
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=64,
+    )
+
+    VocalReferencePlayer(player).play(reference)
+
+    assert player.calls[0][0:2] == ("note", 64)
+    assert player.calls[0][2]["duration_sec"] == 1.2
+
+
+def test_reference_player_uses_sequence_playback_for_scales():
+    player = FakeSamplePlayer()
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60,
+    )
+
+    VocalReferencePlayer(player).play(reference)
+
+    assert player.calls[0][0] == "sequence"
+    assert player.calls[0][1] == list(reference.target_midi_notes)
+    assert player.calls[0][2]["note_duration_sec"] == 0.55
+    assert player.calls[0][2]["gap_sec"] == 0.12
+
+
+def test_reference_player_rejects_non_reference_input():
+    with pytest.raises(TypeError, match="VocalReference"):
+        VocalReferencePlayer(FakeSamplePlayer()).play(object())
+
+
+def test_player_defaults_to_shared_sample_player(monkeypatch):
+    shared = FakeSamplePlayer()
+    monkeypatch.setattr(
+        SamplePlayer,
+        "get_shared_instance",
+        classmethod(lambda cls: shared),
+    )
+
+    assert VocalReferencePlayer().sample_player is shared
