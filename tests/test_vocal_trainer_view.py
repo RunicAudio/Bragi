@@ -10,6 +10,7 @@
 
 import flet as ft
 
+from domain.vocal_progression import PASSING_SCORE
 from domain.vocal_training import VocalistLevel, get_curriculum
 from ui.views.vocal_trainer_view import VocalTrainerView
 
@@ -23,6 +24,13 @@ def test_vocal_trainer_starts_at_freshman_level():
 def test_vocal_trainer_displays_all_four_level_cards():
     view = VocalTrainerView()
     assert len(view.level_selector.controls) == 4
+    titles = [card.content.controls[0].value for card in view.level_selector.controls]
+    assert titles == [
+        "Freshman Vocalist",
+        "Sophomore Vocalist",
+        "Junior Vocalist",
+        "Senior Vocalist",
+    ]
 
 
 def test_only_freshman_is_available_initially():
@@ -63,3 +71,11 @@ def test_available_level_can_be_selected():
     view._select_level(VocalistLevel.SOPHOMORE)
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert len(view.curriculum_content.controls) > 0
+
+
+def test_view_uses_the_progression_passing_threshold():
+    view = VocalTrainerView()
+    assessment_text = view.curriculum_content.controls[2].value
+    assert assessment_text == (
+        f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance."
+    )
