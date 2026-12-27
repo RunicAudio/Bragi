@@ -546,7 +546,9 @@ class VocalTrainerView(ft.Container):
             return
         self.selected_level = level
         self.controller.level = level
+        self.controller.unlocked_level = self.unlocked_level
         self.controller.session.level = level
+        self.controller.session.unlocked_level = self.unlocked_level
         self.exercise_workspace.visible = level == VocalistLevel.FRESHMAN
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
