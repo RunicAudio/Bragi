@@ -1486,3 +1486,44 @@ def test_ear_training_badges_use_detailed_attempt_analytics(app_state):
 
     assert "et_b1" in state.unlocked_badge_ids
     assert "et_b2" in state.unlocked_badge_ids
+
+
+
+@pytest.mark.parametrize(
+    ("material", "quality", "expected_mode", "expected_chord"),
+    [
+        ("Single Notes", "Major", TrainerSubMode.SINGLE_NOTE, None),
+        ("Scales", "Natural Minor", TrainerSubMode.SCALE_RECOGNITION, None),
+        ("Chords", "Minor", TrainerSubMode.STRUMMED_CHORD, "D Minor"),
+        ("Arpeggios", "Dominant 7th", TrainerSubMode.ARPEGGIO_CHORD, "D Dominant 7th"),
+    ],
+)
+def test_study_material_transfers_to_trainer(
+    app_state, material, quality, expected_mode, expected_chord
+):
+    state, _ = app_state
+    state.set_study_material(material, "D", quality, {2, 5, 9}, 62)
+
+    state.prepare_trainer_from_study()
+
+    assert state.current_view == ActiveViewMode.TRAINER
+    assert state.trainer_mode == expected_mode
+    if expected_mode == TrainerSubMode.SINGLE_NOTE:
+        assert state.target_midi_number == 62
+        assert state.target_note_name == "D4"
+    elif expected_mode == TrainerSubMode.SCALE_RECOGNITION:
+        assert state.target_scale_name == "D Natural Minor"
+        assert state.target_midi_number == 62
+    else:
+        assert state.target_chord_name == expected_chord
+        assert state.target_chord_pcs == (
+            {2, 5, 9, 0} if quality == "Dominant 7th" else {2, 5, 9}
+        )
+    assert state.study_trainer_request is True
+
+
+def test_study_material_rejects_invalid_pitch_classes(app_state):
+    state, _ = app_state
+
+    with pytest.raises(ValueError, match="from 0 to 11"):
+        state.set_study_material("Scales", "C", "Major", {12}, 60)
