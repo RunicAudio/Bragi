@@ -33,6 +33,14 @@ def make_session() -> VocalTrainingSession:
 def make_plan(
     exercise_type: VocalExerciseType = VocalExerciseType.PITCH_MATCHING,
 ) -> VocalExercisePlan:
+    if exercise_type == VocalExerciseType.SCALE_SINGING:
+        return VocalExercisePlan(
+            exercise_type,
+            (69,),
+            target_duration_seconds=1.5,
+            note_duration_seconds=0.55,
+            gap_seconds=0.12,
+        )
     return VocalExercisePlan(exercise_type, (69,), target_duration_seconds=1.5)
 
 
@@ -154,6 +162,7 @@ def test_finish_returns_immutable_attempt_with_timing_and_frames():
     assert attempt.completed_at == 11.0
     assert attempt.elapsed_seconds == 1.0
     assert len(attempt.analyses) == 2
+    assert attempt.analysis_timestamps == (10.1, 10.2)
     assert attempt.voiced_frame_count == 1
     assert session.state == VocalSessionState.EXERCISE_COMPLETE
 
@@ -212,6 +221,7 @@ def test_cancel_discards_attempt_and_resets_state():
     assert session.state == VocalSessionState.CANCELLED
     assert session.active_plan is None
     assert session._analyses == []
+    assert session._analysis_timestamps == []
 
 
 def test_reset_returns_cancelled_session_to_idle():
