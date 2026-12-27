@@ -21,7 +21,7 @@ from ui.views.vocal_trainer_view import VocalTrainerView
 
 class FakeVocalDatabase:
     def __init__(self):
-        self.progress = {"current_level": 0, "unlocked_level": 0}
+        self.progress = {"current_level": 2, "unlocked_level": 2}
         self.best_scores = {}
         self.saved_levels = []
 
@@ -65,7 +65,7 @@ def test_vocal_trainer_displays_all_four_level_cards():
 
 
 def test_only_freshman_is_available_initially():
-    view = VocalTrainerView()
+    view = make_view()
     cards = view.level_selector.controls
     buttons = [card.content.controls[2] for card in cards]
     assert buttons[0].disabled is False
@@ -141,7 +141,7 @@ def test_view_uses_the_progression_passing_threshold():
 
 def test_vocal_trainer_restores_saved_progress_and_best_scores():
     app_state = FakeAppState()
-    app_state.db.progress = {"current_level": 1, "unlocked_level": 2}
+    app_state.db.progress = {"current_level": 2, "unlocked_level": 3}
     app_state.db.best_scores = {next(iter(FRESHMAN_EXERCISES)): 87.5}
 
     view = make_view(app_state)
@@ -175,7 +175,7 @@ def test_on_enter_reloads_progress_for_the_current_active_player():
 
 def test_selecting_an_unlocked_level_saves_the_player_selection():
     app_state = FakeAppState()
-    app_state.db.progress = {"current_level": 0, "unlocked_level": 1}
+    app_state.db.progress = {"current_level": 1, "unlocked_level": 2}
     view = make_view(app_state)
 
     view._select_level(VocalistLevel.SOPHOMORE)
