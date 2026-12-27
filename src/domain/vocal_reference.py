@@ -43,7 +43,12 @@ class VocalRange:
             or not isinstance(self.maximum_midi, int)
         ):
             raise TypeError("Vocal range limits must be integer MIDI notes.")
-        if not PIANO_MIN_MIDI <= self.minimum_midi <= self.maximum_midi <= PIANO_MAX_MIDI:
+        if (
+            not PIANO_MIN_MIDI
+            <= self.minimum_midi
+            <= self.maximum_midi
+            <= PIANO_MAX_MIDI
+        ):
             raise ValueError(
                 f"Vocal range must be within MIDI {PIANO_MIN_MIDI} and {PIANO_MAX_MIDI}."
             )

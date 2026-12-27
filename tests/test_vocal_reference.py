@@ -191,6 +191,7 @@ def test_reference_player_uses_single_note_playback_for_pitch_matching():
         VocalExerciseType.PITCH_MATCHING,
         root_midi=64,
     )
+
     def completed():
         return None
 
