@@ -46,11 +46,13 @@ class KeyboardView(ft.Container):
             size=28,
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.WHITE,
+            text_align=ft.TextAlign.CENTER,
         )
         self.description = ft.Text(
             "Explore notes on a keyboard or fretboard, then take what you learn into Trainer.",
             size=16,
             color=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
+            text_align=ft.TextAlign.CENTER,
         )
         self.material_dropdown = ft.Dropdown(
             label="Study material",
@@ -177,6 +179,7 @@ class KeyboardView(ft.Container):
                     controls=[self.txt_title, self.description],
                     spacing=6,
                     tight=True,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 ft.Row(
                     controls=[
@@ -192,12 +195,11 @@ class KeyboardView(ft.Container):
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 wrap=True,
                             ),
-                            width=860,
                         ),
                         self.selection_summary,
                     ],
                     spacing=24,
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    alignment=ft.MainAxisAlignment.CENTER,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     wrap=True,
                 ),
