@@ -152,7 +152,7 @@ class HelpModal(ft.AlertDialog):
                     "Intermediate — Note Identification: name the note, including its octave. Melodic Intervals: identify the distance between notes played in sequence. Harmonic Intervals: identify two notes played together. Chord Quality and Chord Arpeggios: recognize a chord's sound, first as a chord and then as notes played one by one.",
                     "Advanced — Interval Identification: identify an interval and its starting note. Compound Intervals: recognize intervals that stretch beyond one octave. Chord Identification: name a chord's root and quality. Chord Inversions: hear which chord note is at the bottom.",
                     "Active Recall — answer without multiple-choice buttons. Type the note, interval, chord, inversion, or compound interval you hear. Use the answer guide beside the answer box for the required format and examples.",
-                    "A question plays automatically when you open the page or choose a new question. Use Replay Audio to hear it again, Submit Answer to check your response, and Next Question whenever you are ready to continue.",
+                    "Choose a curriculum level, then choose one of the exercises available at that level. All four levels are selectable in this testing build; the progression indicator still tracks level-unlock progress. A question plays automatically when you open the page or choose a new question. Use Replay Audio to hear it again, Submit Answer to check your response, and Next Question whenever you are ready to continue.",
                 ],
             ),
             self._section(
