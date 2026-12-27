@@ -247,7 +247,6 @@ def test_cannot_cancel_when_no_exercise_is_active():
         make_session().cancel_exercise()
 
 
-
 def test_records_analysis_from_shared_audio_engine_without_reprocessing_pcm():
     session = make_session()
     session.begin_exercise(make_plan(), started_at=10.0)
