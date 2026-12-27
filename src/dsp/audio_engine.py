@@ -52,6 +52,7 @@ class AudioEngine:
         self.vocal_analyzer = VocalPitchAnalyzer(sample_rate=sample_rate)
         self._vocal_listener: Callable[[VocalPitchAnalysis], None] | None = None
         self._vocal_listener_lock = threading.Lock()
+        self._vocal_analyzer_lock = threading.Lock()
 
         # Rolling 4096-sample buffer ensuring analysis always receives full windows
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
@@ -334,6 +335,7 @@ class AudioEngine:
 
         with self._vocal_listener_lock:
             self._vocal_listener = listener
+        with self._vocal_analyzer_lock:
             self.vocal_analyzer.reset()
 
     def _get_vocal_analysis_listener(
@@ -700,8 +702,9 @@ class AudioEngine:
                     self.sample_rate = sample_rate
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
-                    self.vocal_analyzer.sample_rate = sample_rate
-                    self.vocal_analyzer.reset()
+                    with self._vocal_analyzer_lock:
+                        self.vocal_analyzer.sample_rate = sample_rate
+                        self.vocal_analyzer.reset()
 
                     stream_kwargs = {
                         "device": self.device_id,
@@ -833,10 +836,11 @@ class AudioEngine:
                 vocal_listener = self._get_vocal_analysis_listener()
                 if vocal_listener is not None:
                     try:
-                        vocal_result = self.vocal_analyzer.analyze_frame(
-                            self._pcm_buffer,
-                            timestamp=time.monotonic(),
-                        )
+                        with self._vocal_analyzer_lock:
+                            vocal_result = self.vocal_analyzer.analyze_frame(
+                                self._pcm_buffer,
+                                timestamp=time.monotonic(),
+                            )
                         vocal_listener(vocal_result)
                     except Exception as error:
                         self._log_throttled_error(
