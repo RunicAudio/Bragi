@@ -161,7 +161,6 @@ class AppState:
         self.study_material_quality = quality
         self.study_pitch_classes = set(pitch_classes)
         self.study_root_midi_number = root_midi_number
-        self.notify_view_changed()
 
     def prepare_trainer_from_study(self) -> None:
         """Transfer the current Study selection into the existing Trainer."""
