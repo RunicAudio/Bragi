@@ -119,7 +119,7 @@ class HelpModal(ft.AlertDialog):
                     "Arpeggio Chord: play the notes of the displayed chord one at a time, letting them ring.",
                     "Scale Recognition: play each note Bragi asks for, one after another, to complete the scale.",
                     "Watch Live Detected to see the pitch Bragi is hearing. Use Skip Target for a new challenge or Hint & Theory for note, scale, or chord theory and fretboard guidance. "
-                    "Change the Auto-Advance Timing if you want Bragi to wait longer before accepting a note.",
+                    "Open Training Settings to change Auto-Advance Timing. This sets how long a detected note must remain in tune before Bragi advances; the hold can be adjusted from 0.2 to 3.0 seconds.",
                 ],
             ),
             self._section(
