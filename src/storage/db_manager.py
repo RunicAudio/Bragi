@@ -547,7 +547,9 @@ class DatabaseManager:
         result: VocalAssessmentResult,
         player_id: int | None = None,
     ) -> int:
-        return self._get_vocal_training_repository().record_assessment(result, player_id)
+        return self._get_vocal_training_repository().record_assessment(
+            result, player_id
+        )
 
     def get_vocal_assessments(
         self, player_id: int | None = None, limit: int | None = None
