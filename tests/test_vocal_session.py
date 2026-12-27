@@ -245,3 +245,53 @@ def test_active_session_must_be_finished_or_cancelled_before_reset():
 def test_cannot_cancel_when_no_exercise_is_active():
     with pytest.raises(RuntimeError, match="No active"):
         make_session().cancel_exercise()
+
+
+
+def test_records_analysis_from_shared_audio_engine_without_reprocessing_pcm():
+    session = make_session()
+    session.begin_exercise(make_plan(), started_at=10.0)
+    analysis = VocalPitchAnalysis(
+        frequency=440.0,
+        midi_number=69,
+        note_name="A4",
+        cents_deviation=0.0,
+        confidence=0.99,
+        rms_level=0.2,
+        is_voiced=True,
+        pitch_stability_cents=0.0,
+        vibrato_rate_hz=0.0,
+        vibrato_extent_cents=0.0,
+    )
+
+    session.record_analysis(analysis, timestamp=10.1)
+    attempt = session.finish_exercise(completed_at=10.2)
+
+    assert attempt.analyses == (analysis,)
+    assert attempt.analysis_timestamps == (10.1,)
+    assert attempt.voiced_frame_count == 1
+
+
+def test_record_analysis_rejects_invalid_result_and_timestamps():
+    session = make_session()
+    session.begin_exercise(make_plan(), started_at=10.0)
+
+    with pytest.raises(TypeError, match="VocalPitchAnalysis"):
+        session.record_analysis(object(), timestamp=10.1)
+
+    with pytest.raises(ValueError, match="finite"):
+        session.record_analysis(
+            VocalPitchAnalysis(
+                frequency=440.0,
+                midi_number=69,
+                note_name="A4",
+                cents_deviation=0.0,
+                confidence=0.99,
+                rms_level=0.2,
+                is_voiced=True,
+                pitch_stability_cents=0.0,
+                vibrato_rate_hz=0.0,
+                vibrato_extent_cents=0.0,
+            ),
+            timestamp=float("nan"),
+        )
