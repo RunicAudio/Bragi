@@ -1,0 +1,68 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Tests for the Bragi Help modal content."""
+
+from ui.components.modals.help_modal import HelpModal
+
+
+def _sections_by_title() -> dict[str, list[str]]:
+    modal = HelpModal.__new__(HelpModal)
+    sections = modal._build_sections()
+    result = {}
+
+    for section in sections:
+        if not hasattr(section, "content"):
+            continue
+
+        controls = section.content.controls
+        title = controls[0].value
+        result[title] = [
+            row.controls[1].value
+            for row in controls[2:]
+        ]
+
+    return result
+
+
+def test_help_covers_current_study_configurations_and_interactions():
+    sections = _sections_by_title()
+    study = " ".join(sections["Study"])
+
+    for expected in (
+        "37-, 61-, 73-, or 88-key keyboard",
+        "fret count",
+        "standard or custom tuning",
+        "short note preview",
+        "string/fret position directly",
+        "Practice in Trainer transfers the selected note, scale, chord, or arpeggio",
+        "external keyboard MIDI input is not currently supported",
+    ):
+        assert expected in study
+
+
+def test_help_explains_tuner_configuration_and_ear_training_answer_modes():
+    sections = _sections_by_title()
+    tuner = " ".join(sections["Tuner"])
+    ear_training = " ".join(sections["Ear Training"])
+
+    assert "Use Config in the top navigation" in tuner
+    assert "the Tuner reads that active configuration" in tuner
+    assert "Active Recall" in ear_training
+    assert "answer guide beside the answer box" in ear_training
+    assert "chord arpeggio, inversion" not in ear_training
+
+
+def test_help_covers_player_profiles_and_audio_input_testing():
+    sections = _sections_by_title()
+    utilities = " ".join(sections["Players, Instrument & Audio"])
+
+    assert "attempts and progress are saved to that player" in utilities
+    assert "input level/test feedback" in utilities
+    assert "system default input" in utilities
+    assert "ASIO is an option" in utilities
