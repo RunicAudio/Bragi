@@ -103,7 +103,6 @@ class KeyboardView(ft.Container):
         if self.app_state.study_instrument_mode == "Fretboard":
             self.instrument_display.content = self.fretboard_visualizer
         self.content = self._build_layout()
-        self.app_state.subscribe_view(self._on_app_state_changed)
 
     def _build_layout(self) -> ft.Control:
         """Arrange the selector, selected-note summary, and keyboard."""
@@ -203,15 +202,6 @@ class KeyboardView(ft.Container):
             self.selected_note_text.value = "Fretboard"
             self.selected_note_details.value = "Highlighted pitch class across the configured fretboard"
         self.update()
-
-    def _on_app_state_changed(self) -> None:
-        """Refresh the active Study display when shared configuration changes."""
-        if self.app_state.current_view != self.app_state.current_view.STUDY:
-            return
-        if self.app_state.study_instrument_mode == "Fretboard":
-            self._on_study_mode_changed(
-                ft.ControlEvent(control=self.study_mode_dropdown)
-            )
 
     def _on_keyboard_size_changed(self, e: ft.ControlEvent) -> None:
         """Load the selected standard key range."""
