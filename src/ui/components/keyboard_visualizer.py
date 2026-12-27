@@ -14,7 +14,6 @@ import flet as ft
 
 from domain.keyboard_definitions import (
     KeyboardConfiguration,
-    KeyboardKey,
     get_keyboard_keys,
 )
 
