@@ -149,7 +149,10 @@ class EarTrainingView(ft.Container):
     def _handle_playback_state_change(self, page) -> None:
         """Refresh playback controls on the page's event loop."""
 
-        if self.page is not page:
+        if (
+            self.page is not page
+            or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
+        ):
             return
         if self.session.playback_error:
             self.feedback_message = (
