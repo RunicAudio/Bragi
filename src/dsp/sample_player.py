@@ -146,7 +146,9 @@ class SamplePlayer:
     ) -> PlaybackHandle:
         notes = list(midi_numbers)
         if not notes:
-            return
+            handle = PlaybackHandle()
+            handle.cancel()
+            return handle
         self._validate_midi_notes(notes)
         self._validate_playback_settings(note_duration_sec, level)
         if (
