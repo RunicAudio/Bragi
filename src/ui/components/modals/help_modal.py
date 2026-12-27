@@ -92,15 +92,15 @@ class HelpModal(ft.AlertDialog):
     def _build_sections(self) -> list[ft.Control]:
         return [
             ft.Text(
-                "Welcome to Bragi! Choose a page from the top of the window "
-                "or from the circles on the Home screen. You can open this "
+                "Welcome to Bragi! Choose a page from the navigation bar at the top of the window "
+                "or use the Home screen shortcuts. You can open this "
                 "guide whenever you need help.",
                 size=14,
                 color=ft.Colors.WHITE,
             ),
             self._section(
                 "Home",
-                "Home is your starting point. The five circles take you to the main learning and practice tools.",
+                "Home is your starting point. Use its shortcuts or the top navigation bar to open the learning and practice tools.",
                 [
                     "Select Trainer to practise notes, chords, and scales with your instrument.",
                     "Open Study to explore notes on a keyboard or fretboard. Use Config to select the exact instrument setup.",
@@ -114,11 +114,11 @@ class HelpModal(ft.AlertDialog):
                 "Trainer listens to your instrument through the microphone or audio input you select. "
                 "Choose a practice mode with Change Training Mode.",
                 [
-                    "Single Note: play the note shown on screen. Bragi checks whether you played the right pitch on the suggested string.",
+                    "Single Note: play the note shown on screen. Bragi checks the detected pitch against the target note and assigned string.",
                     "Strummed Chord: play all the notes of the displayed chord together in one strum.",
                     "Arpeggio Chord: play the notes of the displayed chord one at a time, letting them ring.",
                     "Scale Recognition: play each note Bragi asks for, one after another, to complete the scale.",
-                    "Watch Live Detected to see what Bragi hears. Use Skip Target for a new challenge or Hint & Theory for an explanation. "
+                    "Watch Live Detected to see the pitch Bragi is hearing. Use Skip Target for a new challenge or Hint & Theory for note, scale, or chord theory and fretboard guidance. "
                     "Change the Auto-Advance Timing if you want Bragi to wait longer before accepting a note.",
                 ],
             ),
@@ -126,17 +126,17 @@ class HelpModal(ft.AlertDialog):
                 "Study",
                 "Study lets you explore single notes, scales, chords, and arpeggios on a keyboard or configured fretboard.",
                 [
-                    "Choose Keyboard or Fretboard in Study. Open Config to set the exact keyboard size or fretted instrument, string count, and tuning. Choose Single Notes, Scales, Chords, or Arpeggios, then select a root and quality. Use Practice in Trainer to test the selected material.",
-                    "Select any white or black key to see its note name and MIDI note number.",
-                    "Use the horizontal scrollbar to explore the full keyboard when the window is narrow.",
-                    "Study provides visual exploration and transfers the selected material into Trainer. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage.",
+                    "Choose Keyboard or Fretboard in the Study instrument dropdown. In Config, choose a 37-, 61-, 73-, or 88-key keyboard, or set the fretboard instrument, string count, fret count, and standard or custom tuning. Choose Single Notes, Scales, Chords, or Arpeggios, then select a root note and (when applicable) a scale or chord quality.",
+                    "Select any white or black key to update the note name and MIDI number in the Study selection panel. Selecting a key or fretboard position also plays a short note preview.",
+                    "Use the horizontal scrollbar to explore the full keyboard when the window is narrow. In Fretboard mode, select a string/fret position directly; zoom and drag to inspect the fretboard.",
+                    "The instrument label shows the active keyboard range or fretboard configuration. Practice in Trainer transfers the selected note, scale, chord, or arpeggio into the matching Trainer exercise. Study previews notes internally; external keyboard MIDI input is not currently supported.",
                 ],
             ),
             self._section(
                 "Tuner",
                 "Tuner helps you tune one string at a time.",
                 [
-                    "Choose the instrument and tuning that match the instrument you are holding.",
+                    "Use Config in the top navigation to choose the instrument and tuning that match the instrument you are holding; the Tuner reads that active configuration.",
                     "Play one open string and wait for Bragi to show the note name.",
                     "Watch the needle: move your tuning peg until it is near the centre.",
                     "The cents number shows how far the note is from the correct pitch. A negative number is flat; a positive number is sharp.",
@@ -151,7 +151,7 @@ class HelpModal(ft.AlertDialog):
                     "Foundations — Single Pitch: hear one note and choose its name. Melodic Intervals: hear two notes one after the other and identify the distance between them. Chord Quality: listen to a chord and decide whether its sound is major, minor, or another basic type.",
                     "Intermediate — Note Identification: name the note, including its octave. Melodic Intervals: identify the distance between notes played in sequence. Harmonic Intervals: identify two notes played together. Chord Quality and Chord Arpeggios: recognize a chord's sound, first as a chord and then as notes played one by one.",
                     "Advanced — Interval Identification: identify an interval and its starting note. Compound Intervals: recognize intervals that stretch beyond one octave. Chord Identification: name a chord's root and quality. Chord Inversions: hear which chord note is at the bottom.",
-                    "Active Recall — answer without multiple-choice buttons. Type the note, interval, chord, chord arpeggio, inversion, or compound interval you hear. Use the answer guide beside the answer box if you need help with the format.",
+                    "Active Recall — answer without multiple-choice buttons. Type the note, interval, chord, inversion, or compound interval you hear. Use the answer guide beside the answer box for the required format and examples.",
                     "A question plays automatically when you open the page or choose a new question. Use Replay Audio to hear it again, Submit Answer to check your response, and Next Question whenever you are ready to continue.",
                 ],
             ),
@@ -170,9 +170,9 @@ class HelpModal(ft.AlertDialog):
                 "Players, Instrument & Audio",
                 "These controls are in the top-right area of the header.",
                 [
-                    "Players lets different people keep their own practice progress. Choose your profile before you start.",
-                    "Open Config to choose Keyboard or Fretboard. Select a keyboard size, or configure the fretted instrument, string count, and tuning.",
-                    "The microphone button opens Audio Device & Input Setup. Choose the input that your instrument is connected to and check that Bragi can hear it.",
+                    "Players lets different people keep separate practice progress. Select the active profile before practising; attempts and progress are saved to that player.",
+                    "Config controls the Study instrument. Keyboard mode offers 37, 61, 73, and 88 keys. Fretboard mode lets you choose the instrument, string count, fret count, and standard or custom string tuning.",
+                    "Audio Input opens Audio Device & Input Setup. Select the input connected to your instrument, then use the input level/test feedback to confirm Bragi receives a signal. The system default input is available; ASIO is an option when supported by your audio setup.",
                     "If the note display does not react while you play, check the selected audio input, its level, and the instrument connection.",
                 ],
             ),
