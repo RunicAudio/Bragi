@@ -10,6 +10,7 @@
 
 import flet as ft
 
+from domain.vocal_progression import PASSING_SCORE
 from domain.vocal_training import (
     EXERCISE_CATALOGUE,
     VocalistLevel,
@@ -158,7 +159,7 @@ class VocalTrainerView(ft.Container):
             ),
             ft.Text(curriculum.objective, color=ft.Colors.WHITE),
             ft.Text(
-                "Level assessment: 80% overall required to advance.",
+                f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance.",
                 weight=ft.FontWeight.BOLD,
                 color=ft.Colors.AMBER_300,
             ),
