@@ -115,6 +115,9 @@ async def main(page: ft.Page) -> None:
 
         cleaned_up = True
 
+        # Cancel any active vocal attempt before stopping the shared audio engine.
+        vocal_trainer_view.on_exit()
+
         # Detach the page before stopping audio so no updates reach a closed UI.
         audio_engine.set_ui_page(None)
         audio_engine.stop()
