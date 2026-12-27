@@ -48,7 +48,11 @@ class EarTrainingSession:
         self.app_state = app_state or AppState.get_instance()
         self.db = self.app_state.db
 
-        self.sample_player = sample_player or SamplePlayer()
+        self.sample_player = (
+            sample_player
+            if sample_player is not None
+            else SamplePlayer.get_shared_instance()
+        )
         self.question_generator = question_generator or EarTrainingQuestionGenerator()
 
         self.current_question: EarTrainingQuestion | None = None

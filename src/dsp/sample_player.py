@@ -26,6 +26,8 @@ class SamplePlayer:
     """Render and serialize Rhodes-style Ear Training playback."""
 
     _audio_lock = threading.Lock()
+    _shared_instance: "SamplePlayer | None" = None
+    _shared_instance_lock = threading.Lock()
 
     def __init__(self, sample_rate: int = 48000) -> None:
         if not isinstance(sample_rate, int) or isinstance(sample_rate, bool):
@@ -43,6 +45,14 @@ class SamplePlayer:
             name="BragiSamplePlayer",
         )
         self._worker.start()
+
+    @classmethod
+    def get_shared_instance(cls) -> "SamplePlayer":
+        """Return the application's shared Rhodes playback service."""
+        with cls._shared_instance_lock:
+            if cls._shared_instance is None:
+                cls._shared_instance = cls()
+            return cls._shared_instance
 
     def play_midi_note(
         self,

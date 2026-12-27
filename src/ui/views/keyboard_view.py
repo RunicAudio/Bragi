@@ -15,6 +15,7 @@ from domain.chord_definitions import ChordQuality, get_chord_pitch_classes
 from domain.keyboard_definitions import get_keyboard_configuration
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 from domain.scale_definitions import ScaleType
+from dsp.sample_player import SamplePlayer
 from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.keyboard_visualizer import KeyboardVisualizer
 
@@ -31,6 +32,7 @@ class KeyboardView(ft.Container):
         self._last_display_width = 0.0
 
         self.app_state = AppState.get_instance()
+        self.sample_player = SamplePlayer.get_shared_instance()
         self.configuration = get_keyboard_configuration(
             self.app_state.keyboard_key_count
         )
@@ -390,7 +392,11 @@ class KeyboardView(ft.Container):
             )
 
     def _on_note_selected(self, midi_number: int) -> None:
-        """Update the selected-note summary after a key is clicked."""
+        """Play and select the exact note clicked on the instrument."""
+        self.sample_player.play_midi_note(
+            midi_number,
+            duration_sec=1.2,
+        )
         self.selected_midi_number = midi_number
         self.selected_root_note = CHROMATIC_SHARPS[midi_number % 12]
         self.root_dropdown.value = self.selected_root_note

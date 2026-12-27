@@ -9,8 +9,10 @@
 """Tests for the unified Study view."""
 
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 from core.app_state import ActiveViewMode
+from dsp.sample_player import SamplePlayer
 from ui.components.modals.instrument_modal import InstrumentModal
 from ui.views.keyboard_view import KeyboardView
 
@@ -28,12 +30,19 @@ def test_keyboard_view_starts_with_a_61_key_keyboard():
     assert view.selected_note_details.value == "MIDI note 60 · Middle C"
 
 
-def test_keyboard_note_selection_updates_the_note_summary(monkeypatch):
+def test_keyboard_note_selection_plays_and_updates_the_note_summary(monkeypatch):
+    sample_player = MagicMock()
+    monkeypatch.setattr(
+        SamplePlayer,
+        "get_shared_instance",
+        classmethod(lambda cls: sample_player),
+    )
     view = KeyboardView()
     monkeypatch.setattr(view, "update", lambda: None)
 
     view._on_note_selected(69)
 
+    sample_player.play_midi_note.assert_called_once_with(69, duration_sec=1.2)
     assert view.selected_midi_number == 69
     assert view.selected_note_text.value == "A4"
     assert view.selected_note_details.value == "MIDI note 69"

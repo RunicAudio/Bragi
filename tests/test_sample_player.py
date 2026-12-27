@@ -23,6 +23,15 @@ def player():
     return SamplePlayer(sample_rate=8000)
 
 
+def test_shared_instance_is_created_once(monkeypatch):
+    monkeypatch.setattr(SamplePlayer, "_shared_instance", None)
+
+    first = SamplePlayer.get_shared_instance()
+    second = SamplePlayer.get_shared_instance()
+
+    assert first is second
+
+
 class TestMidiValidation:
     @pytest.mark.parametrize(
         "midi_number",
