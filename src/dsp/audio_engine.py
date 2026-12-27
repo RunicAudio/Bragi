@@ -824,9 +824,7 @@ class AudioEngine:
             if self._asio_stereo_input and indata.shape[1] >= 2:
                 # ASIO explicitly selected a stereo pair: downmix both physical
                 # inputs so either side of the pair contributes to analysis.
-                audio_samples = np.mean(
-                    indata[:, :2], axis=1, dtype=np.float32
-                )
+                audio_samples = np.mean(indata[:, :2], axis=1, dtype=np.float32)
             else:
                 # Other backends may expose independent inputs, not a stereo pair.
                 audio_samples = indata[:, 0].copy()

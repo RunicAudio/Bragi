@@ -1100,9 +1100,7 @@ class TestAudioCallbackChannelSelection:
         np.testing.assert_allclose(result, left / 2)
         assert result.dtype == np.float32
 
-    def test_asio_stereo_uses_second_channel_when_first_is_silent(
-        self, audio_engine
-    ):
+    def test_asio_stereo_uses_second_channel_when_first_is_silent(self, audio_engine):
         audio_engine.is_running = True
         audio_engine._asio_stereo_input = True
         left = np.zeros(3, dtype=np.float32)
