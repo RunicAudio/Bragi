@@ -204,8 +204,8 @@ class HintModal(ft.AlertDialog):
         controls += self._section(
             "Fretboard map",
             self._body(
-                "Other positions of the target pitch class are highlighted in cyan; the exact target note is marked in amber. The map displays up to fret 12."
-                "fretboard. The amber cell marks the exact target MIDI note."
+                "Other positions of the target pitch class are highlighted in cyan; "
+                "the exact target note is marked in amber. The map displays up to fret 12."
             ),
             FretboardVisualizer(
                 configuration,
@@ -283,9 +283,9 @@ class HintModal(ft.AlertDialog):
         controls += self._section(
             "Fretboard map",
             self._body(
-                "Scale tones are highlighted in cyan; the current target note is marked in amber. The map displays up to fret 12. Zoom and drag to inspect positions within that range."
-                "fretboard. Zoom and drag to inspect note positions more closely "
-                "within the displayed fret range."
+                "Scale tones are highlighted in cyan; the current target note is "
+                "marked in amber. The map displays up to fret 12. Zoom and drag "
+                "to inspect positions within that range."
             ),
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
@@ -317,7 +317,6 @@ class HintModal(ft.AlertDialog):
 
     def _build_chord_fretboard_section(self) -> list[ft.Control]:
         """Show every chord tone across the configured instrument fretboard."""
-        explanation = self._chord_explanation
         root, quality = self._parse_chord_name(self.app_state.target_chord_name)
         chord_pitch_classes = set(get_chord_pitch_classes(root, quality))
         map_title = "Arpeggio notes" if self.is_arpeggio else "Chord notes"
@@ -327,10 +326,6 @@ class HintModal(ft.AlertDialog):
             self._body(
                 f"{map_title} are highlighted in cyan across the configured fretboard. "
                 "The map displays up to fret 12; zoom and drag to inspect positions."
-            ),
-            self._body(
-                "Every occurrence of these chord tones is highlighted across "
-                "the configured fretboard."
             ),
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
