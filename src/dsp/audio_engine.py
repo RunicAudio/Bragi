@@ -59,6 +59,7 @@ class AudioEngine:
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
 
         self.stream: sd.InputStream | None = None
+        self._asio_stereo_input = False
 
         # Persistent audio input preferences.
         self.db = DatabaseManager.get_instance()
@@ -621,6 +622,8 @@ class AudioEngine:
         if self.is_running:
             return
 
+        self._asio_stereo_input = False
+
         # Do not start a replacement worker if the previous worker is still running.
         if self._dsp_thread is not None:
             if self._dsp_thread.is_alive():
@@ -728,6 +731,11 @@ class AudioEngine:
                 self.stream = None
 
                 try:
+                    self._asio_stereo_input = (
+                        asio_channel_selectors is not None
+                        and len(asio_channel_selectors) == 2
+                        and channels == 2
+                    )
                     self.sample_rate = sample_rate
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
@@ -764,6 +772,7 @@ class AudioEngine:
                         e,
                     )
 
+                    self._asio_stereo_input = False
                     if self.stream is not None:
                         try:
                             self.stream.close()
@@ -777,6 +786,7 @@ class AudioEngine:
 
     def stop(self) -> None:
         self.is_running = False
+        self._asio_stereo_input = False
 
         # Try to stop and close the stream separately so one failure does not skip the other.
         stream = self.stream
@@ -811,9 +821,15 @@ class AudioEngine:
             return
 
         try:
-            # Analyze only the first selected input. Multiple captured channels
-            # may be independent sources rather than a stereo pair.
-            audio_samples = indata[:, 0].copy()
+            if self._asio_stereo_input and indata.shape[1] >= 2:
+                # ASIO explicitly selected a stereo pair: downmix both physical
+                # inputs so either side of the pair contributes to analysis.
+                audio_samples = np.mean(
+                    indata[:, :2], axis=1, dtype=np.float32
+                )
+            else:
+                # Other backends may expose independent inputs, not a stereo pair.
+                audio_samples = indata[:, 0].copy()
 
             try:
                 self._audio_queue.put_nowait(audio_samples)
