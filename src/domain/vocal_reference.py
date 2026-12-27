@@ -43,12 +43,7 @@ class VocalRange:
             or not isinstance(self.maximum_midi, int)
         ):
             raise TypeError("Vocal range limits must be integer MIDI notes.")
-        if not (
-            PIANO_MIN_MIDI
-            <= self.minimum_midi
-            <= self.maximum_midi
-            <= PIANO_MAX_MIDI
-        ):
+        if not PIANO_MIN_MIDI <= self.minimum_midi <= self.maximum_midi <= PIANO_MAX_MIDI:
             raise ValueError(
                 f"Vocal range must be within MIDI {PIANO_MIN_MIDI} and {PIANO_MAX_MIDI}."
             )
@@ -107,7 +102,9 @@ class VocalReference:
             if not isinstance(self.scale_type, VocalScaleType):
                 raise TypeError("Scale references require a VocalScaleType.")
             if len(self.target_midi_notes) != 15:
-                raise ValueError("A basic scale reference must contain 15 target notes.")
+                raise ValueError(
+                    "A basic scale reference must contain 15 target notes."
+                )
         elif self.scale_type is not None:
             raise ValueError("Only scale references can specify a scale type.")
 
@@ -194,9 +191,9 @@ class VocalReferenceGenerator:
             )
             note_duration = 0.55
             gap_duration = 0.12
-            default_target_duration = len(notes) * note_duration + (
-                len(notes) - 1
-            ) * gap_duration
+            default_target_duration = (
+                len(notes) * note_duration + (len(notes) - 1) * gap_duration
+            )
         else:
             if scale_type is not None:
                 raise ValueError("scale_type is only valid for scale singing.")
