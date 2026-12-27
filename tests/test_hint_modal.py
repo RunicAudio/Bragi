@@ -93,7 +93,9 @@ def test_chord_hint_map_shows_all_chord_tones_before_answer_reveal():
     ]
 
     assert visualizer._highlighted_pitch_classes == {0, 4, 7}
-    assert "Chord notes: C · E · G." in visible_text
+    assert any("Chord notes are highlighted in cyan" in text for text in visible_text)
+    assert "C · E · G." not in visible_text
+    assert "Target: identify the chord root and quality from the exercise." in visible_text
 
 
 def test_arpeggio_hint_map_shows_all_arpeggio_tones():
@@ -119,4 +121,5 @@ def test_arpeggio_hint_map_shows_all_arpeggio_tones():
     ]
 
     assert visualizer._highlighted_pitch_classes == {9, 0, 4}
-    assert "Arpeggio notes: A · C · E." in visible_text
+    assert any("Arpeggio notes are highlighted in cyan" in text for text in visible_text)
+    assert "A · C · E." not in visible_text
