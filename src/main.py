@@ -25,6 +25,7 @@ from ui.app_shell import AppShell
 from ui.views.analytics_view import AnalyticsView
 from ui.views.ear_training_view import EarTrainingView
 from ui.views.home_view import HomeView
+from ui.views.keyboard_view import KeyboardView
 from ui.views.trainer_view import TrainerView
 from ui.views.tuner_view import TunerView
 
@@ -54,6 +55,7 @@ async def main(page: ft.Page) -> None:
     # Create each view once so switching pages does not rebuild it.
     home_view = HomeView()
     trainer_view = TrainerView()
+    keyboard_view = KeyboardView()
     tuner_view = TunerView()
     ear_view = EarTrainingView()
     analytics_view = AnalyticsView()
@@ -68,6 +70,8 @@ async def main(page: ft.Page) -> None:
             shell.update_active_view(home_view)
         elif view_mode == ActiveViewMode.TRAINER:
             shell.update_active_view(trainer_view)
+        elif view_mode == ActiveViewMode.KEYBOARD:
+            shell.update_active_view(keyboard_view)
         elif view_mode == ActiveViewMode.TUNER:
             shell.update_active_view(tuner_view)
         elif view_mode == ActiveViewMode.EAR_TRAINING:
