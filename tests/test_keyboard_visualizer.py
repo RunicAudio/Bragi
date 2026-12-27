@@ -116,3 +116,20 @@ def test_visualizer_can_change_keyboard_configuration():
 
     assert len(visualizer.keys) == 88
     assert len(visualizer.key_controls) == 88
+
+
+
+def test_visualizer_highlights_root_and_other_pitch_classes():
+    visualizer = KeyboardVisualizer(get_keyboard_configuration(37))
+    visualizer.set_highlighted_pitch_classes({0, 2, 4, 5, 7, 9, 11}, 0)
+
+    assert visualizer.key_controls[60].bgcolor == ft.Colors.AMBER_200
+    assert visualizer.key_controls[62].bgcolor == ft.Colors.LIGHT_BLUE_100
+    assert visualizer.key_controls[61].bgcolor == ft.Colors.WHITE
+
+
+def test_visualizer_rejects_invalid_highlight_pitch_classes():
+    visualizer = KeyboardVisualizer(get_keyboard_configuration(37))
+
+    with pytest.raises(ValueError, match="from 0 to 11"):
+        visualizer.set_highlighted_pitch_classes({12}, 0)
