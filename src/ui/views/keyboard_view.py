@@ -203,11 +203,17 @@ class KeyboardView(ft.Container):
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     wrap=True,
                 ),
-                ft.Text(
-                    "Instrument",
-                    size=18,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.WHITE,
+                ft.Row(
+                    controls=[
+                        ft.Text(
+                            "Instrument",
+                            size=18,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.WHITE,
+                        )
+                    ],
+                    width=float("inf"),
+                    alignment=ft.MainAxisAlignment.CENTER,
                 ),
                 ft.Row(
                     controls=[self.instrument_display],
