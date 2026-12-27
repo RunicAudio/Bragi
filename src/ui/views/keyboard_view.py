@@ -12,10 +12,7 @@ import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
 from domain.chord_definitions import ChordQuality, get_chord_pitch_classes
-from domain.keyboard_definitions import (
-    KeyboardSize,
-    get_keyboard_configuration,
-)
+from domain.keyboard_definitions import get_keyboard_configuration
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 from domain.scale_definitions import ScaleType
 from ui.components.fretboard_visualizer import FretboardVisualizer
@@ -51,16 +48,6 @@ class KeyboardView(ft.Container):
             "Explore notes on a keyboard or fretboard, then take what you learn into Trainer.",
             size=16,
             color=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
-        )
-        self.size_dropdown = ft.Dropdown(
-            label="Keyboard size",
-            width=250,
-            value=str(self.app_state.keyboard_key_count),
-            options=[
-                ft.DropdownOption(key=str(count.value), text=f"{count.value} keys")
-                for count in KeyboardSize
-            ],
-            on_select=self._on_keyboard_size_changed,
         )
         self.material_dropdown = ft.Dropdown(
             label="Study material",
@@ -156,7 +143,6 @@ class KeyboardView(ft.Container):
                 ft.Row(
                     controls=[
                         self.study_mode_dropdown,
-                        self.size_dropdown,
                         self.material_dropdown,
                         self.root_dropdown,
                         self.quality_dropdown,
@@ -324,7 +310,6 @@ class KeyboardView(ft.Container):
     def _apply_study_mode(self, mode: str) -> None:
         """Apply the selected instrument and its latest shared configuration."""
         self.study_mode_dropdown.value = mode
-        self.size_dropdown.visible = mode == "Keyboard"
         self.quality_dropdown.visible = self.selected_material_type != "Single Notes"
         if mode == "Keyboard":
             self.configuration = get_keyboard_configuration(
@@ -372,29 +357,6 @@ class KeyboardView(ft.Container):
             self.selected_note_details.value = (
                 "Highlighted pitch class across the configured fretboard"
             )
-
-    def _on_keyboard_size_changed(self, e: ft.ControlEvent) -> None:
-        """Load the selected standard key range."""
-        try:
-            self.app_state.set_keyboard_key_count(int(e.control.value))
-            self.configuration = get_keyboard_configuration(int(e.control.value))
-            self.size_dropdown.value = str(self.configuration.key_count)
-            self.selected_midi_number = min(
-                max(
-                    self.selected_midi_number,
-                    self.configuration.lowest_midi_number,
-                ),
-                self.configuration.highest_midi_number,
-            )
-            self.keyboard.set_configuration(self.configuration)
-            self._refresh_study_material(preserve_selected_note=True)
-            self.keyboard.set_selected_note(self.selected_midi_number)
-            self.range_text.value = self.configuration.name
-            self._update_selected_note()
-            self.update()
-        except (TypeError, ValueError):
-            self.size_dropdown.value = str(self.configuration.key_count)
-            self.update()
 
     def _on_note_selected(self, midi_number: int) -> None:
         """Update the selected-note summary after a key is clicked."""
