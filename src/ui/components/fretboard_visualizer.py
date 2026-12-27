@@ -36,6 +36,7 @@ class FretboardVisualizer(ft.Container):
     LIVE_GOOD = "#22c55e"
     LIVE_BAD = "#ef4444"
     SCALE = "#06b6d4"
+    ROOT = "#f5c451"
     BRAGI_INLAY_FRETS = (1, 3, 5, 7, 9)
     DOT_INLAY_FRETS = (12, 15, 17, 19, 21, 24)
     INLAY_FRETS = BRAGI_INLAY_FRETS + DOT_INLAY_FRETS
