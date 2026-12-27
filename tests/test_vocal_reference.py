@@ -191,7 +191,8 @@ def test_reference_player_uses_single_note_playback_for_pitch_matching():
         VocalExerciseType.PITCH_MATCHING,
         root_midi=64,
     )
-    completed = lambda: None
+    def completed():
+        return None
 
     VocalReferencePlayer(player).play(reference, on_complete=completed)
 
