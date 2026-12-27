@@ -24,7 +24,7 @@ def test_keyboard_view_starts_with_a_61_key_keyboard():
     assert view.configuration.key_count == 61
     assert len(view.keyboard.key_controls) == 61
     assert view.selected_note_text.value == "C4"
-    assert view.selected_note_details.value == "Middle C · MIDI note 60"
+    assert view.selected_note_details.value == "MIDI note 60 · Middle C"
 
 
 def test_keyboard_size_selection_rebuilds_the_keyboard(monkeypatch):
