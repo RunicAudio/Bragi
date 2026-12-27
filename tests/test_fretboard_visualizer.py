@@ -515,3 +515,18 @@ def test_fretboard_study_distinguishes_root_from_other_chord_tones(visualizer):
 def test_fretboard_rejects_invalid_root_pitch_class(visualizer):
     with pytest.raises(ValueError, match="root_pitch_class"):
         visualizer.set_highlights(root_pitch_class=12)
+
+
+
+def test_fretboard_positions_can_be_selected_for_study():
+    selected_notes = []
+    configuration = get_standard_configuration(InstrumentType.GUITAR)
+    visualizer = FretboardVisualizer(
+        configuration,
+        on_note_selected=selected_notes.append,
+    )
+
+    assert len(visualizer._click_targets) == len(visualizer._positions)
+    visualizer._select_note(64)
+
+    assert selected_notes == [64]
