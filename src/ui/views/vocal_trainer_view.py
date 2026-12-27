@@ -13,6 +13,8 @@ import time
 
 import flet as ft
 
+from core.app_state import AppState
+
 from core.vocal_exercise_controller import (
     VocalExerciseController,
     VocalExerciseState,
@@ -33,13 +35,18 @@ logger = logging.getLogger("bragi.ui")
 class VocalTrainerView(ft.Container):
     """Show the vocalist curriculum and run Freshman exercises on shared audio."""
 
-    def __init__(self) -> None:
+    def __init__(self, app_state: AppState | None = None) -> None:
         super().__init__()
         self.expand = True
         self.padding = 20
+        self.app_state = app_state or AppState.get_instance()
+        self.db_manager = self.app_state.db
+        self.player_id = self.app_state.active_player_id
         self.selected_level = VocalistLevel.FRESHMAN
         self.unlocked_level = VocalistLevel.FRESHMAN
+        self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
         self._last_live_update = 0.0
+        self._load_saved_progress()
 
         self.status_text = ft.Text(
             "Choose an exercise to hear its reference and begin recording.",
@@ -78,10 +85,14 @@ class VocalTrainerView(ft.Container):
 
         self.controller = VocalExerciseController(
             audio_engine=AudioEngine.get_instance(),
+            level=self.selected_level,
+            unlocked_level=self.unlocked_level,
             on_state_change=self._handle_state_change,
             on_analysis=self._handle_analysis,
             callback_dispatcher=self._dispatch_to_ui,
         )
+        self.controller.exercise_scores.update(self._saved_exercise_scores)
+        self._refresh_exercise_scores()
 
         self.content = ft.Column(
             controls=[
@@ -105,6 +116,43 @@ class VocalTrainerView(ft.Container):
             scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
+
+    def _load_saved_progress(self) -> None:
+        """Restore the active player's saved level and best exercise scores."""
+        self.selected_level = VocalistLevel.FRESHMAN
+        self.unlocked_level = VocalistLevel.FRESHMAN
+        self._saved_exercise_scores = {}
+        try:
+            progress = self.db_manager.get_vocal_training_progress(
+                player_id=self.player_id
+            )
+            unlocked = VocalistLevel(progress["unlocked_level"])
+            selected = VocalistLevel(progress["current_level"])
+            if selected > unlocked:
+                selected = unlocked
+            self.unlocked_level = unlocked
+            self.selected_level = selected
+            self._saved_exercise_scores = self.db_manager.get_vocal_best_scores(
+                player_id=self.player_id
+            )
+        except (KeyError, TypeError, ValueError):
+            logger.exception(
+                "Saved Vocal Trainer progress is invalid for player %s.",
+                self.player_id,
+            )
+        except Exception:
+            logger.exception(
+                "Could not load Vocal Trainer progress for player %s.",
+                self.player_id,
+            )
+
+    def _restore_controller_progress(self) -> None:
+        """Synchronize the idle exercise controller with the saved player state."""
+        self.controller.level = self.selected_level
+        self.controller.unlocked_level = self.unlocked_level
+        self.controller.session.level = self.selected_level
+        self.controller.session.unlocked_level = self.unlocked_level
+        self.controller.exercise_scores = dict(self._saved_exercise_scores)
 
     def _dispatch_to_ui(self, callback) -> None:
         """Schedule worker callbacks on Flet's page event loop."""
@@ -480,18 +528,44 @@ class VocalTrainerView(ft.Container):
             )
 
     def _select_level(self, level: VocalistLevel) -> None:
-        """Select an available level and refresh its curriculum."""
+        """Select an available level and persist the player's selection."""
         if level > self.unlocked_level:
             return
+        try:
+            self.db_manager.set_vocal_training_level(
+                level,
+                player_id=self.player_id,
+            )
+        except Exception as error:
+            logger.exception("Could not save selected Vocal Trainer level.")
+            self.status_text.value = f"Could not save selected level: {error}"
+            self._safe_update()
+            return
         self.selected_level = level
+        self.controller.level = level
+        self.controller.session.level = level
         self.exercise_workspace.visible = level == VocalistLevel.FRESHMAN
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self._safe_update()
 
     def on_enter(self) -> None:
-        """Hook called when the Vocal Trainer becomes the active view."""
+        """Reload the active player's saved progression whenever the view opens."""
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            return
+        self.player_id = self.app_state.active_player_id
+        self._load_saved_progress()
+        self._restore_controller_progress()
+        self.level_selector.controls = self._build_level_cards()
+        self.curriculum_content.controls = self._build_curriculum_content()
+        self.exercise_workspace.visible = (
+            self.selected_level == VocalistLevel.FRESHMAN
+        )
         self._refresh_exercise_scores()
+        self._safe_update()
 
     def on_exit(self) -> None:
         """Stop an active attempt when navigating away from Vocal Trainer."""
