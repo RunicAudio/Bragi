@@ -52,9 +52,14 @@ def test_study_selection_panel_is_compact_and_aligned_with_configuration():
 
 def test_instrument_display_and_trainer_button_are_centered_below():
     view = KeyboardView()
+    instrument_heading_row = view.content.controls[2]
     instrument_row = view.content.controls[3]
     practice_row = view.content.controls[4]
 
+    assert len(instrument_heading_row.controls) == 1
+    assert instrument_heading_row.controls[0].value == "Instrument"
+    assert instrument_heading_row.width == float("inf")
+    assert instrument_heading_row.alignment.value == "center"
     assert instrument_row.controls == [view.instrument_display]
     assert instrument_row.width == float("inf")
     assert instrument_row.alignment.value == "center"
