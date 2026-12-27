@@ -156,7 +156,7 @@ class KeyboardView(ft.Container):
                     content=ft.Column(
                         controls=[
                             ft.Text(
-                                "Selected note",
+                                "Study selection",
                                 size=13,
                                 color=ft.Colors.CYAN_200,
                             ),
@@ -186,9 +186,9 @@ class KeyboardView(ft.Container):
                     vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
                 ft.Text(
-                    "Select a key to see its note name and MIDI number. "
-                    "Use the horizontal scrollbar to explore the full keyboard "
-                    "on smaller windows.",
+                    "Choose a study material and root note to highlight its "
+                    "positions. On the keyboard, select a key to set the root. "
+                    "Use horizontal scrolling to explore smaller displays.",
                     size=13,
                     color=ft.Colors.with_opacity(0.75, ft.Colors.WHITE),
                 ),
@@ -283,12 +283,24 @@ class KeyboardView(ft.Container):
                 pitch_classes=set(pitch_classes),
                 root_pitch_class=root_pc,
             )
-        self.selected_note_text.value = self.selected_root_note
-        self.selected_note_details.value = (
-            f"{self.selected_material_type} · {self.selected_quality}"
-            if self.selected_material_type != "Single Notes"
-            else f"Root note · MIDI {self.selected_midi_number}"
-        )
+        if self.selected_material_type == "Single Notes":
+            self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
+                self.selected_midi_number
+            )
+            descriptor = (
+                " · Middle C" if self.selected_midi_number == 60 else ""
+            )
+            self.selected_note_details.value = (
+                f"MIDI note {self.selected_midi_number}{descriptor}"
+            )
+        else:
+            self.selected_note_text.value = (
+                f"{self.selected_root_note} {self.selected_quality}"
+            )
+            self.selected_note_details.value = (
+                f"{self.selected_material_type} · "
+                f"{len(pitch_classes)} distinct notes"
+            )
 
     def _practice_in_trainer(self, e: ft.ControlEvent) -> None:
         """Send the selected Study material to Bragi's existing Trainer."""
@@ -342,10 +354,7 @@ class KeyboardView(ft.Container):
             )
             self.instrument_display.content = self.keyboard
             self.range_text.value = self.configuration.name
-            self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
-                self.selected_midi_number
-            )
-            self._update_selected_note()
+            self._refresh_study_material(preserve_selected_note=True)
         else:
             configuration = self.app_state.instrument_configuration
             self.fretboard_visualizer = FretboardVisualizer(
@@ -359,12 +368,7 @@ class KeyboardView(ft.Container):
                 f"{configuration.instrument_type.value} · "
                 f"{configuration.string_count} strings · {configuration.tuning_name}"
             )
-            self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
-                self.selected_midi_number
-            )
-            self.selected_note_details.value = (
-                "Highlighted pitch class across the configured fretboard"
-            )
+            self._refresh_study_material(preserve_selected_note=True)
 
     def _on_note_selected(self, midi_number: int) -> None:
         """Update the selected-note summary after a key is clicked."""
