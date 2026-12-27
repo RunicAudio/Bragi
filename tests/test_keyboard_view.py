@@ -40,8 +40,14 @@ def test_study_selection_panel_is_compact_and_aligned_with_configuration():
         view.range_text,
         view.selection_panel,
     ]
-    assert header.controls[0].width == 860
+    assert header.controls[0].width is None
     assert header.controls[1] is view.selection_summary
+    assert header.alignment.value == "center"
+
+    title_header = view.content.controls[0]
+    assert title_header.horizontal_alignment.value == "center"
+    assert view.txt_title.text_align.value == "center"
+    assert view.description.text_align.value == "center"
 
 
 def test_study_instrument_designation_updates_for_keyboard_and_fretboard():
