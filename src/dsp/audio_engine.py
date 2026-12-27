@@ -346,7 +346,7 @@ class AudioEngine:
                         len(samples) for samples in self._audio_queue.queue
                     )
                 self._vocal_warmup_samples_remaining = (
-                    queued_samples + 4096 + self.block_size
+                    queued_samples + 4096 + max(4096, self.block_size)
                 )
         with self._vocal_analyzer_lock:
             self.vocal_analyzer.reset()
