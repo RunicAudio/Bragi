@@ -62,6 +62,7 @@ class VocalExerciseController:
         level: VocalistLevel = VocalistLevel.FRESHMAN,
         unlocked_level: VocalistLevel = VocalistLevel.FRESHMAN,
         on_state_change: Callable[[VocalExerciseState], None] | None = None,
+        callback_dispatcher: Callable[[Callable[[], None]], None] | None = None,
     ) -> None:
         if not isinstance(level, VocalistLevel):
             raise TypeError("level must be a VocalistLevel.")
@@ -71,6 +72,8 @@ class VocalExerciseController:
             raise ValueError("Cannot open a vocalist level that is still locked.")
         if on_state_change is not None and not callable(on_state_change):
             raise TypeError("on_state_change must be callable or None.")
+        if callback_dispatcher is not None and not callable(callback_dispatcher):
+            raise TypeError("callback_dispatcher must be callable or None.")
 
         self.audio_engine = audio_engine or AudioEngine.get_instance()
         self.reference_generator = reference_generator or VocalReferenceGenerator()
@@ -82,12 +85,15 @@ class VocalExerciseController:
             unlocked_level=unlocked_level,
         )
         self.on_state_change = on_state_change
+        self.callback_dispatcher = callback_dispatcher
 
         self.state = VocalExerciseState.IDLE
         self.active_reference: VocalReference | None = None
         self.last_attempt: VocalExerciseAttempt | None = None
         self.last_score: VocalExerciseScore | None = None
         self.exercise_scores: dict[VocalExerciseType, float] = {}
+        self.last_error: str | None = None
+        self._playback_handle = None
         self._lock = threading.RLock()
         self._generation = 0
 
@@ -124,15 +130,26 @@ class VocalExerciseController:
 
         self._notify_state_change(VocalExerciseState.PLAYING_REFERENCE)
         try:
-            self.reference_player.play(
+            playback_handle = self.reference_player.play(
                 reference,
                 on_complete=lambda: self._on_reference_complete(generation),
+                on_error=lambda error: self._on_reference_error(generation, error),
             )
-        except Exception:
+            with self._lock:
+                if (
+                    generation == self._generation
+                    and self.state == VocalExerciseState.PLAYING_REFERENCE
+                ):
+                    self._playback_handle = playback_handle
+                elif playback_handle is not None:
+                    self.reference_player.cancel(playback_handle)
+        except Exception as error:
             with self._lock:
                 if generation == self._generation:
                     self.state = VocalExerciseState.IDLE
                     self.active_reference = None
+                    self._playback_handle = None
+                    self.last_error = str(error)
             self._notify_state_change(VocalExerciseState.IDLE)
             raise
         return reference
@@ -148,18 +165,47 @@ class VocalExerciseController:
                 return
 
             try:
+                if not getattr(self.audio_engine, "is_running", True):
+                    raise RuntimeError("Audio input is not running.")
                 self.session.begin_exercise(self.active_reference.to_session_plan())
                 self.audio_engine.set_vocal_analysis_listener(self._record_analysis)
-            except Exception:
+            except Exception as error:
                 logger.exception("Could not start the Vocal Trainer capture session.")
+                try:
+                    self.audio_engine.set_vocal_analysis_listener(None)
+                except Exception:
+                    logger.exception("Could not detach the failed vocal listener.")
+                try:
+                    self.session.cancel_exercise()
+                except RuntimeError:
+                    pass
                 self.state = VocalExerciseState.IDLE
                 self.active_reference = None
+                self._playback_handle = None
+                self.last_error = str(error)
                 state = VocalExerciseState.IDLE
             else:
+                self._playback_handle = None
+                self.last_error = None
                 self.state = VocalExerciseState.RECORDING
                 state = VocalExerciseState.RECORDING
 
         self._notify_state_change(state)
+
+    def _on_reference_error(self, generation: int, error: Exception) -> None:
+        """Return to idle when the shared synth cannot play the reference."""
+        with self._lock:
+            if (
+                generation != self._generation
+                or self.state != VocalExerciseState.PLAYING_REFERENCE
+            ):
+                return
+            self.state = VocalExerciseState.IDLE
+            self.active_reference = None
+            self._playback_handle = None
+            self.last_error = str(error)
+        logger.error("Vocal reference playback failed: %s", error)
+        self._notify_state_change(VocalExerciseState.IDLE)
 
     def _record_analysis(self, result: VocalPitchAnalysis) -> None:
         """Store already-computed analysis from the shared AudioEngine worker."""
@@ -172,7 +218,9 @@ class VocalExerciseController:
                 logger.exception("Could not record a vocal analysis frame.")
 
     def finish_exercise(self) -> VocalExerciseScore:
-        """Stop capture, score the attempt, and retain its exercise result."""
+        """Detach capture, score the attempt, and preserve consistent state."""
+        failure = None
+        score = None
         with self._lock:
             if (
                 self.state != VocalExerciseState.RECORDING
@@ -180,14 +228,33 @@ class VocalExerciseController:
             ):
                 raise RuntimeError("No vocal exercise is currently recording.")
 
-            self.audio_engine.set_vocal_analysis_listener(None)
-            attempt = self.session.finish_exercise()
-            score = score_vocal_attempt(attempt, self.active_reference)
-            self.last_attempt = attempt
-            self.last_score = score
-            self.exercise_scores[score.exercise_type] = score.overall_score
-            self.state = VocalExerciseState.SCORED
+            try:
+                self.audio_engine.set_vocal_analysis_listener(None)
+            except Exception as error:
+                failure = error
+                logger.exception("Could not detach the Vocal Trainer listener.")
 
+            try:
+                attempt = self.session.finish_exercise()
+                self.last_attempt = attempt
+                if failure is None:
+                    score = score_vocal_attempt(attempt, self.active_reference)
+            except Exception as error:
+                failure = error
+
+            if failure is not None:
+                self.state = VocalExerciseState.IDLE
+                self.active_reference = None
+                self.last_error = str(failure)
+            else:
+                self.last_score = score
+                self.exercise_scores[score.exercise_type] = score.overall_score
+                self.state = VocalExerciseState.SCORED
+                self.last_error = None
+
+        if failure is not None:
+            self._notify_state_change(VocalExerciseState.IDLE)
+            raise failure
         self._notify_state_change(VocalExerciseState.SCORED)
         return score
 
@@ -201,12 +268,21 @@ class VocalExerciseController:
                 raise RuntimeError("No vocal exercise is currently in progress.")
 
             self._generation += 1
+            playback_handle = self._playback_handle
+            self._playback_handle = None
             if self.state == VocalExerciseState.RECORDING:
-                self.audio_engine.set_vocal_analysis_listener(None)
-                self.session.cancel_exercise()
+                try:
+                    self.audio_engine.set_vocal_analysis_listener(None)
+                finally:
+                    self.session.cancel_exercise()
             self.active_reference = None
             self.state = VocalExerciseState.CANCELLED
 
+        if playback_handle is not None:
+            try:
+                self.reference_player.cancel(playback_handle)
+            except Exception:
+                logger.exception("Could not cancel the queued vocal reference.")
         self._notify_state_change(VocalExerciseState.CANCELLED)
 
     def assess_level(self) -> VocalAssessmentResult:
@@ -228,9 +304,20 @@ class VocalExerciseController:
             return result
 
     def _notify_state_change(self, state: VocalExerciseState) -> None:
-        """Notify the presentation layer without holding the controller lock."""
-        if self.on_state_change is not None:
+        """Dispatch presentation callbacks without touching UI from audio threads."""
+        if self.on_state_change is None:
+            return
+
+        def notify() -> None:
             try:
                 self.on_state_change(state)
             except Exception:
                 logger.exception("Vocal Trainer state callback failed.")
+
+        try:
+            if self.callback_dispatcher is None:
+                notify()
+            else:
+                self.callback_dispatcher(notify)
+        except Exception:
+            logger.exception("Could not dispatch Vocal Trainer state callback.")
