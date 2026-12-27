@@ -79,13 +79,15 @@ def make_analysis(midi_number=69):
     )
 
 
-def make_controller(on_state_change=None):
+def make_controller(on_state_change=None, on_analysis=None, callback_dispatcher=None):
     audio_engine = FakeAudioEngine()
     player = FakeReferencePlayer()
     controller = VocalExerciseController(
         audio_engine=audio_engine,
         reference_player=player,
         on_state_change=on_state_change,
+        on_analysis=on_analysis,
+        callback_dispatcher=callback_dispatcher,
     )
     return controller, audio_engine, player
 
@@ -125,6 +127,27 @@ def test_shared_analysis_is_scored_after_recording_finishes():
     assert controller.state == VocalExerciseState.SCORED
     assert audio_engine.listener is None
     assert controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == 100.0
+
+
+
+def test_analysis_callback_is_dispatched_after_shared_result_is_recorded():
+    dispatched = []
+    observed = []
+    controller, audio_engine, player = make_controller(
+        on_analysis=observed.append,
+        callback_dispatcher=dispatched.append,
+    )
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    result = make_analysis()
+
+    audio_engine.emit(result)
+
+    assert observed == []
+    assert len(dispatched) == 1
+    assert len(controller.session._analyses) == 1
+    dispatched[0]()
+    assert observed == [result]
 
 
 def test_analysis_outside_recording_is_ignored():
