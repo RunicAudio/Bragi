@@ -106,7 +106,9 @@ class VocalTrainerView(ft.Container):
                             ),
                             ft.Button(
                                 content=ft.Text(
-                                    "Open Level" if is_unlocked else "Complete Previous Level"
+                                    "Open Level"
+                                    if is_unlocked
+                                    else "Complete Previous Level"
                                 ),
                                 disabled=not is_unlocked,
                                 on_click=(
