@@ -82,7 +82,10 @@ class TestVocalAnalysisIntegration:
         listener = MagicMock()
         audio_engine.set_vocal_analysis_listener(listener)
 
-        audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
+        for _ in range(3):
+            audio_engine._audio_queue.put_nowait(
+                np.ones(2048, dtype=np.float32)
+            )
         audio_engine._dsp_stop_event.set()
         audio_engine._process_audio_queue()
 
