@@ -164,6 +164,30 @@ class VocalTrainingSession:
             self._analysis_timestamps = []
             self.state = VocalSessionState.ACTIVE
 
+    def record_analysis(
+        self,
+        result: VocalPitchAnalysis,
+        timestamp: float | None = None,
+    ) -> None:
+        """Record a result delivered by the shared AudioEngine analyzer.
+
+        This path avoids running a second vocal analyzer for the same captured
+        audio. The timestamp must use the same monotonic clock as the session.
+        """
+        if not isinstance(result, VocalPitchAnalysis):
+            raise TypeError("result must be a VocalPitchAnalysis")
+        with self._lock:
+            if self.state != VocalSessionState.ACTIVE:
+                raise RuntimeError("No active vocal exercise.")
+            now = time.monotonic() if timestamp is None else float(timestamp)
+            if not math.isfinite(now):
+                raise ValueError("timestamp must be finite.")
+            if self._last_timestamp is not None and now < self._last_timestamp:
+                raise ValueError("Frame timestamps must not move backwards.")
+            self._analyses.append(result)
+            self._analysis_timestamps.append(now)
+            self._last_timestamp = now
+
     def process_frame(
         self,
         pcm_frame: np.ndarray,
