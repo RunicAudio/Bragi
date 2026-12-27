@@ -1087,6 +1087,49 @@ class TestAudioCallbackChannelSelection:
         assert result.ndim == 1
         assert not np.shares_memory(result, captured)
 
+    def test_asio_stereo_uses_first_channel_when_second_is_silent(self, audio_engine):
+        audio_engine.is_running = True
+        audio_engine._asio_stereo_input = True
+        left = np.array([0.2, -0.4, 0.6], dtype=np.float32)
+        right = np.zeros(3, dtype=np.float32)
+        captured = np.column_stack((left, right))
+
+        audio_engine._audio_callback(captured, 3, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_allclose(result, left / 2)
+        assert result.dtype == np.float32
+
+    def test_asio_stereo_uses_second_channel_when_first_is_silent(
+        self, audio_engine
+    ):
+        audio_engine.is_running = True
+        audio_engine._asio_stereo_input = True
+        left = np.zeros(3, dtype=np.float32)
+        right = np.array([0.8, 0.2, -0.6], dtype=np.float32)
+        captured = np.column_stack((left, right))
+
+        audio_engine._audio_callback(captured, 3, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_allclose(result, right / 2)
+        assert result.dtype == np.float32
+
+    def test_asio_stereo_averages_both_selected_channels(self, audio_engine):
+        audio_engine.is_running = True
+        audio_engine._asio_stereo_input = True
+        left = np.array([0.2, -0.4, 0.6], dtype=np.float32)
+        right = np.array([0.8, 0.2, -0.6], dtype=np.float32)
+        captured = np.column_stack((left, right))
+
+        audio_engine._audio_callback(captured, 3, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_allclose(result, (left + right) / 2)
+        assert result.dtype == np.float32
+        assert result.ndim == 1
+        assert not np.shares_memory(result, captured)
+
     def test_preserves_single_channel_input(self, audio_engine):
         audio_engine.is_running = True
         mono = np.array([0.1, -0.3, 0.5], dtype=np.float32)
@@ -1747,6 +1790,52 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
 
 
 class TestASIOConfigurationRegressionCoverage:
+    @pytest.mark.parametrize(
+        ("selectors", "expected_stereo"),
+        [([2, 4], True), ([2], False)],
+    )
+    def test_start_enables_stereo_downmix_only_for_asio_pairs(
+        self, audio_engine, monkeypatch, selectors, expected_stereo
+    ):
+        device_info = {
+            "name": "Generic ASIO Interface",
+            "hostapi": 2,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "Windows WASAPI"},
+                {"name": "ASIO"},
+            ],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.AsioSettings",
+            lambda **kwargs: object(),
+        )
+        stream = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream",
+            lambda **kwargs: stream,
+        )
+        audio_engine.device_id = 12
+        audio_engine.asio_input_channels = selectors
+
+        audio_engine.start()
+
+        try:
+            assert audio_engine.is_running is True
+            assert audio_engine._asio_stereo_input is expected_stereo
+            assert stream.start.call_count == 1
+        finally:
+            audio_engine.stop()
+
     def test_switching_asio_channels_restarts_active_stream_and_persists(
         self, audio_engine, monkeypatch
     ):
