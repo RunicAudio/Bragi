@@ -244,6 +244,10 @@ class VocalExerciseController:
                 failure = error
 
             if failure is not None:
+                try:
+                    self.session.cancel_exercise()
+                except RuntimeError:
+                    pass
                 self.state = VocalExerciseState.IDLE
                 self.active_reference = None
                 self.last_error = str(failure)
