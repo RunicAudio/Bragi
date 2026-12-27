@@ -171,7 +171,7 @@ def test_single_note_prompt_does_not_reveal_assigned_string():
 
 
 
-def test_trainer_uses_the_scale_selected_in_study():
+def test_trainer_uses_the_scale_selected_in_study(monkeypatch):
     configuration = object()
     view = TrainerView.__new__(TrainerView)
     view.app_state = SimpleNamespace(
@@ -191,7 +191,7 @@ def test_trainer_uses_the_scale_selected_in_study():
     view.last_advance_time = 0.0
     view._trainer_was_active = True
     view._reset_recognition_timer = Mock()
-    view.page = None
+    monkeypatch.setattr(TrainerView, "page", property(lambda self: None), raising=False)
 
     view._on_view_changed()
 
@@ -200,7 +200,7 @@ def test_trainer_uses_the_scale_selected_in_study():
     assert view.app_state.study_trainer_request is False
 
 
-def test_trainer_consumes_study_request_when_mode_is_already_active():
+def test_trainer_consumes_study_request_when_mode_is_already_active(monkeypatch):
     configuration = object()
     view = TrainerView.__new__(TrainerView)
     view.app_state = SimpleNamespace(
