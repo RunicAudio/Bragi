@@ -102,6 +102,9 @@ def test_available_level_can_be_selected():
     view._select_level(VocalistLevel.SOPHOMORE)
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert len(view.curriculum_content.controls) > 0
+    assert view.exercise_workspace.visible is False
+    view._select_level(VocalistLevel.FRESHMAN)
+    assert view.exercise_workspace.visible is True
 
 
 def test_view_uses_the_progression_passing_threshold():
