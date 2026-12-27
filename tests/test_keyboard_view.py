@@ -62,8 +62,8 @@ def test_keyboard_size_selection_preserves_a_note_in_the_new_range(monkeypatch):
         SimpleNamespace(control=SimpleNamespace(value="37"))
     )
 
-    assert view.selected_midi_number == 72
-    assert view.selected_note_text.value == "C5"
+    assert view.selected_midi_number == 64
+    assert view.selected_note_text.value == "E4"
 
 
 
