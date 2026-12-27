@@ -73,6 +73,27 @@ def test_visualizer_selection_updates_the_highlight():
     assert visualizer.selected_midi_number == 61
     assert visualizer.key_controls[61].bgcolor == ft.Colors.AMBER_400
 
+def test_visualizer_notifies_view_when_a_key_is_selected():
+    selected_notes = []
+    visualizer = KeyboardVisualizer(
+        get_keyboard_configuration(37),
+        on_note_selected=selected_notes.append,
+    )
+
+    visualizer._select_note(64)
+
+    assert selected_notes == [64]
+    assert visualizer.selected_midi_number == 64
+    assert visualizer.key_controls[64].bgcolor == ft.Colors.CYAN_100
+
+
+def test_visualizer_can_clear_the_selected_key():
+    visualizer = KeyboardVisualizer(get_keyboard_configuration(37))
+    visualizer.set_selected_note(None)
+
+    assert visualizer.selected_midi_number is None
+    assert visualizer.key_controls[60].bgcolor == ft.Colors.WHITE
+
 
 def test_visualizer_rejects_notes_outside_the_selected_keyboard():
     visualizer = KeyboardVisualizer(get_keyboard_configuration(37))
