@@ -73,6 +73,7 @@ class KeyboardVisualizer(ft.Container):
         self.white_key_width = white_key_width
         self.black_key_width = white_key_width * 0.62
         self.keyboard_width = self.white_key_count * white_key_width
+        self.width = self.keyboard_width
         self.key_positions = {}
         self.key_controls = {}
         self.content = self._build_keyboard()
