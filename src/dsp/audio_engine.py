@@ -53,6 +53,7 @@ class AudioEngine:
         self._vocal_listener: Callable[[VocalPitchAnalysis], None] | None = None
         self._vocal_listener_lock = threading.Lock()
         self._vocal_analyzer_lock = threading.Lock()
+        self._vocal_warmup_samples_remaining = 0
 
         # Rolling 4096-sample buffer ensuring analysis always receives full windows
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
@@ -335,8 +336,36 @@ class AudioEngine:
 
         with self._vocal_listener_lock:
             self._vocal_listener = listener
+            if listener is None:
+                self._vocal_warmup_samples_remaining = 0
+            else:
+                # Include queued blocks, one potentially in-flight block, and a
+                # complete fresh analysis window before accepting vocal results.
+                with self._audio_queue.mutex:
+                    queued_samples = sum(
+                        len(samples) for samples in self._audio_queue.queue
+                    )
+                self._vocal_warmup_samples_remaining = (
+                    queued_samples + 4096 + self.block_size
+                )
         with self._vocal_analyzer_lock:
             self.vocal_analyzer.reset()
+
+    def _consume_vocal_warmup_samples(
+        self,
+        listener: Callable[[VocalPitchAnalysis], None],
+        sample_count: int,
+    ) -> bool:
+        """Return true only after this listener has a fresh full PCM window."""
+        with self._vocal_listener_lock:
+            if listener is not self._vocal_listener:
+                return False
+            if self._vocal_warmup_samples_remaining > 0:
+                self._vocal_warmup_samples_remaining = max(
+                    0,
+                    self._vocal_warmup_samples_remaining - sample_count,
+                )
+            return self._vocal_warmup_samples_remaining == 0
 
     def _get_vocal_analysis_listener(
         self,
@@ -834,7 +863,10 @@ class AudioEngine:
                 # Vocal analysis is opt-in and shares this worker's PCM window.
                 # It never runs in the PortAudio callback or alters guitar DSP.
                 vocal_listener = self._get_vocal_analysis_listener()
-                if vocal_listener is not None:
+                if (
+                    vocal_listener is not None
+                    and self._consume_vocal_warmup_samples(vocal_listener, n_samples)
+                ):
                     try:
                         with self._vocal_analyzer_lock:
                             vocal_result = self.vocal_analyzer.analyze_frame(
