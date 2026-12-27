@@ -287,7 +287,9 @@ def test_failed_assessment_write_rolls_back_without_unlocking(db):
         VocalistLevel.FRESHMAN,
         {exercise: 80.0 for exercise in FRESHMAN_EXERCISES},
     )
-    with pytest.raises(sqlite3.IntegrityError, match="simulated progression write failure"):
+    with pytest.raises(
+        sqlite3.IntegrityError, match="simulated progression write failure"
+    ):
         db.record_vocal_assessment(result)
 
     assert db.get_vocal_assessments() == []
