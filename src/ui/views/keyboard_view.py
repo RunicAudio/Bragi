@@ -257,9 +257,11 @@ class KeyboardView(ft.Container):
         else:
             lowest_midi = self.configuration.lowest_midi_number
             highest_midi = self.configuration.highest_midi_number
+        if self.selected_material_type == "Scales":
+            highest_midi -= 12
         key_range = range(lowest_midi, highest_midi + 1)
         matching_notes = [midi for midi in key_range if midi % 12 == root_pc]
-        if not preserve_selected_note:
+        if not preserve_selected_note or self.selected_midi_number not in matching_notes:
             self.selected_midi_number = (
                 min(matching_notes, key=lambda midi: abs(midi - 60))
                 if matching_notes
