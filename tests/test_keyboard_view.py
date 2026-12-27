@@ -15,7 +15,7 @@ from ui.views.keyboard_view import KeyboardView
 
 
 def test_keyboard_study_is_registered_as_an_application_view():
-    assert ActiveViewMode.KEYBOARD.value == "KEYBOARD"
+    assert ActiveViewMode.STUDY.value == "STUDY"
 
 
 def test_keyboard_view_starts_with_a_61_key_keyboard():
@@ -64,3 +64,32 @@ def test_keyboard_size_selection_preserves_a_note_in_the_new_range(monkeypatch):
 
     assert view.selected_midi_number == 72
     assert view.selected_note_text.value == "C5"
+
+
+
+def test_study_view_exposes_material_and_trainer_controls():
+    view = KeyboardView()
+
+    assert [option.key for option in view.study_mode_dropdown.options] == [
+        "Keyboard",
+        "Fretboard",
+    ]
+    assert [option.key for option in view.material_dropdown.options] == [
+        "Single Notes",
+        "Scales",
+        "Chords",
+        "Arpeggios",
+    ]
+    assert view.btn_practice.content.value == "Practice in Trainer"
+
+
+def test_study_scale_selection_highlights_scale_pitch_classes():
+    view = KeyboardView()
+    view.selected_material_type = "Scales"
+    view.selected_quality = "Major"
+    view.quality_dropdown.visible = True
+    view._refresh_study_material()
+
+    assert view.app_state.study_pitch_classes == {0, 2, 4, 5, 7, 9, 11}
+    assert view.keyboard.root_pitch_class == 0
+    assert view.keyboard.highlighted_pitch_classes == {0, 2, 4, 5, 7, 9, 11}
