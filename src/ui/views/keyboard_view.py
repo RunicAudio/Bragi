@@ -274,7 +274,12 @@ class KeyboardView(ft.Container):
             set(pitch_classes),
             self.selected_midi_number,
         )
-        self.keyboard.set_selected_note(self.selected_midi_number)
+        if (
+            self.configuration.lowest_midi_number
+            <= self.selected_midi_number
+            <= self.configuration.highest_midi_number
+        ):
+            self.keyboard.set_selected_note(self.selected_midi_number)
         self.keyboard.set_highlighted_pitch_classes(set(pitch_classes), root_pc)
         if self.app_state.study_instrument_mode == "Fretboard":
             self.fretboard_visualizer.set_highlights(
