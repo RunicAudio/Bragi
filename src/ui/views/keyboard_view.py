@@ -11,11 +11,13 @@
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
+from domain.chord_definitions import ChordQuality, get_chord_pitch_classes
 from domain.keyboard_definitions import (
     KeyboardSize,
     get_keyboard_configuration,
 )
-from domain.music_theory import MusicTheory
+from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
+from domain.scale_definitions import ScaleType
 from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.keyboard_visualizer import KeyboardVisualizer
 
@@ -35,6 +37,9 @@ class KeyboardView(ft.Container):
         self.app_state = AppState.get_instance()
         self.configuration = get_keyboard_configuration(self.app_state.keyboard_key_count)
         self.selected_midi_number = 60
+        self.selected_root_note = "C"
+        self.selected_material_type = "Single Notes"
+        self.selected_quality = "Major"
 
         self.txt_title = ft.Text(
             "Study",
@@ -57,6 +62,39 @@ class KeyboardView(ft.Container):
             ],
             on_select=self._on_keyboard_size_changed,
         )
+        self.material_dropdown = ft.Dropdown(
+            label="Study material",
+            width=210,
+            value=self.selected_material_type,
+            options=[
+                ft.DropdownOption(key=value, text=value)
+                for value in ("Single Notes", "Scales", "Chords", "Arpeggios")
+            ],
+            on_select=self._on_material_type_changed,
+        )
+        self.root_dropdown = ft.Dropdown(
+            label="Root note",
+            width=130,
+            value=self.selected_root_note,
+            options=[
+                ft.DropdownOption(key=note, text=note)
+                for note in CHROMATIC_SHARPS
+            ],
+            on_select=self._on_study_selection_changed,
+        )
+        self.quality_dropdown = ft.Dropdown(
+            label="Scale / chord type",
+            width=210,
+            value=self.selected_quality,
+            options=self._quality_options(),
+            on_select=self._on_study_selection_changed,
+        )
+        self.btn_practice = ft.Button(
+            content=ft.Text("Practice in Trainer"),
+            icon=ft.Icons.PLAY_ARROW,
+            on_click=self._practice_in_trainer,
+        )
+
         self.range_text = ft.Text(
             self.configuration.name,
             size=15,
@@ -101,6 +139,7 @@ class KeyboardView(ft.Container):
         self.instrument_display = ft.Container(content=self.keyboard)
         if self.app_state.study_instrument_mode == "Fretboard":
             self.instrument_display.content = self.fretboard_visualizer
+        self._refresh_study_material()
         self.content = self._build_layout()
         self.app_state.subscribe_view(self._on_app_state_changed)
 
@@ -117,6 +156,9 @@ class KeyboardView(ft.Container):
                     controls=[
                         self.study_mode_dropdown,
                         self.size_dropdown,
+                        self.material_dropdown,
+                        self.root_dropdown,
+                        self.quality_dropdown,
                         self.range_text,
                     ],
                     spacing=18,
@@ -144,6 +186,7 @@ class KeyboardView(ft.Container):
                     ),
                     border_radius=12,
                 ),
+                self.btn_practice,
                 ft.Text(
                     "Instrument",
                     size=18,
@@ -168,6 +211,83 @@ class KeyboardView(ft.Container):
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             scroll=ft.ScrollMode.AUTO,
         )
+
+    def _quality_options(self) -> list[ft.DropdownOption]:
+        """Return the theory options for the selected Study material."""
+        values = (
+            [item.value for item in ScaleType]
+            if self.selected_material_type == "Scales"
+            else [item.value for item in ChordQuality]
+        )
+        return [ft.DropdownOption(key=value, text=value) for value in values]
+
+    def _on_material_type_changed(self, e: ft.ControlEvent) -> None:
+        self.selected_material_type = e.control.value
+        self.selected_quality = "Major"
+        self.quality_dropdown.options = self._quality_options()
+        self.quality_dropdown.value = self.selected_quality
+        self._refresh_study_material()
+        self.update()
+
+    def _on_study_selection_changed(self, e: ft.ControlEvent) -> None:
+        self.selected_root_note = self.root_dropdown.value
+        self.selected_quality = self.quality_dropdown.value
+        self._refresh_study_material()
+        self.update()
+
+    def _refresh_study_material(self) -> None:
+        """Calculate the selected theory material and highlight its notes."""
+        root_pc = CHROMATIC_SHARPS.index(self.selected_root_note)
+        if self.selected_material_type == "Single Notes":
+            pitch_classes = {root_pc}
+        elif self.selected_material_type == "Scales":
+            from domain.scale_definitions import ScaleDefinition
+
+            pitch_classes = ScaleDefinition(
+                self.selected_root_note,
+                ScaleType(self.selected_quality),
+            ).pitch_classes
+        else:
+            pitch_classes = set(
+                get_chord_pitch_classes(
+                    self.selected_root_note,
+                    self.selected_quality,
+                )
+            )
+        key_range = range(
+            self.configuration.lowest_midi_number,
+            self.configuration.highest_midi_number + 1,
+        )
+        matching_notes = [midi for midi in key_range if midi % 12 == root_pc]
+        self.selected_midi_number = (
+            min(matching_notes, key=lambda midi: abs(midi - 60))
+            if matching_notes
+            else 60
+        )
+        self.app_state.set_study_material(
+            self.selected_material_type,
+            self.selected_root_note,
+            self.selected_quality,
+            set(pitch_classes),
+            self.selected_midi_number,
+        )
+        self.keyboard.set_selected_note(self.selected_midi_number)
+        self.keyboard.set_highlighted_pitch_classes(set(pitch_classes), root_pc)
+        if self.app_state.study_instrument_mode == "Fretboard":
+            self.fretboard_visualizer.set_highlights(
+                pitch_classes=set(pitch_classes),
+                root_pitch_class=root_pc,
+            )
+        self.selected_note_text.value = self.selected_root_note
+        self.selected_note_details.value = (
+            f"{self.selected_material_type} · {self.selected_quality}"
+            if self.selected_material_type != "Single Notes"
+            else f"Root note · MIDI {self.selected_midi_number}"
+        )
+
+    def _practice_in_trainer(self, e: ft.ControlEvent) -> None:
+        """Send the selected Study material to Bragi's existing Trainer."""
+        self.app_state.prepare_trainer_from_study()
 
     def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
         """Fit the keyboard to the available width while preserving key shape."""
@@ -213,8 +333,12 @@ class KeyboardView(ft.Container):
             configuration = self.app_state.instrument_configuration
             self.fretboard_visualizer = FretboardVisualizer(
                 configuration=configuration,
-                pitch_classes={self.selected_midi_number % 12},
+                pitch_classes=self.app_state.study_pitch_classes,
                 display_width=max(600, int(self._last_display_width or 1000)),
+            )
+            self.fretboard_visualizer.set_highlights(
+                pitch_classes=self.app_state.study_pitch_classes,
+                root_pitch_class=CHROMATIC_SHARPS.index(self.selected_root_note),
             )
             self.instrument_display.content = self.fretboard_visualizer
             self.range_text.value = (
@@ -233,6 +357,8 @@ class KeyboardView(ft.Container):
         try:
             self.app_state.set_keyboard_key_count(int(e.control.value))
             self.configuration = get_keyboard_configuration(int(e.control.value))
+            self.size_dropdown.value = str(self.configuration.key_count)
+            self._refresh_study_material()
             self.selected_midi_number = min(
                 max(
                     self.selected_midi_number,
@@ -252,6 +378,9 @@ class KeyboardView(ft.Container):
     def _on_note_selected(self, midi_number: int) -> None:
         """Update the selected-note summary after a key is clicked."""
         self.selected_midi_number = midi_number
+        self.selected_root_note = CHROMATIC_SHARPS[midi_number % 12]
+        self.root_dropdown.value = self.selected_root_note
+        self._refresh_study_material()
         self._update_selected_note()
         if self._is_mounted():
             self.update()
