@@ -51,3 +51,20 @@ def test_keyboard_sizes_are_configured_in_the_shared_modal():
         "73",
         "88",
     ]
+
+
+
+def test_config_modal_switches_between_keyboard_and_fretboard_settings():
+    modal = InstrumentModal()
+
+    assert modal.study_mode_dropdown.value in ("Keyboard", "Fretboard")
+    assert [option.key for option in modal.study_mode_dropdown.options] == [
+        "Keyboard",
+        "Fretboard",
+    ]
+    assert modal.keyboard_size_dropdown.visible == (
+        modal.study_mode_dropdown.value == "Keyboard"
+    )
+    assert modal.instrument_dropdown.visible == (
+        modal.study_mode_dropdown.value == "Fretboard"
+    )
