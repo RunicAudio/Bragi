@@ -121,16 +121,18 @@ class AppState:
         """Select the instrument family shown in the Study view."""
         if mode not in ("Keyboard", "Fretboard"):
             raise ValueError("Study instrument mode must be Keyboard or Fretboard.")
-        self.study_instrument_mode = mode
-        self.notify_view_changed()
+        if self.study_instrument_mode != mode:
+            self.study_instrument_mode = mode
+            self.notify_view_changed()
 
     def set_keyboard_key_count(self, key_count: int) -> None:
         """Set the active keyboard layout for Study."""
         from domain.keyboard_definitions import get_keyboard_configuration
 
         configuration = get_keyboard_configuration(key_count)
-        self.keyboard_key_count = configuration.key_count
-        self.notify_view_changed()
+        if self.keyboard_key_count != configuration.key_count:
+            self.keyboard_key_count = configuration.key_count
+            self.notify_view_changed()
 
     def set_study_material(
         self,
