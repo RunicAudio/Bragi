@@ -33,7 +33,7 @@ class KeyboardView(ft.Container):
         self.configuration = get_keyboard_configuration(self.DEFAULT_KEY_COUNT)
         self.selected_midi_number = 60
 
-        self.title = ft.Text(
+        self.txt_title = ft.Text(
             "Keyboard Study",
             size=28,
             weight=ft.FontWeight.BOLD,
@@ -86,7 +86,7 @@ class KeyboardView(ft.Container):
         return ft.Column(
             controls=[
                 ft.Column(
-                    controls=[self.title, self.description],
+                    controls=[self.txt_title, self.description],
                     spacing=6,
                     tight=True,
                 ),
