@@ -68,3 +68,17 @@ def test_help_covers_player_profiles_and_audio_input_testing():
     assert "ASIO is an option" in utilities
     assert "mono input channel or stereo channel pair" in utilities
     assert "Show advanced devices" in utilities
+
+
+def test_help_explains_vocal_trainer_academic_progression():
+    sections = _sections_by_title()
+    vocal = " ".join(sections["Vocal Trainer"])
+
+    for expected in (
+        "Freshman, Sophomore, Junior, and Senior Vocalist",
+        "remain locked until the previous level is passed",
+        "at least 80%",
+        "rather than accumulating XP",
+        "Live microphone exercises",
+    ):
+        assert expected in vocal
