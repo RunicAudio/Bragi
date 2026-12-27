@@ -15,6 +15,9 @@ from contextlib import contextmanager
 from typing import Any, Optional
 
 from domain.instrument_definitions import InstrumentConfiguration
+from domain.vocal_progression import VocalAssessmentResult
+from domain.vocal_scoring import VocalExerciseScore
+from domain.vocal_training import VocalExerciseType, VocalistLevel
 from storage.analytics_repository import AnalyticsRepository
 from storage.db_migrations import DatabaseMigrations
 from storage.ear_training_repository import EarTrainingRepository
@@ -27,6 +30,7 @@ from storage.player_repository import (
     UserProfileData,
 )
 from storage.practice_repository import PracticeRepository
+from storage.vocal_training_repository import VocalTrainingRepository
 
 
 class DatabaseManager:
@@ -43,6 +47,7 @@ class DatabaseManager:
         self._practice = PracticeRepository(self)
         self._ear_training = EarTrainingRepository(self)
         self._analytics = AnalyticsRepository(self)
+        self._vocal_training = VocalTrainingRepository(self)
         self._init_db()
 
     @classmethod
@@ -90,9 +95,12 @@ class DatabaseManager:
             if version < 3:
                 self._migrations._migrate_to_ear_training(conn)
 
+            if version < 4:
+                self._migrations._migrate_to_vocal_training(conn)
+
             self._migrations._create_missing_rows(conn)
 
-            conn.execute("PRAGMA user_version = 3")
+            conn.execute("PRAGMA user_version = 4")
 
     def _get_player_repository(self) -> PlayerRepository:
         """Return the player repository, initializing it for legacy instances."""
@@ -126,6 +134,14 @@ class DatabaseManager:
             self._ear_training = repository
         return repository
 
+    def _get_vocal_training_repository(self) -> VocalTrainingRepository:
+        """Return the Vocal Trainer repository, initializing legacy instances."""
+        repository = self.__dict__.get("_vocal_training")
+        if repository is None:
+            repository = VocalTrainingRepository(self)
+            self._vocal_training = repository
+        return repository
+
     def _get_analytics_repository(self) -> AnalyticsRepository:
         """Return the analytics repository, initializing it for legacy instances."""
         repository = self.__dict__.get("_analytics")
@@ -150,12 +166,14 @@ class DatabaseManager:
         players = self._get_player_repository()
         instruments = self._get_instrument_repository()
         ear_training = self._get_ear_training_repository()
+        vocal_training = self._get_vocal_training_repository()
 
         with self._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             player_id = players.create_player_record(conn, name)
             players.create_initial_progress_records(conn, player_id)
             ear_training.create_default_progress(conn, player_id)
+            vocal_training.create_default_progress(conn, player_id)
             instruments.create_default_configuration(conn, player_id)
             players.set_active_player_id_in_connection(conn, player_id)
 
@@ -472,6 +490,66 @@ class DatabaseManager:
     ) -> dict[str, Any]:
         return self._get_analytics_repository().get_ear_training_analytics(player_id)
 
+    # Save Vocal Trainer progression, assessments, and exercise history.
+
+    def get_vocal_training_progress(
+        self, player_id: int | None = None
+    ) -> dict[str, int]:
+        return self._get_vocal_training_repository().get_progress(player_id)
+
+    def set_vocal_training_level(
+        self, level: VocalistLevel, player_id: int | None = None
+    ) -> None:
+        return self._get_vocal_training_repository().set_current_level(level, player_id)
+
+    def record_vocal_exercise_attempt(
+        self,
+        level: VocalistLevel,
+        score: VocalExerciseScore,
+        target_midi_notes: tuple[int, ...],
+        target_duration_seconds: float,
+        started_at: float,
+        completed_at: float,
+        player_id: int | None = None,
+    ) -> int:
+        return self._get_vocal_training_repository().record_exercise_attempt(
+            level,
+            score,
+            target_midi_notes,
+            target_duration_seconds,
+            started_at,
+            completed_at,
+            player_id,
+        )
+
+    def get_vocal_exercise_attempts(
+        self,
+        player_id: int | None = None,
+        level: VocalistLevel | None = None,
+        exercise_type: VocalExerciseType | None = None,
+        limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        return self._get_vocal_training_repository().get_exercise_attempts(
+            player_id, level, exercise_type, limit
+        )
+
+    def get_vocal_best_scores(
+        self, player_id: int | None = None
+    ) -> dict[VocalExerciseType, float]:
+        return self._get_vocal_training_repository().get_best_exercise_scores(player_id)
+
+    def record_vocal_assessment(
+        self,
+        result: VocalAssessmentResult,
+        player_id: int | None = None,
+    ) -> int:
+        return self._get_vocal_training_repository().record_assessment(result, player_id)
+
+    def get_vocal_assessments(
+        self, player_id: int | None = None, limit: int | None = None
+    ) -> list[dict[str, Any]]:
+        return self._get_vocal_training_repository().get_assessments(player_id, limit)
+
     # Save the badges each player has earned.
 
     def reset_player_progress(
@@ -482,6 +560,7 @@ class DatabaseManager:
         players = self._get_player_repository()
         practice = self._get_practice_repository()
         ear_training = self._get_ear_training_repository()
+        vocal_training = self._get_vocal_training_repository()
 
         with self._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -492,3 +571,4 @@ class DatabaseManager:
             players.reset_progress_records(conn, resolved_player_id)
             practice.delete_attempts_for_player(conn, resolved_player_id)
             ear_training.reset_player_progress_records(conn, resolved_player_id)
+            vocal_training.reset_player_progress_records(conn, resolved_player_id)
