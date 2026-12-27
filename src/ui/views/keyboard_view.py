@@ -116,7 +116,9 @@ class KeyboardView(ft.Container):
                     ),
                     padding=ft.Padding.symmetric(horizontal=18, vertical=12),
                     bgcolor=ft.Colors.with_opacity(0.8, "#282A36"),
-                    border=ft.Border.all(1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)),
+                    border=ft.Border.all(
+                        1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)
+                    ),
                     border_radius=12,
                 ),
                 ft.Text(
@@ -177,14 +179,21 @@ class KeyboardView(ft.Container):
         """Update the selected-note summary after a key is clicked."""
         self.selected_midi_number = midi_number
         self._update_selected_note()
-        if self.page is not None:
+        if self._is_mounted():
             self.update()
+
+    def _is_mounted(self) -> bool:
+        """Return whether this view is attached to a Flet page."""
+        parent = self
+        while parent is not None:
+            if isinstance(parent, ft.Page):
+                return True
+            parent = parent.parent
+        return False
 
     def _update_selected_note(self) -> None:
         """Show the selected note and its MIDI number."""
-        note_name = MusicTheory.midi_number_to_note_name(
-            self.selected_midi_number
-        )
+        note_name = MusicTheory.midi_number_to_note_name(self.selected_midi_number)
         self.selected_note_text.value = note_name
         descriptor = " · Middle C" if self.selected_midi_number == 60 else ""
         self.selected_note_details.value = (
