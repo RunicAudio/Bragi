@@ -14,7 +14,7 @@ from core.app_state import ActiveViewMode, AppState
 
 
 class HomeView(ft.Container):
-    """Central Bragi hub with five circular navigation buttons."""
+    """Central Bragi hub with six circular navigation buttons."""
 
     DESIGN_SIZE = 600
     LAYOUT_PADDING = 16
@@ -71,6 +71,7 @@ class HomeView(ft.Container):
                 403,
             ),
             ("ANALYTICS", ft.Icons.BAR_CHART, ActiveViewMode.ANALYTICS, 60, 185),
+            ("VOCAL TRAINER", ft.Icons.MIC, ActiveViewMode.VOCAL_TRAINER, 245, 480),
         )
 
         controls: list[ft.Control] = [
