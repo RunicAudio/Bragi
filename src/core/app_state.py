@@ -31,6 +31,7 @@ class ActiveViewMode(str, Enum):
     EAR_TRAINING = "EAR_TRAINING"
     ANALYTICS = "ANALYTICS"
     STUDY = "STUDY"
+    VOCAL_TRAINER = "VOCAL_TRAINER"
     KEYBOARD = "STUDY"  # Backward-compatible alias for existing callers.
 
 
