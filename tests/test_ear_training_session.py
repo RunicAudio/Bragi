@@ -57,15 +57,23 @@ def session_context(tmp_path, monkeypatch):
     }
 
 
+class PlaybackOptions(dict):
+    """Keep callback options inspectable without changing legacy argument checks."""
+
+    def __eq__(self, other):
+        callbacks = {"on_complete", "on_error"}
+        return {key: value for key, value in self.items() if key not in callbacks} == other
+
+
 class FakeSamplePlayer:
     def __init__(self):
         self.calls = []
 
     def play_midi_note(self, midi_number, **kwargs):
-        self.calls.append(("single", midi_number, kwargs))
+        self.calls.append(("single", midi_number, PlaybackOptions(kwargs)))
 
     def play_midi_notes(self, midi_numbers, **kwargs):
-        self.calls.append(("multiple", list(midi_numbers), kwargs))
+        self.calls.append(("multiple", list(midi_numbers), PlaybackOptions(kwargs)))
 
     def play_melodic_interval(
         self,
@@ -73,10 +81,29 @@ class FakeSamplePlayer:
         second_note,
         **kwargs,
     ):
-        self.calls.append(("melodic", first_note, second_note, kwargs))
+        self.calls.append(
+            ("melodic", first_note, second_note, PlaybackOptions(kwargs))
+        )
 
     def play_midi_sequence(self, midi_numbers, **kwargs):
-        self.calls.append(("sequence", list(midi_numbers), kwargs))
+        self.calls.append(("sequence", list(midi_numbers), PlaybackOptions(kwargs)))
+
+
+def _complete_latest_playback(sample_player):
+    """Invoke the completion callback captured by the fake audio player."""
+
+    sample_player.calls[-1][-1]["on_complete"]()
+
+
+def _submit_after_playback(session, sample_player, answer):
+    """Complete the current question audio before submitting its test answer."""
+
+    if session.is_playback_pending:
+        _complete_latest_playback(sample_player)
+    elif not session.is_playback_ready:
+        session.play_question()
+        _complete_latest_playback(sample_player)
+    return session.submit_answer(answer)
 
 
 def test_session_initializes_with_player_progress(session_context):
@@ -265,6 +292,103 @@ def test_automatic_question_playback_starts_timer_on_completion(session_context)
 
     assert session._question_started_at is not None
     assert session.replay_count == 0
+
+
+def test_answer_is_rejected_until_playback_completes(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+    question = session.current_question
+
+    with pytest.raises(RuntimeError, match="Listen to the question audio"):
+        session.submit_answer(question.target_answer)
+
+    session.play_question()
+
+    assert session.is_playback_pending is True
+    assert session.is_playback_ready is False
+    with pytest.raises(RuntimeError, match="Wait for the question audio"):
+        session.submit_answer(question.target_answer)
+
+    _complete_latest_playback(sample_player)
+
+    assert session.is_playback_pending is False
+    assert session.is_playback_ready is True
+    assert session.submit_answer(question.target_answer).is_correct is True
+
+
+def test_playback_failure_allows_retry_without_starting_timer(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+    session.play_question()
+
+    failed = sample_player.calls[-1][-1]["on_error"]
+    failed(RuntimeError("Output device unavailable"))
+
+    assert session.is_playback_pending is False
+    assert session.is_playback_ready is False
+    assert session.playback_error == "Output device unavailable"
+    assert session._question_started_at is None
+
+    with pytest.raises(RuntimeError, match="Listen to the question audio"):
+        session.submit_answer(session.current_question.target_answer)
+
+    session.replay()
+    _complete_latest_playback(sample_player)
+
+    assert session.is_playback_ready is True
+    assert session.playback_error is None
+    assert session._question_started_at is not None
+
+
+def test_stale_playback_error_does_not_change_new_question(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+    session.play_question()
+    stale_error = sample_player.calls[-1][-1]["on_error"]
+
+    session.new_question()
+    stale_error(RuntimeError("Old playback failed"))
+
+    assert session.playback_error is None
+    assert session.is_playback_pending is False
+    assert session.is_playback_ready is False
+
+
+@pytest.mark.parametrize(
+    "level, exercise",
+    [
+        (EarTrainingLevel.FOUNDATIONS, ExerciseType.SINGLE_NOTE),
+        (EarTrainingLevel.FOUNDATIONS, ExerciseType.MELODIC_INTERVAL),
+        (EarTrainingLevel.FOUNDATIONS, ExerciseType.CHORD_QUALITY),
+        (EarTrainingLevel.INTERMEDIATE, ExerciseType.HARMONIC_INTERVAL),
+        (EarTrainingLevel.INTERMEDIATE, ExerciseType.CHORD_ARPEGGIO),
+        (EarTrainingLevel.ADVANCED, ExerciseType.NOTE_IDENTIFICATION),
+        (EarTrainingLevel.ADVANCED, ExerciseType.INTERVAL_IDENTIFICATION),
+        (EarTrainingLevel.ADVANCED, ExerciseType.CHORD_IDENTIFICATION),
+        (EarTrainingLevel.ADVANCED, ExerciseType.CHORD_INVERSION),
+        (EarTrainingLevel.ADVANCED, ExerciseType.COMPOUND_INTERVAL),
+    ],
+)
+def test_every_exercise_playback_path_has_completion_and_error_callbacks(
+    session_context,
+    level,
+    exercise,
+):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+    session.select_level(level)
+    session.select_exercise(exercise)
+
+    session.play_question()
+
+    callbacks = sample_player.calls[-1][-1]
+    assert callable(callbacks["on_complete"])
+    assert callable(callbacks["on_error"])
+    assert session.is_playback_pending is True
+
+    callbacks["on_complete"]()
+    assert session.is_playback_ready is True
+    assert session.is_playback_pending is False
 
 
 def test_stale_playback_completion_does_not_start_new_question_timer(
@@ -508,12 +632,13 @@ def test_replay_uses_sequential_playback_for_chord_arpeggios(
 
 def test_correct_answer_is_recorded(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
     question = session.current_question
 
-    result = session.submit_answer(question.target_answer)
+    result = _submit_after_playback(session, sample_player, question.target_answer)
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -537,6 +662,7 @@ def test_failed_answer_recording_leaves_question_retryable(
     monkeypatch,
 ):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
     question = session.current_question
@@ -550,7 +676,7 @@ def test_failed_answer_recording_leaves_question_retryable(
     monkeypatch.setattr(db, "record_ear_training_attempt", fail_recording)
 
     with pytest.raises(RuntimeError, match="Simulated persistence failure"):
-        session.submit_answer(question.target_answer)
+        _submit_after_playback(session, sample_player, question.target_answer)
 
     assert session.is_answered is False
     assert app_state.user_profile is original_profile
@@ -568,7 +694,7 @@ def test_failed_answer_recording_leaves_question_retryable(
 
     monkeypatch.setattr(db, "record_ear_training_attempt", original_record)
 
-    result = session.submit_answer(question.target_answer)
+    result = _submit_after_playback(session, sample_player, question.target_answer)
 
     assert result.is_correct is True
     assert session.is_answered is True
@@ -588,6 +714,7 @@ def test_failed_answer_recording_leaves_question_retryable(
 
 def test_incorrect_answer_is_recorded(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
@@ -595,7 +722,7 @@ def test_incorrect_answer_is_recorded(session_context):
 
     incorrect_answer = "__incorrect_answer__"
 
-    result = session.submit_answer(incorrect_answer)
+    result = _submit_after_playback(session, sample_player, incorrect_answer)
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -610,14 +737,16 @@ def test_incorrect_answer_is_recorded(session_context):
 
 def test_replay_count_is_saved_with_attempt(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
     session.replay()
+    _complete_latest_playback(sample_player)
     session.replay()
 
     question = session.current_question
-    result = session.submit_answer(question.target_answer)
+    result = _submit_after_playback(session, sample_player, question.target_answer)
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -630,15 +759,16 @@ def test_replay_count_is_saved_with_attempt(session_context):
 
 def test_duplicate_answer_submission_is_rejected(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
     question = session.current_question
 
-    session.submit_answer(question.target_answer)
+    _submit_after_playback(session, sample_player, question.target_answer)
 
     with pytest.raises(RuntimeError, match="already been answered"):
-        session.submit_answer(question.target_answer)
+        _submit_after_playback(session, sample_player, question.target_answer)
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -693,6 +823,7 @@ def test_progression_uses_80_percent_threshold(
     expected_unlocked,
 ):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
@@ -713,7 +844,7 @@ def test_progression_uses_80_percent_threshold(
     question = session.current_question
 
     # The twentieth attempt completes the progress check.
-    session.submit_answer(question.target_answer)
+    _submit_after_playback(session, sample_player, question.target_answer)
 
     progress = db.get_ear_training_progress(player_id=player_id)
 
@@ -743,6 +874,7 @@ def test_active_recall_level_can_be_selected(session_context):
 
 def test_active_recall_correct_answer_is_recorded(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
@@ -758,7 +890,7 @@ def test_active_recall_correct_answer_is_recorded(session_context):
     question = session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
     answer = question.target_answer
-    result = session.submit_answer(answer)
+    result = _submit_after_playback(session, sample_player, answer)
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -774,6 +906,7 @@ def test_active_recall_correct_answer_is_recorded(session_context):
 
 def test_active_recall_incorrect_answer_is_recorded(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
@@ -788,7 +921,7 @@ def test_active_recall_incorrect_answer_is_recorded(session_context):
 
     session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
-    result = session.submit_answer("Incorrect Answer")
+    result = _submit_after_playback(session, sample_player, "Incorrect Answer")
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -802,6 +935,7 @@ def test_active_recall_incorrect_answer_is_recorded(session_context):
 
 def test_active_recall_replay_count_is_recorded(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
@@ -817,9 +951,10 @@ def test_active_recall_replay_count_is_recorded(session_context):
     question = session.select_exercise(ExerciseType.NOTE_IDENTIFICATION)
 
     session.replay()
+    _complete_latest_playback(sample_player)
     session.replay()
 
-    session.submit_answer(question.target_answer)
+    _submit_after_playback(session, sample_player, question.target_answer)
 
     attempts = db.get_ear_training_attempts(
         player_id=app_state.active_player_id,
@@ -831,6 +966,7 @@ def test_active_recall_replay_count_is_recorded(session_context):
 
 def test_active_recall_does_not_unlock_another_level(session_context):
     session = session_context["session"]
+    sample_player = session_context["sample_player"]
     db = session_context["db"]
     app_state = session_context["app_state"]
 
@@ -845,7 +981,7 @@ def test_active_recall_does_not_unlock_another_level(session_context):
 
     for _ in range(20):
         question = session.current_question
-        session.submit_answer(question.target_answer)
+        _submit_after_playback(session, sample_player, question.target_answer)
         session.new_question()
 
     assert session.unlocked_level == 4

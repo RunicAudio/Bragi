@@ -103,16 +103,18 @@ class SamplePlayer:
         duration_sec: float = 1.2,
         level: float = 0.70,
         velocity: int = 96,
-        on_complete=None,
-    ) -> None:
+        on_complete: Callable[[], None] | None = None,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle | None:
         notes = list(midi_numbers)
         if not notes:
-            return
+            return None
         self._validate_midi_notes(notes)
         self._validate_playback_settings(duration_sec, level)
-        self._enqueue(
+        return self._enqueue(
             self._render_midi_notes(notes, duration_sec, level, velocity),
             on_complete=on_complete,
+            on_error=on_error,
         )
 
     def play_melodic_interval(
@@ -123,15 +125,17 @@ class SamplePlayer:
         gap_sec: float = 0.20,
         level: float = 0.70,
         velocity: int = 96,
-        on_complete=None,
-    ) -> None:
-        self.play_midi_sequence(
+        on_complete: Callable[[], None] | None = None,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle:
+        return self.play_midi_sequence(
             [first_note, second_note],
             note_duration_sec=duration_sec,
             gap_sec=gap_sec,
             level=level,
             velocity=velocity,
             on_complete=on_complete,
+            on_error=on_error,
         )
 
     def play_midi_sequence(

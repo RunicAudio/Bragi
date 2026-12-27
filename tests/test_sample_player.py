@@ -177,6 +177,16 @@ class TestPlaybackAPI:
 
         enqueue.assert_called_once()
 
+    def test_play_midi_notes_forwards_error_callback(self, player, monkeypatch):
+        enqueue = MagicMock(return_value=object())
+        monkeypatch.setattr(player, "_enqueue", enqueue)
+        on_error = MagicMock()
+
+        handle = player.play_midi_notes([60, 64, 67], on_error=on_error)
+
+        assert handle is enqueue.return_value
+        assert enqueue.call_args.kwargs["on_error"] is on_error
+
     def test_play_melodic_interval_enqueues_audio(self, player, monkeypatch):
         enqueue = MagicMock()
         monkeypatch.setattr(player, "_enqueue", enqueue)
@@ -184,6 +194,18 @@ class TestPlaybackAPI:
         player.play_melodic_interval(60, 64)
 
         enqueue.assert_called_once()
+
+    def test_play_melodic_interval_forwards_error_callback(
+        self, player, monkeypatch
+    ):
+        play_sequence = MagicMock(return_value=object())
+        monkeypatch.setattr(player, "play_midi_sequence", play_sequence)
+        on_error = MagicMock()
+
+        handle = player.play_melodic_interval(60, 64, on_error=on_error)
+
+        assert handle is play_sequence.return_value
+        assert play_sequence.call_args.kwargs["on_error"] is on_error
 
     def test_play_midi_sequence_enqueues_audio(self, player, monkeypatch):
         enqueue = MagicMock()

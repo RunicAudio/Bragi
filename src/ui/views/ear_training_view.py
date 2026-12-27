@@ -60,6 +60,7 @@ class EarTrainingView(ft.Container):
 
         self.app_state = AppState.get_instance()
         self.session = EarTrainingSession(app_state=self.app_state)
+        self.session.on_playback_state_change = self._dispatch_playback_state_change
 
         self.feedback_message = "Listen carefully, then identify what you hear."
         self.feedback_color = ft.Colors.WHITE
@@ -123,10 +124,38 @@ class EarTrainingView(ft.Container):
 
         try:
             self.session.play_question()
+            self._refresh_view()
         except (RuntimeError, ValueError) as exc:
             self.feedback_message = str(exc)
             self.feedback_color = ft.Colors.AMBER_400
             self._refresh_view()
+
+    def _dispatch_playback_state_change(self) -> None:
+        """Marshal SamplePlayer worker callbacks onto Flet's event loop."""
+
+        page = self.page
+        if page is None:
+            return
+        try:
+            page.session.connection.loop.call_soon_threadsafe(
+                self._handle_playback_state_change,
+                page,
+            )
+        except (AttributeError, RuntimeError):
+            return
+
+    def _handle_playback_state_change(self, page) -> None:
+        """Refresh playback controls on the page's event loop."""
+
+        if self.page is not page:
+            return
+        if self.session.playback_error:
+            self.feedback_message = (
+                f"Audio playback failed: {self.session.playback_error}. "
+                "Try playing the question again."
+            )
+            self.feedback_color = ft.Colors.AMBER_400
+        self._refresh_view()
 
     # Build the question and answer display.
 
@@ -205,7 +234,11 @@ class EarTrainingView(ft.Container):
                     content=ft.Text(option),
                     width=max(110, 130 * self._layout_scale),
                     height=max(42, 48 * self._layout_scale),
-                    disabled=self.session.is_answered,
+                    disabled=(
+                        self.session.is_answered
+                        or self.session.is_playback_pending
+                        or not self.session.is_playback_ready
+                    ),
                     style=ft.ButtonStyle(
                         bgcolor=style_color,
                         shape=ft.RoundedRectangleBorder(radius=10),
@@ -217,7 +250,11 @@ class EarTrainingView(ft.Container):
         return buttons
 
     def _build_typed_answer_controls(self) -> ft.Control:
-        self.answer_field.disabled = self.session.is_answered
+        self.answer_field.disabled = (
+            self.session.is_answered
+            or self.session.is_playback_pending
+            or not self.session.is_playback_ready
+        )
 
         return ft.Column(
             controls=[
@@ -226,7 +263,11 @@ class EarTrainingView(ft.Container):
                     controls=[
                         ft.Button(
                             content=ft.Text("Submit Answer"),
-                            disabled=self.session.is_answered,
+                            disabled=(
+                        self.session.is_answered
+                        or self.session.is_playback_pending
+                        or not self.session.is_playback_ready
+                    ),
                             on_click=lambda _: self._submit_typed_answer(),
                             style=ft.ButtonStyle(
                                 bgcolor=ft.Colors.CYAN_800,
@@ -292,9 +333,7 @@ class EarTrainingView(ft.Container):
         try:
             self.session.replay()
 
-            self.feedback_message = (
-                f"Audio replayed. Replays: {self.session.replay_count}"
-            )
+            self.feedback_message = "Playing question audio..."
             self.feedback_color = ft.Colors.WHITE
 
         except (RuntimeError, ValueError) as exc:
@@ -476,7 +515,10 @@ class EarTrainingView(ft.Container):
                                 icon_size=max(36, 48 * scale),
                                 icon_color=ft.Colors.CYAN_400,
                                 tooltip="Replay Audio",
-                                disabled=self.session.is_answered,
+                                disabled=(
+                                    self.session.is_answered
+                                    or self.session.is_playback_pending
+                                ),
                                 on_click=lambda _: self._replay_audio(),
                             ),
                             ft.Text(
