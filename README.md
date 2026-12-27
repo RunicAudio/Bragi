@@ -231,7 +231,8 @@ Bragi includes standard configurations for:
 
 | Instrument | Standard configuration |
 |---|---|
-| Guitar | Six-string standard tuning |
+| Keyboard | 37, 61, 73, or 88 keys |
+| Guitar | Six-string standard tuning; configurable string count |
 | Bass | Four-string standard tuning |
 | Ukulele | Standard high-G tuning |
 | Baritone ukulele | Standard baritone tuning |
@@ -240,11 +241,12 @@ Bragi includes standard configurations for:
 To change your setup:
 
 1. Open **Config**.
-2. Choose an instrument.
-3. Select **Standard** or **Custom** tuning.
-4. For a custom setup, choose the number of strings and enter the note and octave for each string.
-5. Set the fret count if needed.
-6. Save the configuration.
+2. Choose **Keyboard** or **Fretboard**.
+3. For a keyboard, select 37, 61, 73, or 88 keys.
+4. For a fretboard, choose the instrument family and string count.
+5. Select **Standard** or **Custom** tuning.
+6. For a custom setup, enter the note and octave for each string.
+7. Set the fret count if needed, then save the configuration.
 
 Custom configurations support 1 to 12 strings. The selected instrument and tuning affect the string targets shown in Trainer and the notes used by the Tuner.
 
