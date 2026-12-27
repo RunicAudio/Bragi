@@ -115,6 +115,7 @@ class KeyboardView(ft.Container):
             configuration=self.app_state.instrument_configuration,
             pitch_classes={0},
             display_width=1000,
+            on_note_selected=self._on_note_selected,
         )
 
         self.keyboard = KeyboardVisualizer(
@@ -281,6 +282,11 @@ class KeyboardView(ft.Container):
         if self.app_state.study_instrument_mode == "Fretboard":
             self.fretboard_visualizer.set_highlights(
                 pitch_classes=set(pitch_classes),
+                target_midi_number=(
+                    self.selected_midi_number
+                    if self.selected_material_type == "Single Notes"
+                    else None
+                ),
                 root_pitch_class=root_pc,
             )
         if self.selected_material_type == "Single Notes":
@@ -360,6 +366,7 @@ class KeyboardView(ft.Container):
                 configuration=configuration,
                 pitch_classes=self.app_state.study_pitch_classes,
                 display_width=max(600, int(self._last_display_width or 1000)),
+                on_note_selected=self._on_note_selected,
             )
             self._refresh_study_material()
             self.instrument_display.content = self.fretboard_visualizer
