@@ -11,7 +11,11 @@
 import flet as ft
 
 from domain.vocal_progression import PASSING_SCORE
-from domain.vocal_training import VocalistLevel, get_curriculum
+from domain.vocal_training import (
+    FRESHMAN_EXERCISES,
+    VocalistLevel,
+    get_curriculum,
+)
 from ui.views.vocal_trainer_view import VocalTrainerView
 
 
@@ -57,6 +61,33 @@ def test_freshman_curriculum_lists_all_required_exercises():
     assert len(names) == len(
         get_curriculum(VocalistLevel.FRESHMAN).required_exercises
     )
+
+
+
+def test_freshman_workspace_exposes_each_required_exercise():
+    view = VocalTrainerView()
+    assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
+    assert set(view.exercise_score_labels) == set(FRESHMAN_EXERCISES)
+    assert view.finish_button.disabled
+    assert view.cancel_button.disabled
+
+
+def test_exercise_controls_follow_playback_and_recording_states():
+    view = VocalTrainerView()
+
+    view._set_exercise_controls(active=True, recording=False)
+    assert all(button.disabled for button in view.exercise_buttons.values())
+    assert view.finish_button.disabled
+    assert view.cancel_button.disabled is False
+
+    view._set_exercise_controls(active=True, recording=True)
+    assert view.finish_button.disabled is False
+    assert view.cancel_button.disabled is False
+
+    view._set_exercise_controls(active=False, recording=False)
+    assert all(not button.disabled for button in view.exercise_buttons.values())
+    assert view.finish_button.disabled
+    assert view.cancel_button.disabled
 
 
 def test_locked_level_cannot_be_selected():
