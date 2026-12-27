@@ -30,6 +30,7 @@ class ActiveViewMode(str, Enum):
     TUNER = "TUNER"
     EAR_TRAINING = "EAR_TRAINING"
     ANALYTICS = "ANALYTICS"
+    KEYBOARD = "KEYBOARD"
 
 
 class TrainerSubMode(str, Enum):
