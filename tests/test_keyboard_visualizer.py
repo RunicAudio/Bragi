@@ -8,6 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Tests for the interactive keyboard visualizer."""
 
+import flet as ft
+
 import pytest
 
 from domain.keyboard_definitions import get_keyboard_configuration
@@ -66,9 +68,7 @@ def test_visualizer_selection_updates_the_highlight():
     visualizer.set_selected_note(61)
 
     assert visualizer.selected_midi_number == 61
-    assert visualizer.key_controls[61].bgcolor == "#252535" or (
-        visualizer.key_controls[61].bgcolor is not None
-    )
+    assert visualizer.key_controls[61].bgcolor == ft.Colors.AMBER_400
 
 
 def test_visualizer_rejects_notes_outside_the_selected_keyboard():
