@@ -226,6 +226,50 @@ class TestPlaybackAPI:
 
         assert completed == []
 
+    def test_playback_error_callback_receives_failure(self, player, monkeypatch):
+        failures = []
+
+        def fail_playback(*args, **kwargs):
+            raise RuntimeError("simulated playback failure")
+
+        monkeypatch.setattr("dsp.sample_player.sd.play", fail_playback)
+
+        handle = player.play_midi_note(
+            60,
+            on_error=failures.append,
+        )
+        player._playback_queue.join()
+
+        assert handle.is_cancelled is False
+        assert len(failures) == 1
+        assert str(failures[0]) == "simulated playback failure"
+
+    def test_cancelled_queued_playback_does_not_play_or_call_back(
+        self, player, monkeypatch
+    ):
+        from dsp.sample_player import SamplePlayer
+
+        completed = []
+        play = MagicMock()
+        monkeypatch.setattr("dsp.sample_player.sd.play", play)
+        monkeypatch.setattr("dsp.sample_player.sd.wait", MagicMock())
+
+        SamplePlayer._audio_lock.acquire()
+        try:
+            handle = player.play_midi_note(
+                60,
+                on_complete=lambda: completed.append(True),
+            )
+            handle.cancel()
+        finally:
+            SamplePlayer._audio_lock.release()
+
+        player._playback_queue.join()
+
+        assert handle.is_cancelled
+        play.assert_not_called()
+        assert completed == []
+
     def test_empty_chord_does_not_enqueue_audio(self, player, monkeypatch):
         enqueue = MagicMock()
         monkeypatch.setattr(player, "_enqueue", enqueue)
