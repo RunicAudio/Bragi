@@ -22,6 +22,7 @@ class FakeAudioEngine:
     def __init__(self):
         self.listener = None
         self.listener_history = []
+        self.is_running = True
 
     def set_vocal_analysis_listener(self, listener):
         self.listener = listener
@@ -32,17 +33,35 @@ class FakeAudioEngine:
             self.listener(result)
 
 
+class FakePlaybackHandle:
+    def __init__(self):
+        self.cancelled = False
+
+    def cancel(self):
+        self.cancelled = True
+
+
 class FakeReferencePlayer:
     def __init__(self):
         self.reference = None
         self.on_complete = None
+        self.on_error = None
+        self.handle = FakePlaybackHandle()
 
-    def play(self, reference, on_complete=None):
+    def play(self, reference, on_complete=None, on_error=None):
         self.reference = reference
         self.on_complete = on_complete
+        self.on_error = on_error
+        return self.handle
+
+    def cancel(self, handle):
+        handle.cancel()
 
     def complete(self):
         self.on_complete()
+
+    def fail(self, error):
+        self.on_error(error)
 
 
 def make_analysis(midi_number=69):
@@ -143,8 +162,75 @@ def test_cancelled_reference_completion_cannot_start_capture_later():
     controller.cancel_exercise()
     player.complete()
 
+    assert player.handle.cancelled
     assert controller.state == VocalExerciseState.CANCELLED
     assert audio_engine.listener is None
+
+
+def test_reference_playback_failure_returns_controller_to_idle():
+    controller, audio_engine, player = make_controller()
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+
+    player.fail(RuntimeError("output device unavailable"))
+
+    assert controller.state == VocalExerciseState.IDLE
+    assert controller.active_reference is None
+    assert controller.last_error == "output device unavailable"
+    assert audio_engine.listener is None
+
+
+def test_capture_does_not_start_when_audio_engine_is_stopped():
+    controller, audio_engine, player = make_controller()
+    audio_engine.is_running = False
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+
+    player.complete()
+
+    assert controller.state == VocalExerciseState.IDLE
+    assert audio_engine.listener is None
+    assert "not running" in controller.last_error
+
+
+def test_scoring_failure_still_detaches_listener_and_restores_idle(monkeypatch):
+    import core.vocal_exercise_controller as controller_module
+
+    controller, audio_engine, player = make_controller()
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    for _ in range(4):
+        audio_engine.emit(make_analysis())
+
+    def fail_scoring(*_args, **_kwargs):
+        raise RuntimeError("scoring failed")
+
+    monkeypatch.setattr(controller_module, "score_vocal_attempt", fail_scoring)
+
+    with pytest.raises(RuntimeError, match="scoring failed"):
+        controller.finish_exercise()
+
+    assert audio_engine.listener is None
+    assert controller.state == VocalExerciseState.IDLE
+    assert controller.last_attempt is not None
+    assert controller.exercise_scores == {}
+
+
+def test_state_callback_can_be_dispatched_to_ui_event_loop():
+    dispatched = []
+    states = []
+    controller, _, player = make_controller(on_state_change=states.append)
+    controller.callback_dispatcher = dispatched.append
+
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+
+    assert states == []
+    assert len(dispatched) == 2
+    for callback in dispatched:
+        callback()
+    assert states == [
+        VocalExerciseState.PLAYING_REFERENCE,
+        VocalExerciseState.RECORDING,
+    ]
 
 
 def test_cancelled_recording_disables_listener_and_discards_attempt():
