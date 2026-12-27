@@ -47,9 +47,11 @@ def test_visualizer_scales_to_available_width():
         display_width=900,
     )
     original_width = visualizer.keyboard_width
+    original_height = visualizer.keyboard_height
 
     assert visualizer.resize_to_width(1100) is True
     assert visualizer.keyboard_width > original_width
+    assert visualizer.keyboard_height > original_height
     assert visualizer.resize_to_width(1100) is False
 
 
@@ -61,6 +63,7 @@ def test_visualizer_keeps_a_minimum_key_width_when_space_is_limited():
 
     assert visualizer.white_key_width == visualizer.MIN_WHITE_KEY_WIDTH
     assert visualizer.keyboard_width > 300
+    assert visualizer.keyboard_height < visualizer.KEYBOARD_HEIGHT
 
 
 def test_visualizer_selection_updates_the_highlight():
