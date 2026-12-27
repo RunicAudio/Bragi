@@ -82,7 +82,7 @@ class TestVocalAnalysisIntegration:
         listener = MagicMock()
         audio_engine.set_vocal_analysis_listener(listener)
 
-        for _ in range(3):
+        for _ in range(4):
             audio_engine._audio_queue.put_nowait(
                 np.ones(2048, dtype=np.float32)
             )
