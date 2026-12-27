@@ -183,4 +183,3 @@ def test_selecting_an_unlocked_level_saves_the_player_selection():
     assert app_state.db.saved_levels == [(VocalistLevel.SOPHOMORE, 1)]
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
-

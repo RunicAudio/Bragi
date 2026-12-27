@@ -82,9 +82,7 @@ class VocalTrainerView(ft.Container):
             spacing=12,
         )
         self.exercise_workspace = self._build_exercise_workspace()
-        self.exercise_workspace.visible = (
-            self.selected_level == VocalistLevel.FRESHMAN
-        )
+        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
 
         self.controller = VocalExerciseController(
             audio_engine=AudioEngine.get_instance(),
@@ -566,9 +564,7 @@ class VocalTrainerView(ft.Container):
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
-        self.exercise_workspace.visible = (
-            self.selected_level == VocalistLevel.FRESHMAN
-        )
+        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
         self._refresh_exercise_scores()
         self._safe_update()
 
