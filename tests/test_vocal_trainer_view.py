@@ -41,9 +41,14 @@ def test_freshman_curriculum_lists_all_required_exercises():
         if isinstance(control, ft.Container)
     ]
     expected = [
-        get_curriculum(VocalistLevel.FRESHMAN).required_exercises
+        "Pitch Matching",
+        "Sustained Notes",
+        "Scale Singing",
     ]
-    assert len(names) == len(expected[0])
+    assert names == expected
+    assert len(names) == len(
+        get_curriculum(VocalistLevel.FRESHMAN).required_exercises
+    )
 
 
 def test_locked_level_cannot_be_selected():
