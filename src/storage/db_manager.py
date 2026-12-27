@@ -8,15 +8,16 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Save player profiles, instrument settings, practice history, and progress in SQLite."""
 
+from __future__ import annotations
+
 import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from domain.instrument_definitions import InstrumentConfiguration
 from domain.vocal_progression import VocalAssessmentResult
-from domain.vocal_scoring import VocalExerciseScore
 from domain.vocal_training import VocalExerciseType, VocalistLevel
 from storage.analytics_repository import AnalyticsRepository
 from storage.db_migrations import DatabaseMigrations
@@ -31,6 +32,9 @@ from storage.player_repository import (
 )
 from storage.practice_repository import PracticeRepository
 from storage.vocal_training_repository import VocalTrainingRepository
+
+if TYPE_CHECKING:
+    from domain.vocal_scoring import VocalExerciseScore
 
 
 class DatabaseManager:
