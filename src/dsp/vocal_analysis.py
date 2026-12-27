@@ -112,9 +112,7 @@ class VocalPitchAnalyzer:
                 rms_level=rms,
             )
 
-        note_name, _pitch_class, cents = MusicTheory.frequency_to_note_info(
-            frequency
-        )
+        note_name, _pitch_class, cents = MusicTheory.frequency_to_note_info(frequency)
         midi_number = MusicTheory.frequency_to_midi_number(frequency)
         if midi_number is None:
             return VocalPitchAnalysis(
@@ -179,7 +177,8 @@ class VocalPitchAnalyzer:
         normalized = np.ones(max_lag + 1, dtype=np.float64)
         valid_lags = np.arange(1, max_lag + 1)
         normalized[1:] = (
-            difference[1:] * valid_lags
+            difference[1:]
+            * valid_lags
             / np.maximum(cumulative_difference, np.finfo(float).eps)
         )
 

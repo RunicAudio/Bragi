@@ -62,7 +62,9 @@ def evaluate_vocal_assessment(
             or not math.isfinite(score)
             or not 0.0 <= score <= 100.0
         ):
-            raise ValueError("Exercise scores must be finite percentages from 0 to 100.")
+            raise ValueError(
+                "Exercise scores must be finite percentages from 0 to 100."
+            )
 
     required = get_curriculum(level).required_exercises
     missing = tuple(item for item in required if item not in exercise_scores)

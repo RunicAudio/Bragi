@@ -97,8 +97,7 @@ def test_chord_hint_map_shows_all_chord_tones_before_answer_reveal():
     assert any("Chord notes are highlighted in cyan" in text for text in visible_text)
     assert "C · E · G." not in visible_text
     assert (
-        "Target: identify the chord root and quality from the exercise."
-        in visible_text
+        "Target: identify the chord root and quality from the exercise." in visible_text
     )
 
 
