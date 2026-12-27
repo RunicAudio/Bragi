@@ -36,6 +36,8 @@ class KeyboardVisualizer(ft.Container):
         self.configuration = configuration
         self.on_note_selected = on_note_selected
         self.selected_midi_number = selected_midi_number
+        self.highlighted_pitch_classes: set[int] = set()
+        self.root_pitch_class: int | None = None
         self.keys = get_keyboard_keys(configuration)
         self.white_key_count = sum(not key.is_black for key in self.keys)
         self.display_width = 0.0
@@ -115,6 +117,31 @@ class KeyboardVisualizer(ft.Container):
         if self._is_mounted():
             self.update()
 
+    def set_highlighted_pitch_classes(
+        self,
+        pitch_classes: set[int],
+        root_pitch_class: int | None = None,
+    ) -> None:
+        """Highlight scale/chord tones and distinguish their root note."""
+        if any(
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not 0 <= value <= 11
+            for value in pitch_classes
+        ):
+            raise ValueError("Highlighted pitch classes must be from 0 to 11.")
+        if root_pitch_class is not None and (
+            not isinstance(root_pitch_class, int)
+            or isinstance(root_pitch_class, bool)
+            or not 0 <= root_pitch_class <= 11
+        ):
+            raise ValueError("Root pitch class must be from 0 to 11.")
+        self.highlighted_pitch_classes = set(pitch_classes)
+        self.root_pitch_class = root_pitch_class
+        self.content = self._build_keyboard()
+        if self._is_mounted():
+            self.update()
+
     def _is_mounted(self) -> bool:
         """Return whether this control is attached to a Flet page."""
         parent = self
@@ -137,6 +164,8 @@ class KeyboardVisualizer(ft.Container):
             left = key.white_key_index * self.white_key_width
             self.key_positions[key.midi_number] = left
             selected = key.midi_number == self.selected_midi_number
+            is_root = key.midi_number % 12 == self.root_pitch_class
+            is_highlighted = key.midi_number % 12 in self.highlighted_pitch_classes
             label = (
                 ft.Text(
                     key.note_name,
@@ -152,7 +181,12 @@ class KeyboardVisualizer(ft.Container):
                 top=0,
                 width=self.white_key_width,
                 height=self.keyboard_height,
-                bgcolor=ft.Colors.CYAN_100 if selected else ft.Colors.WHITE,
+                bgcolor=(
+                    ft.Colors.CYAN_100 if selected
+                    else ft.Colors.AMBER_200 if is_root
+                    else ft.Colors.LIGHT_BLUE_100 if is_highlighted
+                    else ft.Colors.WHITE
+                ),
                 border=ft.Border.all(1, ft.Colors.BLUE_GREY_500),
                 alignment=ft.Alignment.BOTTOM_CENTER,
                 padding=ft.Padding.only(bottom=7),
@@ -173,12 +207,18 @@ class KeyboardVisualizer(ft.Container):
             )
             self.key_positions[key.midi_number] = left
             selected = key.midi_number == self.selected_midi_number
+            is_root = key.midi_number % 12 == self.root_pitch_class
+            is_highlighted = key.midi_number % 12 in self.highlighted_pitch_classes
             control = ft.Container(
                 left=left,
                 top=0,
                 width=self.black_key_width,
                 height=self.black_key_height,
-                bgcolor=ft.Colors.AMBER_400 if selected else "#252535",
+                bgcolor=(
+                    ft.Colors.AMBER_400 if selected or is_root
+                    else ft.Colors.BLUE_GREY_400 if is_highlighted
+                    else "#252535"
+                ),
                 border=ft.Border.all(1, "#101018"),
                 border_radius=ft.BorderRadius.only(
                     bottom_left=4,
