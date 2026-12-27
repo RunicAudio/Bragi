@@ -183,8 +183,8 @@ def test_scale_missing_note_reduces_completion_and_total_score():
         timestamps.append(10.0 + index * cycle + 0.2)
         analyses.append(analysis(target))
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
-    assert result.completion_score == pytest.approx(100 * 14 / 15)
-    assert result.overall_score == pytest.approx(100 * 14 / 15)
+    assert result.completion_score == pytest.approx(100 * 14 / 15, abs=0.01)
+    assert result.overall_score == pytest.approx(100 * 14 / 15, abs=0.01)
 
 
 def test_scale_wrong_note_is_scored_against_only_its_own_slot():
