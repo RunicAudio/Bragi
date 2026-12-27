@@ -40,6 +40,7 @@ class AppShell(ft.Stack):
             ActiveViewMode.EAR_TRAINING: "ear_trainer_bg.webp",
             ActiveViewMode.ANALYTICS: "analytic_bg.webp",
             ActiveViewMode.STUDY: "trainer_bg.webp",
+            ActiveViewMode.VOCAL_TRAINER: "trainer_bg.webp",
         }
 
         # Display the selected background image.
