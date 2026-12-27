@@ -68,6 +68,12 @@ async def main(page: ft.Page) -> None:
         nonlocal last_routed_view
         view_mode = app_state.current_view
 
+        if (
+            last_routed_view == ActiveViewMode.VOCAL_TRAINER
+            and view_mode != ActiveViewMode.VOCAL_TRAINER
+        ):
+            vocal_trainer_view.on_exit()
+
         if view_mode == ActiveViewMode.HOME:
             shell.update_active_view(home_view)
         elif view_mode == ActiveViewMode.TRAINER:
@@ -84,6 +90,8 @@ async def main(page: ft.Page) -> None:
             shell.update_active_view(analytics_view)
         elif view_mode == ActiveViewMode.VOCAL_TRAINER:
             shell.update_active_view(vocal_trainer_view)
+            if last_routed_view != ActiveViewMode.VOCAL_TRAINER:
+                vocal_trainer_view.on_enter()
 
         last_routed_view = view_mode
 
