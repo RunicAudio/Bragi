@@ -10,6 +10,7 @@
 
 from types import SimpleNamespace
 
+from core.app_state import AppState, TrainerSubMode
 from domain.chord_theory import explain_chord
 from domain.instrument_definitions import (
     InstrumentType,
@@ -123,3 +124,23 @@ def test_arpeggio_hint_map_shows_all_arpeggio_tones():
     assert visualizer._highlighted_pitch_classes == {9, 0, 4}
     assert any("Arpeggio notes are highlighted in cyan" in text for text in visible_text)
     assert "A · C · E." not in visible_text
+
+
+
+def test_chord_hint_title_does_not_reveal_the_target_answer(monkeypatch):
+    configuration = get_standard_configuration(InstrumentType.GUITAR)
+    app_state = SimpleNamespace(
+        trainer_mode=TrainerSubMode.STRUMMED_CHORD,
+        target_chord_name="C Major",
+        instrument_configuration=configuration,
+    )
+    monkeypatch.setattr(
+        AppState,
+        "get_instance",
+        classmethod(lambda cls: app_state),
+    )
+
+    modal = HintModal()
+
+    assert modal.title.controls[1].value == "Hint & Theory: Chord Challenge"
+    assert "C Major" not in modal.title.controls[1].value
