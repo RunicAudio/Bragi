@@ -190,5 +190,9 @@ class VocalTrainerView(ft.Container):
         self.selected_level = level
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
-        if self.page is not None:
+        try:
+            page = self.page
+        except RuntimeError:
+            page = None
+        if page is not None:
             self.update()
