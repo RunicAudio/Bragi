@@ -8,15 +8,19 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Persist Vocal Trainer progression, assessments, and scored exercise attempts."""
 
+from __future__ import annotations
+
 import json
 import math
 import time
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from domain.vocal_progression import VocalAssessmentResult
-from domain.vocal_scoring import VocalExerciseScore
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
+
+if TYPE_CHECKING:
+    from domain.vocal_scoring import VocalExerciseScore
 
 
 class VocalTrainingRepository:
@@ -125,8 +129,21 @@ class VocalTrainingRepository:
     ) -> int:
         """Persist a completed scored attempt and return its database ID."""
         self._validate_level(level)
-        if not isinstance(score, VocalExerciseScore):
-            raise TypeError("score must be a VocalExerciseScore")
+        score_fields = (
+            "exercise_type",
+            "overall_score",
+            "pitch_accuracy_score",
+            "duration_coverage_score",
+            "stability_score",
+            "completion_score",
+            "note_scores",
+            "voiced_frame_count",
+            "total_frame_count",
+        )
+        if any(not hasattr(score, field) for field in score_fields):
+            raise TypeError("score must provide the VocalExerciseScore fields.")
+        if not isinstance(score.exercise_type, VocalExerciseType):
+            raise TypeError("score.exercise_type must be a VocalExerciseType.")
         if score.exercise_type not in get_curriculum(level).required_exercises:
             raise ValueError("Exercise is not required by the supplied Vocal Trainer level.")
         if (
