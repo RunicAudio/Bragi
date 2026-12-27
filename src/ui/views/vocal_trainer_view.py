@@ -49,10 +49,10 @@ class VocalTrainerView(ft.Container):
                 ft.Text(
                     "Develop pitch accuracy, vocal control, and musical flexibility.",
                     size=15,
-                    color=ft.Colors.WHITE70,
+                    color=ft.Colors.WHITE_70,
                 ),
                 self.level_selector,
-                ft.Divider(color=ft.Colors.WHITE24),
+                ft.Divider(color=ft.Colors.WHITE_24),
                 self.curriculum_content,
             ],
             spacing=16,
@@ -75,7 +75,7 @@ class VocalTrainerView(ft.Container):
                     padding=14,
                     border=ft.Border.all(
                         2 if is_selected else 1,
-                        ft.Colors.CYAN_400 if is_selected else ft.Colors.WHITE24,
+                        ft.Colors.CYAN_400 if is_selected else ft.Colors.WHITE_24,
                     ),
                     border_radius=12,
                     bgcolor=(
@@ -142,7 +142,7 @@ class VocalTrainerView(ft.Container):
                         ),
                         ft.Text(
                             EXERCISE_CATALOGUE[exercise].description,
-                            color=ft.Colors.WHITE70,
+                            color=ft.Colors.WHITE_70,
                         ),
                     ],
                     spacing=4,
@@ -166,7 +166,7 @@ class VocalTrainerView(ft.Container):
             ft.Text(
                 "Every required exercise must be completed. Your assessment is "
                 "based on demonstrated performance, not accumulated XP.",
-                color=ft.Colors.WHITE70,
+                color=ft.Colors.WHITE_70,
             ),
             ft.Text(
                 "Required exercises",
@@ -179,7 +179,7 @@ class VocalTrainerView(ft.Container):
                 "Exercise recording, live vocal analysis, and saved progression "
                 "will be connected in the upcoming implementation stages.",
                 italic=True,
-                color=ft.Colors.WHITE54,
+                color=ft.Colors.WHITE_54,
             ),
         ]
 
