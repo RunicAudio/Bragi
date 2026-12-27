@@ -93,6 +93,7 @@ class TestVocalAnalysisIntegration:
         pcm_frame = analyze.call_args.args[0]
         assert pcm_frame.shape == (4096,)
         assert np.all(np.isfinite(pcm_frame))
+        assert np.all(pcm_frame == 1.0)
         assert isinstance(analyze.call_args.kwargs["timestamp"], float)
         listener.assert_called_once_with(analysis)
 
