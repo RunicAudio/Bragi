@@ -21,7 +21,7 @@ from ui.views.vocal_trainer_view import VocalTrainerView
 
 class FakeVocalDatabase:
     def __init__(self):
-        self.progress = {"current_level": 2, "unlocked_level": 2}
+        self.progress = {"current_level": 1, "unlocked_level": 1}
         self.best_scores = {}
         self.saved_levels = []
 
@@ -73,7 +73,7 @@ def test_only_freshman_is_available_initially():
 
 
 def test_freshman_curriculum_lists_all_required_exercises():
-    view = VocalTrainerView()
+    view = make_view()
     names = [
         control.content.controls[0].value
         for control in view.curriculum_content.controls
@@ -89,7 +89,7 @@ def test_freshman_curriculum_lists_all_required_exercises():
 
 
 def test_freshman_workspace_exposes_each_required_exercise():
-    view = VocalTrainerView()
+    view = make_view()
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert set(view.exercise_score_labels) == set(FRESHMAN_EXERCISES)
     assert view.finish_button.disabled
@@ -97,7 +97,7 @@ def test_freshman_workspace_exposes_each_required_exercise():
 
 
 def test_exercise_controls_follow_playback_and_recording_states():
-    view = VocalTrainerView()
+    view = make_view()
 
     view._set_exercise_controls(active=True, recording=False)
     assert all(button.disabled for button in view.exercise_buttons.values())
@@ -115,13 +115,13 @@ def test_exercise_controls_follow_playback_and_recording_states():
 
 
 def test_locked_level_cannot_be_selected():
-    view = VocalTrainerView()
+    view = make_view()
     view._select_level(VocalistLevel.SENIOR)
     assert view.selected_level == VocalistLevel.FRESHMAN
 
 
 def test_available_level_can_be_selected():
-    view = VocalTrainerView()
+    view = make_view()
     view.unlocked_level = VocalistLevel.SOPHOMORE
     view._select_level(VocalistLevel.SOPHOMORE)
     assert view.selected_level == VocalistLevel.SOPHOMORE
@@ -132,7 +132,7 @@ def test_available_level_can_be_selected():
 
 
 def test_view_uses_the_progression_passing_threshold():
-    view = VocalTrainerView()
+    view = make_view()
     assessment_text = view.curriculum_content.controls[2].value
     assert assessment_text == (
         f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance."
@@ -160,7 +160,7 @@ def test_on_enter_reloads_progress_for_the_current_active_player():
     app_state = FakeAppState()
     view = make_view(app_state)
     app_state.active_player_id = 2
-    app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
+    app_state.db.progress = {"current_level": 2, "unlocked_level": 2}
     app_state.db.best_scores = {next(iter(FRESHMAN_EXERCISES)): 92.0}
 
     view.on_enter()
