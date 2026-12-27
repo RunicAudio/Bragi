@@ -261,11 +261,19 @@ class KeyboardView(ft.Container):
             highest_midi -= 12
         key_range = range(lowest_midi, highest_midi + 1)
         matching_notes = [midi for midi in key_range if midi % 12 == root_pc]
+        if not matching_notes:
+            self.btn_practice.disabled = True
+            self.selected_note_text.value = self.selected_root_note
+            self.selected_note_details.value = (
+                "No playable root note or octave is available on this configuration."
+            )
+            return
+
+        self.btn_practice.disabled = False
         if not preserve_selected_note or self.selected_midi_number not in matching_notes:
-            self.selected_midi_number = (
-                min(matching_notes, key=lambda midi: abs(midi - 60))
-                if matching_notes
-                else 60
+            self.selected_midi_number = min(
+                matching_notes,
+                key=lambda midi: abs(midi - 60),
             )
         self.app_state.set_study_material(
             self.selected_material_type,
