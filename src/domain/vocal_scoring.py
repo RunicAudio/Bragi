@@ -39,10 +39,9 @@ def score_vocal_attempt(
 ) -> VocalExerciseScore:
     """Score a completed attempt against the exact reference that generated it.
 
-    Pitch accuracy is graded continuously: zero cents error earns 100, the
-    configured tolerance earns 100, and errors at or beyond twice the tolerance
-    earn zero. Scale frames are assigned to their timed note windows, not
-    compared indiscriminately against every target pitch.
+    Pitch accuracy is graded continuously: zero cents error and errors within
+    the configured tolerance earn 100; errors at or beyond twice the tolerance
+    earn zero. Scale frames are assigned to timed note windows.
 
     Sustained-note coverage estimates voiced time from the median capture-frame
     interval. Stability uses the analyzer's detrended residual, which removes
@@ -56,6 +55,8 @@ def score_vocal_attempt(
         raise ValueError("Attempt and reference exercise types must match.")
     if attempt.target_midi_notes != reference.target_midi_notes:
         raise ValueError("Attempt targets must match the generated reference.")
+    if attempt.target_duration_seconds != reference.target_duration_seconds:
+        raise ValueError("Attempt duration must match the generated reference.")
     if (
         isinstance(cents_tolerance, bool)
         or not isinstance(cents_tolerance, (int, float))
@@ -65,10 +66,7 @@ def score_vocal_attempt(
         raise ValueError("cents_tolerance must be a finite positive number.")
     if len(attempt.analyses) != len(attempt.analysis_timestamps):
         raise ValueError("Attempt analyses and timestamps must have equal lengths.")
-    if any(
-        not math.isfinite(timestamp)
-        for timestamp in attempt.analysis_timestamps
-    ):
+    if any(not math.isfinite(timestamp) for timestamp in attempt.analysis_timestamps):
         raise ValueError("Attempt timestamps must be finite.")
     if any(
         later < earlier
@@ -93,7 +91,8 @@ def score_vocal_attempt(
             (analysis.midi_number - target_note) * 100.0
             + analysis.cents_deviation
         )
-        return max(0.0, 100.0 * (1.0 - max(0.0, error_cents - cents_tolerance) / cents_tolerance))
+        excess_error = max(0.0, error_cents - cents_tolerance)
+        return max(0.0, 100.0 * (1.0 - excess_error / cents_tolerance))
 
     note_scores: tuple[float, ...]
     duration_coverage = 0.0
@@ -117,23 +116,24 @@ def score_vocal_attempt(
             if note_index >= len(slots):
                 continue
             note_offset = elapsed - note_index * cycle
-            if note_offset <= reference.note_duration_seconds:
+            if note_offset < reference.note_duration_seconds:
                 slots[note_index].append(
                     accuracy_for(analysis, reference.target_midi_notes[note_index])
                 )
         note_scores = tuple(
             sum(values) / len(values) if values else 0.0 for values in slots
         )
-        completion_score = (
-            100.0 * sum(bool(values) for values in slots) / len(slots)
-        )
+        completion_score = 100.0 * sum(bool(values) for values in slots) / len(slots)
         pitch_accuracy = sum(note_scores) / len(note_scores)
         overall = pitch_accuracy
     else:
         if len(reference.target_midi_notes) != 1:
             raise ValueError("Single-note exercises require exactly one target note.")
         note_scores = (
-            sum(accuracy_for(analysis, reference.target_midi_notes[0]) for analysis, _ in voiced)
+            sum(
+                accuracy_for(analysis, reference.target_midi_notes[0])
+                for analysis, _ in voiced
+            )
             / voiced_count
             if voiced_count
             else 0.0,
@@ -189,4 +189,7 @@ def _stability_score(attempt: VocalExerciseAttempt) -> float:
     if len(stable_frames) < 3:
         return 0.0
     residual_cents = median(stable_frames[-5:])
-    return max(0.0, min(100.0, 100.0 * (1.0 - max(0.0, residual_cents - 10.0) / 50.0)))
+    return max(
+        0.0,
+        min(100.0, 100.0 * (1.0 - max(0.0, residual_cents - 10.0) / 50.0)),
+    )
