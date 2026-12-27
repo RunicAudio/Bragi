@@ -87,6 +87,7 @@ class KeyboardView(ft.Container):
             width=210,
             value=self.selected_quality,
             options=self._quality_options(),
+            visible=False,
             on_select=self._on_study_selection_changed,
         )
         self.btn_practice = ft.Button(
@@ -224,6 +225,7 @@ class KeyboardView(ft.Container):
     def _on_material_type_changed(self, e: ft.ControlEvent) -> None:
         self.selected_material_type = e.control.value
         self.selected_quality = "Major"
+        self.quality_dropdown.visible = self.selected_material_type != "Single Notes"
         self.quality_dropdown.options = self._quality_options()
         self.quality_dropdown.value = self.selected_quality
         self._refresh_study_material()
@@ -318,6 +320,7 @@ class KeyboardView(ft.Container):
         """Apply the selected instrument and its latest shared configuration."""
         self.study_mode_dropdown.value = mode
         self.size_dropdown.visible = mode == "Keyboard"
+        self.quality_dropdown.visible = self.selected_material_type != "Single Notes"
         if mode == "Keyboard":
             self.configuration = get_keyboard_configuration(
                 self.app_state.keyboard_key_count
