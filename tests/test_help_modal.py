@@ -56,6 +56,8 @@ def test_help_explains_tuner_configuration_and_ear_training_answer_modes():
     assert "Active Recall" in ear_training
     assert "answer guide beside the answer box" in ear_training
     assert "All four levels are selectable in this testing build" in ear_training
+    assert "select an answer button" in ear_training
+    assert "type your response and choose Submit Answer" in ear_training
     assert "chord arpeggio, inversion" not in ear_training
 
 
