@@ -6,10 +6,11 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Provide a simple interactive place to explore piano keyboard notes."""
+"""Provide a unified space for keyboard and fretboard exploration."""
 
 import flet as ft
 
+from core.app_state import ActiveViewMode, AppState
 from domain.keyboard_definitions import (
     KeyboardSize,
     get_keyboard_configuration,
@@ -17,13 +18,11 @@ from domain.keyboard_definitions import (
 from domain.music_theory import MusicTheory
 from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.keyboard_visualizer import KeyboardVisualizer
-from core.app_state import ActiveViewMode, AppState
 
 
 class KeyboardView(ft.Container):
     """Explore note names and MIDI numbers on common keyboard sizes."""
 
-    DEFAULT_KEY_COUNT = 61
 
     def __init__(self) -> None:
         super().__init__()
@@ -177,7 +176,10 @@ class KeyboardView(ft.Container):
             return
 
         self._last_display_width = available_width
-        self.keyboard.resize_to_width(available_width)
+        if self.app_state.study_instrument_mode == "Keyboard":
+            self.keyboard.resize_to_width(available_width)
+        elif self.fretboard_visualizer is not None:
+            self.fretboard_visualizer.resize_to_width(int(available_width))
 
     def _on_study_mode_changed(self, e: ft.ControlEvent) -> None:
         """Switch the Study view between keyboard and fretboard exploration."""
