@@ -20,7 +20,7 @@ from ui.components.keyboard_visualizer import KeyboardVisualizer
 
 
 class KeyboardView(ft.Container):
-    """Explore note names and MIDI numbers on common keyboard sizes."""
+    """Explore notes, scales, chords, and arpeggios across instruments."""
 
 
     def __init__(self) -> None:
