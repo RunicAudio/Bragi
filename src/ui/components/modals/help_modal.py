@@ -133,6 +133,15 @@ class HelpModal(ft.AlertDialog):
                 ],
             ),
             self._section(
+                "Vocal Trainer",
+                "Vocal Trainer is a progressive vocal-skills curriculum organized into four academic levels.",
+                [
+                    "Freshman, Sophomore, Junior, and Senior Vocalist levels build cumulatively. Freshman is the starting level; later levels remain locked until the previous level is passed.",
+                    "Each level requires completion of its listed exercises. Advancement requires an overall assessment score of at least 80%, demonstrating ability rather than accumulating XP.",
+                    "The current view introduces the curriculum and level requirements. Live microphone exercises, performance recording, and saved progression are being implemented in stages.",
+                ],
+            ),
+            self._section(
                 "Tuner",
                 "Tuner helps you tune one string at a time.",
                 [
