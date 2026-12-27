@@ -126,6 +126,7 @@ class VocalExerciseController:
             self.active_reference = reference
             self.last_attempt = None
             self.last_score = None
+            self.last_error = None
             self.state = VocalExerciseState.PLAYING_REFERENCE
 
         self._notify_state_change(VocalExerciseState.PLAYING_REFERENCE)
@@ -273,8 +274,12 @@ class VocalExerciseController:
             if self.state == VocalExerciseState.RECORDING:
                 try:
                     self.audio_engine.set_vocal_analysis_listener(None)
-                finally:
+                except Exception:
+                    logger.exception("Could not detach the cancelled vocal listener.")
+                try:
                     self.session.cancel_exercise()
+                except Exception:
+                    logger.exception("Could not cancel the active vocal session.")
             self.active_reference = None
             self.state = VocalExerciseState.CANCELLED
 
