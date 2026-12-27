@@ -242,10 +242,21 @@ class KeyboardView(ft.Container):
                     self.selected_quality,
                 )
             )
-        key_range = range(
-            self.configuration.lowest_midi_number,
-            self.configuration.highest_midi_number + 1,
-        )
+        if self.app_state.study_instrument_mode == "Fretboard":
+            instrument = self.app_state.instrument_configuration
+            lowest_midi = min(string.midi_number for string in instrument.strings)
+            highest_midi = max(
+                string.midi_number
+                + instrument.fret_count
+                - string.start_fret
+                for string in instrument.strings
+            )
+            if self.selected_material_type == "Scales":
+                highest_midi -= 12
+        else:
+            lowest_midi = self.configuration.lowest_midi_number
+            highest_midi = self.configuration.highest_midi_number
+        key_range = range(lowest_midi, highest_midi + 1)
         matching_notes = [midi for midi in key_range if midi % 12 == root_pc]
         if not preserve_selected_note:
             self.selected_midi_number = (
@@ -342,10 +353,7 @@ class KeyboardView(ft.Container):
                 pitch_classes=self.app_state.study_pitch_classes,
                 display_width=max(600, int(self._last_display_width or 1000)),
             )
-            self.fretboard_visualizer.set_highlights(
-                pitch_classes=self.app_state.study_pitch_classes,
-                root_pitch_class=CHROMATIC_SHARPS.index(self.selected_root_note),
-            )
+            self._refresh_study_material()
             self.instrument_display.content = self.fretboard_visualizer
             self.range_text.value = (
                 f"{configuration.instrument_type.value} · "
