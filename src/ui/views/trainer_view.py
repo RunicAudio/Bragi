@@ -505,17 +505,18 @@ class TrainerView(ft.Container):
     def _on_view_changed(self) -> None:
         mode = self.app_state.trainer_mode
         configuration = self.app_state.instrument_configuration
+        study_request = self.app_state.study_trainer_request
         if mode != self._active_mode:
             self._active_mode = mode
             self._reset_recognition_timer()
             self.last_advance_time = 0.0
-            if not self.app_state.study_trainer_request:
+            if not study_request:
                 if mode == TrainerSubMode.SCALE_RECOGNITION:
                     self._generate_scale_target()
                 elif mode == TrainerSubMode.SINGLE_NOTE:
                     self._generate_single_note_target()
 
-        if self.app_state.study_trainer_request:
+        if study_request:
             if mode == TrainerSubMode.SCALE_RECOGNITION:
                 self._scale_root_name = self.app_state.study_root_note
                 self._scale_type = ScaleType(self.app_state.study_material_quality)
@@ -527,15 +528,18 @@ class TrainerView(ft.Container):
                     self.app_state.study_root_midi_number
                 )
                 self._scale_step_index = 0
-            self.app_state.study_trainer_request = False
         if configuration is not self._instrument_configuration:
             self._instrument_configuration = configuration
             self._reset_recognition_timer()
             self.last_advance_time = 0.0
-            if mode == TrainerSubMode.SINGLE_NOTE:
-                self._generate_single_note_target()
-            elif mode == TrainerSubMode.SCALE_RECOGNITION:
-                self._generate_scale_target()
+            if not study_request:
+                if mode == TrainerSubMode.SINGLE_NOTE:
+                    self._generate_single_note_target()
+                elif mode == TrainerSubMode.SCALE_RECOGNITION:
+                    self._generate_scale_target()
+
+        if study_request:
+            self.app_state.study_trainer_request = False
 
         trainer_is_active = self.app_state.current_view == ActiveViewMode.TRAINER
         if not trainer_is_active:
