@@ -114,13 +114,23 @@ class VocalReference:
             raise ValueError("Only scale references can specify a scale type.")
 
     def to_session_plan(self) -> "VocalExercisePlan":
-        """Convert generated targets into the session controller's plan type."""
+        """Convert generated targets and timing into a session plan."""
         from domain.vocal_session import VocalExercisePlan
 
         return VocalExercisePlan(
             exercise_type=self.exercise_type,
             target_midi_notes=self.target_midi_notes,
             target_duration_seconds=self.target_duration_seconds,
+            note_duration_seconds=(
+                self.note_duration_seconds
+                if self.exercise_type == VocalExerciseType.SCALE_SINGING
+                else None
+            ),
+            gap_seconds=(
+                self.gap_seconds
+                if self.exercise_type == VocalExerciseType.SCALE_SINGING
+                else 0.0
+            ),
         )
 
 
