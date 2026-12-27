@@ -49,7 +49,20 @@ class TrainerView(ft.Container):
         self._scale_step_index = 0
         self._scale_root_name = "C"
         self._scale_type = ScaleType.MAJOR
-        if self._active_mode == TrainerSubMode.SCALE_RECOGNITION:
+        if self.app_state.study_trainer_request:
+            if self._active_mode == TrainerSubMode.SCALE_RECOGNITION:
+                self._scale_root_name = self.app_state.study_root_note
+                self._scale_type = ScaleType(self.app_state.study_material_quality)
+                definition = ScaleDefinition(
+                    self._scale_root_name,
+                    self._scale_type,
+                )
+                self._scale_sequence_midi = definition.get_midi_sequence(
+                    self.app_state.study_root_midi_number
+                )
+                self._scale_step_index = 0
+            self.app_state.study_trainer_request = False
+        elif self._active_mode == TrainerSubMode.SCALE_RECOGNITION:
             self._generate_scale_target()
 
         self.txt_mode = ft.Text(
