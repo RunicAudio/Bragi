@@ -30,6 +30,36 @@ def test_keyboard_view_starts_with_a_61_key_keyboard():
     assert view.selected_note_details.value == "MIDI note 60 · Middle C"
 
 
+def test_study_selection_panel_is_compact_and_aligned_with_configuration():
+    view = KeyboardView()
+    header = view.content.controls[1]
+
+    assert view.selection_panel.width == 300
+    assert view.selection_summary.width == 300
+    assert view.selection_summary.controls == [
+        view.range_text,
+        view.selection_panel,
+    ]
+    assert header.controls[0].width == 860
+    assert header.controls[1] is view.selection_summary
+
+
+def test_study_instrument_designation_updates_for_keyboard_and_fretboard():
+    view = KeyboardView()
+    configuration = view.app_state.instrument_configuration
+
+    view._update_instrument_designation("Fretboard")
+
+    assert view.range_text.value == (
+        f"{configuration.instrument_type.value} · "
+        f"{configuration.string_count} strings · {configuration.tuning_name}"
+    )
+
+    view._update_instrument_designation("Keyboard")
+
+    assert view.range_text.value == view.configuration.name
+
+
 def test_keyboard_note_selection_plays_and_updates_the_note_summary(monkeypatch):
     sample_player = MagicMock()
     monkeypatch.setattr(
