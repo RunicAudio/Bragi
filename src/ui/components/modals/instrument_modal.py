@@ -11,6 +11,7 @@
 import flet as ft
 
 from core.app_state import AppState
+from domain.keyboard_definitions import KeyboardSize
 from domain.instrument_definitions import (
     MAX_STRING_COUNT,
     MIN_STRING_COUNT,
@@ -39,6 +40,26 @@ class InstrumentModal(ft.AlertDialog):
         self.strings = {
             string.string_number: string for string in self.configuration.strings
         }
+
+        self.study_mode_dropdown = ft.Dropdown(
+            label="Study instrument",
+            width=300,
+            value=self.app_state.study_instrument_mode,
+            options=[
+                ft.DropdownOption(key="Keyboard", text="Keyboard"),
+                ft.DropdownOption(key="Fretboard", text="Fretboard"),
+            ],
+            on_select=self._on_study_mode_changed,
+        )
+        self.keyboard_size_dropdown = ft.Dropdown(
+            label="Keyboard size",
+            width=300,
+            value=str(self.app_state.keyboard_key_count),
+            options=[
+                ft.DropdownOption(key=str(size.value), text=f"{size.value} keys")
+                for size in KeyboardSize
+            ],
+        )
 
         self.error_text = ft.Text(
             "",
@@ -110,6 +131,7 @@ class InstrumentModal(ft.AlertDialog):
         )
 
         self._refresh_string_editor()
+        self._update_mode_visibility()
 
         super().__init__(
             modal=True,
@@ -130,6 +152,8 @@ class InstrumentModal(ft.AlertDialog):
                 width=440,
                 content=ft.Column(
                     controls=[
+                        self.study_mode_dropdown,
+                        self.keyboard_size_dropdown,
                         self.instrument_dropdown,
                         self.string_count_dropdown,
                         self.fret_count_field,
@@ -161,6 +185,24 @@ class InstrumentModal(ft.AlertDialog):
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
+
+    def _on_study_mode_changed(self, e: ft.ControlEvent) -> None:
+        """Switch Config between keyboard and fretted-instrument settings."""
+        self._update_mode_visibility()
+        self.update()
+
+    def _update_mode_visibility(self) -> None:
+        """Show only the controls relevant to the selected Study instrument."""
+        is_keyboard = self.study_mode_dropdown.value == "Keyboard"
+        self.keyboard_size_dropdown.visible = is_keyboard
+        for control in (
+            self.instrument_dropdown,
+            self.string_count_dropdown,
+            self.fret_count_field,
+            self.tuning_mode,
+            self.string_editor,
+        ):
+            control.visible = not is_keyboard
 
     def _on_instrument_changed(
         self,
@@ -335,6 +377,14 @@ class InstrumentModal(ft.AlertDialog):
         """Validate and save the active player's configuration."""
 
         try:
+            if self.study_mode_dropdown.value == "Keyboard":
+                self.app_state.set_keyboard_key_count(
+                    int(self.keyboard_size_dropdown.value)
+                )
+                self.app_state.set_study_instrument_mode("Keyboard")
+                self._close(e)
+                return
+
             updated_strings = []
 
             for number in range(self.string_count, 0, -1):
@@ -362,6 +412,7 @@ class InstrumentModal(ft.AlertDialog):
                 fret_count=int(self.fret_count_field.value.strip()),
             )
             self.app_state.set_instrument_configuration(configuration)
+            self.app_state.set_study_instrument_mode("Fretboard")
 
             self.configuration = configuration
             self._close(e)
