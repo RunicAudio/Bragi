@@ -52,7 +52,7 @@ class HomeView(ft.Container):
             self.update()
 
     def _build_navigation(self, size: float) -> ft.Stack:
-        """Build the five-view navigation ring at the requested size."""
+        """Build the six-view navigation ring at the requested size."""
         scale = size / self.DESIGN_SIZE
 
         def px(value: float) -> float:
