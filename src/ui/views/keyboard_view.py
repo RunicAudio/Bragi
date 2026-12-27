@@ -211,14 +211,14 @@ class KeyboardView(ft.Container):
                 ),
                 ft.Row(
                     controls=[self.instrument_display],
-                    width=ft.infinity,
+                    width=float("inf"),
                     alignment=ft.MainAxisAlignment.CENTER,
                     scroll=ft.ScrollMode.AUTO,
                     vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
                 ft.Row(
                     controls=[self.btn_practice],
-                    width=ft.infinity,
+                    width=float("inf"),
                     alignment=ft.MainAxisAlignment.CENTER,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
