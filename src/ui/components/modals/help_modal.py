@@ -103,7 +103,7 @@ class HelpModal(ft.AlertDialog):
                 "Home is your starting point. The five circles take you to the main learning and practice tools.",
                 [
                     "Select Trainer to practise notes, chords, and scales with your instrument.",
-                    "Select Keyboard to explore note names on 37-, 61-, 73-, and 88-key keyboards.",
+                    "Open Study to explore notes on a keyboard or fretboard. Use Config to select the exact instrument setup.",
                     "Select Tuner to check whether your instrument strings are in tune.",
                     "Select Ear Training to practise hearing and naming notes, intervals, and chords.",
                     "Select Analytics to see your practice results and progress.",
@@ -123,10 +123,10 @@ class HelpModal(ft.AlertDialog):
                 ],
             ),
             self._section(
-                "Keyboard Study",
-                "Keyboard Study is a visual guide to the notes on a piano-style keyboard.",
+                "Study",
+                "Study provides an interactive space to explore notes on a keyboard or configured fretboard.",
                 [
-                    "Choose 37, 61, 73, or 88 keys from the Keyboard Size selector.",
+                    "Choose Keyboard or Fretboard in Study. Open Config to select a keyboard size or configure a fretted instrument and tuning.",
                     "Select any white or black key to see its note name and MIDI note number.",
                     "Use the horizontal scrollbar to explore the full keyboard when the window is narrow.",
                     "This first version is for visual note exploration. MIDI input and recorded keyboard exercises are planned for a later stage.",
