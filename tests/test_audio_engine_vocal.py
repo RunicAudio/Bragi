@@ -31,13 +31,22 @@ def audio_engine(monkeypatch):
             "hostapi": 0,
         }
     ]
-    monkeypatch.setattr("dsp.audio_engine.AppState.get_instance", lambda: fake_state)
-    monkeypatch.setattr("dsp.audio_engine.DatabaseManager.get_instance", lambda: fake_db)
+    monkeypatch.setattr(
+        "dsp.audio_engine.AppState.get_instance",
+        lambda: fake_state,
+    )
+    monkeypatch.setattr(
+        "dsp.audio_engine.DatabaseManager.get_instance",
+        lambda: fake_db,
+    )
     monkeypatch.setattr(
         "dsp.audio_engine.sd.query_devices",
         lambda *args, **kwargs: devices if not args else devices[args[0]],
     )
-    monkeypatch.setattr("dsp.audio_engine.sd.query_hostapis", lambda: [{"name": "Test API"}])
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.query_hostapis",
+        lambda: [{"name": "Test API"}],
+    )
     monkeypatch.setattr("dsp.audio_engine.sd.default.device", [0, -1])
 
     engine = AudioEngine()
