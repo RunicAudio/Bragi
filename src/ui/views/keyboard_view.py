@@ -1,0 +1,192 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Provide a simple interactive place to explore piano keyboard notes."""
+
+import flet as ft
+
+from domain.keyboard_definitions import (
+    KeyboardConfiguration,
+    get_keyboard_configuration,
+)
+from domain.music_theory import MusicTheory
+from ui.components.keyboard_visualizer import KeyboardVisualizer
+
+
+class KeyboardView(ft.Container):
+    """Explore note names and MIDI numbers on common keyboard sizes."""
+
+    DEFAULT_KEY_COUNT = 61
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.expand = True
+        self.padding = 24
+        self.size_change_interval = 100
+        self.on_size_change = self._on_size_change
+        self._last_display_width = 0.0
+
+        self.configuration = get_keyboard_configuration(self.DEFAULT_KEY_COUNT)
+        self.selected_midi_number = 60
+
+        self.title = ft.Text(
+            "Keyboard Study",
+            size=28,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.WHITE,
+        )
+        self.description = ft.Text(
+            "Choose a keyboard size, then select any key to explore its note.",
+            size=16,
+            color=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
+        )
+        self.size_dropdown = ft.Dropdown(
+            label="Keyboard size",
+            width=250,
+            value=str(self.DEFAULT_KEY_COUNT),
+            options=[
+                ft.DropdownOption(key=str(count), text=f"{count} keys")
+                for count in (37, 61, 73, 88)
+            ],
+            on_select=self._on_keyboard_size_changed,
+        )
+        self.range_text = ft.Text(
+            self.configuration.name,
+            size=15,
+            color=ft.Colors.CYAN_200,
+            weight=ft.FontWeight.BOLD,
+        )
+        self.selected_note_text = ft.Text(
+            "C4",
+            size=32,
+            color=ft.Colors.WHITE,
+            weight=ft.FontWeight.BOLD,
+        )
+        self.selected_note_details = ft.Text(
+            "Middle C · MIDI note 60",
+            size=14,
+            color=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
+        )
+
+        self.keyboard = KeyboardVisualizer(
+            configuration=self.configuration,
+            on_note_selected=self._on_note_selected,
+            selected_midi_number=self.selected_midi_number,
+            display_width=1000,
+        )
+
+        self.content = self._build_layout()
+
+    def _build_layout(self) -> ft.Control:
+        """Arrange the selector, selected-note summary, and keyboard."""
+        return ft.Column(
+            controls=[
+                ft.Column(
+                    controls=[self.title, self.description],
+                    spacing=6,
+                    tight=True,
+                ),
+                ft.Row(
+                    controls=[
+                        self.size_dropdown,
+                        self.range_text,
+                    ],
+                    spacing=18,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    wrap=True,
+                ),
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            ft.Text(
+                                "Selected note",
+                                size=13,
+                                color=ft.Colors.CYAN_200,
+                            ),
+                            self.selected_note_text,
+                            self.selected_note_details,
+                        ],
+                        spacing=2,
+                        tight=True,
+                    ),
+                    padding=ft.Padding.symmetric(horizontal=18, vertical=12),
+                    bgcolor=ft.Colors.with_opacity(0.8, "#282A36"),
+                    border=ft.Border.all(1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)),
+                    border_radius=12,
+                ),
+                ft.Text(
+                    "Keyboard",
+                    size=18,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.WHITE,
+                ),
+                ft.Row(
+                    controls=[self.keyboard],
+                    scroll=ft.ScrollMode.AUTO,
+                    vertical_alignment=ft.CrossAxisAlignment.START,
+                ),
+                ft.Text(
+                    "Select a key to see its note name and MIDI number. "
+                    "Use the horizontal scrollbar to explore the full keyboard "
+                    "on smaller windows.",
+                    size=13,
+                    color=ft.Colors.with_opacity(0.75, ft.Colors.WHITE),
+                ),
+            ],
+            spacing=18,
+            alignment=ft.MainAxisAlignment.START,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            scroll=ft.ScrollMode.AUTO,
+        )
+
+    def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
+        """Fit the keyboard to the available width while preserving key shape."""
+        available_width = max(280.0, e.width - 2 * self.padding - 8)
+        if abs(available_width - self._last_display_width) < 2:
+            return
+
+        self._last_display_width = available_width
+        self.keyboard.resize_to_width(available_width)
+
+    def _on_keyboard_size_changed(self, e: ft.ControlEvent) -> None:
+        """Load the selected standard key range."""
+        try:
+            self.configuration = get_keyboard_configuration(int(e.control.value))
+            self.selected_midi_number = min(
+                max(
+                    self.selected_midi_number,
+                    self.configuration.lowest_midi_number,
+                ),
+                self.configuration.highest_midi_number,
+            )
+            self.keyboard.set_configuration(self.configuration)
+            self.keyboard.set_selected_note(self.selected_midi_number)
+            self.range_text.value = self.configuration.name
+            self._update_selected_note()
+            self.update()
+        except (TypeError, ValueError):
+            self.size_dropdown.value = str(self.configuration.key_count)
+            self.update()
+
+    def _on_note_selected(self, midi_number: int) -> None:
+        """Update the selected-note summary after a key is clicked."""
+        self.selected_midi_number = midi_number
+        self._update_selected_note()
+        if self.page is not None:
+            self.update()
+
+    def _update_selected_note(self) -> None:
+        """Show the selected note and its MIDI number."""
+        note_name = MusicTheory.midi_number_to_note_name(
+            self.selected_midi_number
+        )
+        self.selected_note_text.value = note_name
+        descriptor = " · Middle C" if self.selected_midi_number == 60 else ""
+        self.selected_note_details.value = (
+            f"MIDI note {self.selected_midi_number}{descriptor}"
+        )
