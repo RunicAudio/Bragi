@@ -45,6 +45,7 @@ class VocalTrainerView(ft.Container):
             "Choose an exercise to hear its reference and begin recording.",
             color=ft.Colors.WHITE_70,
         )
+        self.target_text = ft.Text("Target MIDI notes: —", color=ft.Colors.WHITE_70)
         self.live_note = ft.Text(
             "—",
             size=34,
@@ -307,6 +308,7 @@ class VocalTrainerView(ft.Container):
                     *exercise_controls,
                     ft.Divider(color=ft.Colors.WHITE_24),
                     self.status_text,
+                    self.target_text,
                     ft.Row(
                         controls=[
                             self.live_note,
@@ -342,7 +344,10 @@ class VocalTrainerView(ft.Container):
     def _start_exercise(self, exercise: VocalExerciseType) -> None:
         """Generate and play a reference; capture starts on playback completion."""
         try:
-            self.controller.start_exercise(exercise)
+            reference = self.controller.start_exercise(exercise)
+            self.target_text.value = "Target MIDI notes: " + " · ".join(
+                str(note) for note in reference.target_midi_notes
+            )
             self.status_text.value = "Playing reference… recording will start afterward."
             self._set_exercise_controls(active=True, recording=False)
             self.live_note.value = "—"
