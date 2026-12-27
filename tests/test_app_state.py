@@ -1527,3 +1527,36 @@ def test_study_material_rejects_invalid_pitch_classes(app_state):
 
     with pytest.raises(ValueError, match="from 0 to 11"):
         state.set_study_material("Scales", "C", "Major", {12}, 60)
+
+
+
+@pytest.mark.parametrize("key_count", [37, 61, 73, 88])
+def test_keyboard_configuration_is_available_in_shared_app_state(app_state, key_count):
+    state, _ = app_state
+
+    state.set_keyboard_key_count(key_count)
+
+    assert state.keyboard_key_count == key_count
+
+
+def test_keyboard_configuration_rejects_unsupported_sizes(app_state):
+    state, _ = app_state
+
+    with pytest.raises(ValueError):
+        state.set_keyboard_key_count(49)
+
+
+@pytest.mark.parametrize("mode", ["Keyboard", "Fretboard"])
+def test_study_instrument_mode_is_shared_application_state(app_state, mode):
+    state, _ = app_state
+
+    state.set_study_instrument_mode(mode)
+
+    assert state.study_instrument_mode == mode
+
+
+def test_study_instrument_mode_rejects_unknown_modes(app_state):
+    state, _ = app_state
+
+    with pytest.raises(ValueError, match="Keyboard or Fretboard"):
+        state.set_study_instrument_mode("Banjo")
