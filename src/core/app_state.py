@@ -30,7 +30,8 @@ class ActiveViewMode(str, Enum):
     TUNER = "TUNER"
     EAR_TRAINING = "EAR_TRAINING"
     ANALYTICS = "ANALYTICS"
-    KEYBOARD = "KEYBOARD"
+    STUDY = "STUDY"
+    KEYBOARD = "STUDY"  # Backward-compatible alias for existing callers.
 
 
 class TrainerSubMode(str, Enum):
@@ -61,6 +62,8 @@ class AppState:
     def __init__(self) -> None:
         self.current_view: ActiveViewMode = ActiveViewMode.HOME
         self.trainer_mode: TrainerSubMode = TrainerSubMode.SINGLE_NOTE
+        self.study_instrument_mode: str = "Keyboard"
+        self.keyboard_key_count: int = 61
 
         self.target_note_name: str = "E4"
         self.target_midi_number: int = 64
@@ -107,6 +110,21 @@ class AppState:
             consecutive_chords_under_2s=boss_data.consecutive_chords,
             consecutive_arpeggios_under_2s=boss_data.consecutive_arpeggios,
         )
+
+    def set_study_instrument_mode(self, mode: str) -> None:
+        """Select the instrument family shown in the Study view."""
+        if mode not in ("Keyboard", "Fretboard"):
+            raise ValueError("Study instrument mode must be Keyboard or Fretboard.")
+        self.study_instrument_mode = mode
+        self.notify_view_changed()
+
+    def set_keyboard_key_count(self, key_count: int) -> None:
+        """Set the active keyboard layout for Study."""
+        from domain.keyboard_definitions import get_keyboard_configuration
+
+        configuration = get_keyboard_configuration(key_count)
+        self.keyboard_key_count = configuration.key_count
+        self.notify_view_changed()
 
     def set_instrument_configuration(
         self,
