@@ -15,7 +15,7 @@ import queue
 import sys
 import threading
 import time
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import numpy as np
 
@@ -31,6 +31,7 @@ from core.app_state import AppState, LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
+from dsp.vocal_analysis import VocalPitchAnalysis, VocalPitchAnalyzer
 from storage.db_manager import DatabaseManager
 
 logger = logging.getLogger("bragi.audio")
@@ -48,6 +49,9 @@ class AudioEngine:
         self.app_state = AppState.get_instance()
         self.pitch_tracker = PitchTracker(sample_rate=sample_rate)
         self.chroma_analyzer = ChromagramAnalyzer(sample_rate=sample_rate)
+        self.vocal_analyzer = VocalPitchAnalyzer(sample_rate=sample_rate)
+        self._vocal_listener: Callable[[VocalPitchAnalysis], None] | None = None
+        self._vocal_listener_lock = threading.Lock()
 
         # Rolling 4096-sample buffer ensuring analysis always receives full windows
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
@@ -314,6 +318,30 @@ class AudioEngine:
             error,
             exc_info=logger.isEnabledFor(logging.DEBUG),
         )
+
+    def set_vocal_analysis_listener(
+        self,
+        listener: Callable[[VocalPitchAnalysis], None] | None,
+    ) -> None:
+        """Enable or disable vocal analysis delivery on the DSP worker.
+
+        The listener runs on the background DSP thread and must not update Flet
+        controls directly. It should hand results to the UI event loop if needed.
+        Passing None disables vocal analysis without affecting guitar tracking.
+        """
+        if listener is not None and not callable(listener):
+            raise TypeError("listener must be callable or None.")
+
+        with self._vocal_listener_lock:
+            self._vocal_listener = listener
+            self.vocal_analyzer.reset()
+
+    def _get_vocal_analysis_listener(
+        self,
+    ) -> Callable[[VocalPitchAnalysis], None] | None:
+        """Return the current vocal listener safely across threads."""
+        with self._vocal_listener_lock:
+            return self._vocal_listener
 
     def set_ui_page(self, page) -> None:
         """Register or detach the Flet page safely across threads."""
@@ -672,6 +700,8 @@ class AudioEngine:
                     self.sample_rate = sample_rate
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
+                    self.vocal_analyzer.sample_rate = sample_rate
+                    self.vocal_analyzer.reset()
 
                     stream_kwargs = {
                         "device": self.device_id,
@@ -797,6 +827,23 @@ class AudioEngine:
 
                 # Track the main note being played.
                 live_pitch = self.pitch_tracker.process_frame(self._pcm_buffer)
+
+                # Vocal analysis is opt-in and shares this worker's PCM window.
+                # It never runs in the PortAudio callback or alters guitar DSP.
+                vocal_listener = self._get_vocal_analysis_listener()
+                if vocal_listener is not None:
+                    vocal_result = self.vocal_analyzer.analyze_frame(
+                        self._pcm_buffer,
+                        timestamp=time.monotonic(),
+                    )
+                    try:
+                        vocal_listener(vocal_result)
+                    except Exception as error:
+                        self._log_throttled_error(
+                            "vocal_listener",
+                            "Vocal analysis listener error",
+                            error,
+                        )
 
                 # Update shared chord detection data safely.
                 with self._analysis_lock:
