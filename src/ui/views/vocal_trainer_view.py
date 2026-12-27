@@ -231,6 +231,18 @@ class VocalTrainerView(ft.Container):
                 color=ft.Colors.WHITE,
             ),
             *exercises,
+            *(
+                [
+                    ft.Text(
+                        "This level's guided exercises will become available in a "
+                        "later implementation stage.",
+                        italic=True,
+                        color=ft.Colors.AMBER_300,
+                    )
+                ]
+                if self.selected_level != VocalistLevel.FRESHMAN
+                else []
+            ),
         ]
 
     def _build_exercise_workspace(self) -> ft.Container:
@@ -468,6 +480,7 @@ class VocalTrainerView(ft.Container):
         if level > self.unlocked_level:
             return
         self.selected_level = level
+        self.exercise_workspace.visible = level == VocalistLevel.FRESHMAN
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self._safe_update()
