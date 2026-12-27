@@ -51,8 +51,8 @@ def test_help_explains_tuner_configuration_and_ear_training_answer_modes():
     tuner = " ".join(sections["Tuner"])
     ear_training = " ".join(sections["Ear Training"])
 
-    assert "Use Config in the top navigation" in tuner
-    assert "the Tuner reads that active configuration" in tuner
+    assert "Tuner is chromatic" in tuner
+    assert "does not select a string target automatically" in tuner
     assert "Active Recall" in ear_training
     assert "answer guide beside the answer box" in ear_training
     assert "All four levels are selectable in this testing build" in ear_training
@@ -67,3 +67,5 @@ def test_help_covers_player_profiles_and_audio_input_testing():
     assert "input level/test feedback" in utilities
     assert "system default input" in utilities
     assert "ASIO is an option" in utilities
+    assert "mono input channel or stereo channel pair" in utilities
+    assert "Show advanced devices" in utilities
