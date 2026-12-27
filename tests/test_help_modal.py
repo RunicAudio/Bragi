@@ -22,10 +22,7 @@ def _sections_by_title() -> dict[str, list[str]]:
 
         controls = section.content.controls
         title = controls[0].value
-        result[title] = [
-            row.controls[1].value
-            for row in controls[2:]
-        ]
+        result[title] = [row.controls[1].value for row in controls[2:]]
 
     return result
 
@@ -52,7 +49,7 @@ def test_help_explains_tuner_configuration_and_ear_training_answer_modes():
     ear_training = " ".join(sections["Ear Training"])
 
     assert "Tuner is chromatic" in tuner
-    assert "does not select a string target automatically" in tuner
+    assert "rather than selecting a string target automatically" in tuner
     assert "Active Recall" in ear_training
     assert "answer guide beside the answer box" in ear_training
     assert "All four levels are selectable in this testing build" in ear_training
