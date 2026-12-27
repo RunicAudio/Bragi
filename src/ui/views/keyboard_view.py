@@ -17,7 +17,7 @@ from domain.keyboard_definitions import (
 from domain.music_theory import MusicTheory
 from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.keyboard_visualizer import KeyboardVisualizer
-from core.app_state import AppState
+from core.app_state import ActiveViewMode, AppState
 
 
 class KeyboardView(ft.Container):
@@ -51,7 +51,7 @@ class KeyboardView(ft.Container):
         self.size_dropdown = ft.Dropdown(
             label="Keyboard size",
             width=250,
-            value=str(self.DEFAULT_KEY_COUNT),
+            value=str(self.app_state.keyboard_key_count),
             options=[
                 ft.DropdownOption(key=str(count.value), text=f"{count.value} keys")
                 for count in KeyboardSize
@@ -103,6 +103,7 @@ class KeyboardView(ft.Container):
         if self.app_state.study_instrument_mode == "Fretboard":
             self.instrument_display.content = self.fretboard_visualizer
         self.content = self._build_layout()
+        self.app_state.subscribe_view(self._on_app_state_changed)
 
     def _build_layout(self) -> ft.Control:
         """Arrange the selector, selected-note summary, and keyboard."""
@@ -145,7 +146,7 @@ class KeyboardView(ft.Container):
                     border_radius=12,
                 ),
                 ft.Text(
-                    "Keyboard",
+                    "Instrument",
                     size=18,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.WHITE,
@@ -180,32 +181,55 @@ class KeyboardView(ft.Container):
 
     def _on_study_mode_changed(self, e: ft.ControlEvent) -> None:
         """Switch the Study view between keyboard and fretboard exploration."""
-        mode = e.control.value
-        self.app_state.set_study_instrument_mode(mode)
+        self.app_state.set_study_instrument_mode(e.control.value)
+
+    def _on_app_state_changed(self) -> None:
+        """Refresh Study when its shared instrument configuration changes."""
+        if self.app_state.current_view != ActiveViewMode.STUDY:
+            return
+        self._apply_study_mode(self.app_state.study_instrument_mode)
+        if self._is_mounted():
+            self.update()
+
+    def _apply_study_mode(self, mode: str) -> None:
+        """Apply the selected instrument and its latest shared configuration."""
+        self.study_mode_dropdown.value = mode
+        self.size_dropdown.visible = mode == "Keyboard"
         if mode == "Keyboard":
+            self.configuration = get_keyboard_configuration(
+                self.app_state.keyboard_key_count
+            )
+            self.keyboard.set_configuration(self.configuration)
+            self.keyboard.set_selected_note(self.selected_midi_number)
             self.instrument_display.content = self.keyboard
             self.range_text.value = self.configuration.name
-            self.selected_note_text.value = "Select a key"
-            self.selected_note_details.value = "Keyboard note exploration"
+            self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
+                self.selected_midi_number
+            )
+            self._update_selected_note()
         else:
+            configuration = self.app_state.instrument_configuration
             self.fretboard_visualizer = FretboardVisualizer(
-                configuration=self.app_state.instrument_configuration,
+                configuration=configuration,
                 pitch_classes={self.selected_midi_number % 12},
                 display_width=max(600, int(self._last_display_width or 1000)),
             )
             self.instrument_display.content = self.fretboard_visualizer
             self.range_text.value = (
-                f"{self.app_state.instrument_configuration.instrument_type.value} · "
-                f"{self.app_state.instrument_configuration.string_count} strings · "
-                f"{self.app_state.instrument_configuration.tuning_name}"
+                f"{configuration.instrument_type.value} · "
+                f"{configuration.string_count} strings · {configuration.tuning_name}"
             )
-            self.selected_note_text.value = "Fretboard"
-            self.selected_note_details.value = "Highlighted pitch class across the configured fretboard"
-        self.update()
+            self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
+                self.selected_midi_number
+            )
+            self.selected_note_details.value = (
+                "Highlighted pitch class across the configured fretboard"
+            )
 
     def _on_keyboard_size_changed(self, e: ft.ControlEvent) -> None:
         """Load the selected standard key range."""
         try:
+            self.app_state.set_keyboard_key_count(int(e.control.value))
             self.configuration = get_keyboard_configuration(int(e.control.value))
             self.selected_midi_number = min(
                 max(
