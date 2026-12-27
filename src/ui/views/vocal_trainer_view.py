@@ -82,6 +82,9 @@ class VocalTrainerView(ft.Container):
             spacing=12,
         )
         self.exercise_workspace = self._build_exercise_workspace()
+        self.exercise_workspace.visible = (
+            self.selected_level == VocalistLevel.FRESHMAN
+        )
 
         self.controller = VocalExerciseController(
             audio_engine=AudioEngine.get_instance(),
