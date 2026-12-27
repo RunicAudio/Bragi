@@ -11,6 +11,7 @@
 import flet as ft
 
 from domain.keyboard_definitions import (
+    KeyboardSize,
     get_keyboard_configuration,
 )
 from domain.music_theory import MusicTheory
@@ -49,8 +50,8 @@ class KeyboardView(ft.Container):
             width=250,
             value=str(self.DEFAULT_KEY_COUNT),
             options=[
-                ft.DropdownOption(key=str(count), text=f"{count} keys")
-                for count in (37, 61, 73, 88)
+                ft.DropdownOption(key=str(count.value), text=f"{count.value} keys")
+                for count in KeyboardSize
             ],
             on_select=self._on_keyboard_size_changed,
         )
