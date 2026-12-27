@@ -263,28 +263,23 @@ def test_invalid_attempt_timestamps_are_rejected(db, started_at, completed_at):
     assert db.get_vocal_exercise_attempts() == []
 
 
-def test_failed_assessment_write_rolls_back_without_unlocking(db, monkeypatch):
-    repository = db._get_vocal_training_repository()
-    original = repository._db_manager._get_connection
+def test_failed_assessment_write_rolls_back_without_unlocking(db):
+    with db._get_connection() as conn:
+        conn.execute(
+            """
+            CREATE TRIGGER fail_vocal_progress_update
+            BEFORE UPDATE ON vocal_training_progress
+            BEGIN
+                SELECT RAISE(ABORT, 'simulated progression write failure');
+            END
+            """
+        )
 
-    def fail_after_assessment_insert(*args, **kwargs):
-        with original(*args, **kwargs) as conn:
-            yield conn
-
-    # Inject failure after the assessment insert but before the progress update.
-    original_execute = __import__("sqlite3").Connection.execute
-
-    def failing_execute(connection, sql, parameters=()):
-        if "UPDATE vocal_training_progress" in sql:
-            raise RuntimeError("simulated progression write failure")
-        return original_execute(connection, sql, parameters)
-
-    monkeypatch.setattr("sqlite3.Connection.execute", failing_execute, raising=False)
     result = evaluate_vocal_assessment(
         VocalistLevel.FRESHMAN,
         {exercise: 80.0 for exercise in FRESHMAN_EXERCISES},
     )
-    with pytest.raises(RuntimeError, match="simulated progression write failure"):
+    with pytest.raises(Exception, match="simulated progression write failure"):
         db.record_vocal_assessment(result)
 
     assert db.get_vocal_assessments() == []
