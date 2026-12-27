@@ -499,3 +499,19 @@ def test_constructor_can_show_intended_string_with_exact_target_note():
     assert visualizer._target_midi_number == 64
     assert visualizer._target_string_number == 2
     assert "#ffb300" in visualizer._marker_image.src
+
+
+
+def test_fretboard_study_distinguishes_root_from_other_chord_tones(visualizer):
+    visualizer.set_highlights(
+        pitch_classes={0, 4, 7},
+        root_pitch_class=0,
+    )
+
+    assert visualizer.ROOT in visualizer._marker_image.src
+    assert visualizer.SCALE in visualizer._marker_image.src
+
+
+def test_fretboard_rejects_invalid_root_pitch_class(visualizer):
+    with pytest.raises(ValueError, match="root_pitch_class"):
+        visualizer.set_highlights(root_pitch_class=12)
