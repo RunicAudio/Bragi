@@ -42,6 +42,8 @@ class KeyboardVisualizer(ft.Container):
         self.white_key_width = 0.0
         self.black_key_width = 0.0
         self.keyboard_width = 0.0
+        self.keyboard_height = float(self.KEYBOARD_HEIGHT)
+        self.black_key_height = float(self.BLACK_KEY_HEIGHT)
         self.key_positions: dict[int, float] = {}
         self.key_controls: dict[int, ft.Container] = {}
 
@@ -70,9 +72,13 @@ class KeyboardVisualizer(ft.Container):
 
         self.display_width = resolved_width
         self.white_key_width = white_key_width
+        scale = white_key_width / self.MAX_WHITE_KEY_WIDTH
         self.black_key_width = white_key_width * 0.62
         self.keyboard_width = self.white_key_count * white_key_width
+        self.keyboard_height = self.KEYBOARD_HEIGHT * scale
+        self.black_key_height = self.BLACK_KEY_HEIGHT * scale
         self.width = self.keyboard_width
+        self.height = self.keyboard_height
         self.key_positions = {}
         self.key_controls = {}
         self.content = self._build_keyboard()
@@ -136,7 +142,7 @@ class KeyboardVisualizer(ft.Container):
                 left=left,
                 top=0,
                 width=self.white_key_width,
-                height=self.KEYBOARD_HEIGHT,
+                height=self.keyboard_height,
                 bgcolor=ft.Colors.CYAN_100 if selected else ft.Colors.WHITE,
                 border=ft.Border.all(1, ft.Colors.BLUE_GREY_500),
                 alignment=ft.Alignment.BOTTOM_CENTER,
@@ -162,7 +168,7 @@ class KeyboardVisualizer(ft.Container):
                 left=left,
                 top=0,
                 width=self.black_key_width,
-                height=self.BLACK_KEY_HEIGHT,
+                height=self.black_key_height,
                 bgcolor=ft.Colors.AMBER_400 if selected else "#252535",
                 border=ft.Border.all(1, "#101018"),
                 border_radius=ft.BorderRadius.only(
@@ -177,7 +183,7 @@ class KeyboardVisualizer(ft.Container):
 
         return ft.Stack(
             width=self.keyboard_width,
-            height=self.KEYBOARD_HEIGHT,
+            height=self.keyboard_height,
             controls=controls,
         )
 
