@@ -90,17 +90,51 @@ class KeyboardView(ft.Container):
             size=15,
             color=ft.Colors.CYAN_200,
             weight=ft.FontWeight.BOLD,
+            text_align=ft.TextAlign.CENTER,
         )
         self.selected_note_text = ft.Text(
             "C4",
             size=32,
             color=ft.Colors.WHITE,
             weight=ft.FontWeight.BOLD,
+            text_align=ft.TextAlign.CENTER,
         )
         self.selected_note_details = ft.Text(
             "MIDI note 60 · Middle C",
             size=14,
             color=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
+            text_align=ft.TextAlign.CENTER,
+        )
+        self.selection_panel = ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        "Study selection",
+                        size=13,
+                        color=ft.Colors.CYAN_200,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    self.selected_note_text,
+                    self.selected_note_details,
+                ],
+                spacing=2,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            width=300,
+            padding=ft.Padding.symmetric(horizontal=18, vertical=12),
+            bgcolor=ft.Colors.with_opacity(0.8, "#282A36"),
+            border=ft.Border.all(
+                1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)
+            ),
+            border_radius=12,
+        )
+        self.selection_summary = ft.Column(
+            controls=[self.range_text, self.selection_panel],
+            width=300,
+            spacing=8,
+            tight=True,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
         self.study_mode_dropdown = ft.Dropdown(
@@ -130,6 +164,7 @@ class KeyboardView(ft.Container):
         self.instrument_display = ft.Container(content=self.keyboard)
         if self.app_state.study_instrument_mode == "Fretboard":
             self.instrument_display.content = self.fretboard_visualizer
+        self._update_instrument_designation(self.app_state.study_instrument_mode)
         self._refresh_study_material()
         self.content = self._build_layout()
         self.app_state.subscribe_view(self._on_app_state_changed)
@@ -145,36 +180,26 @@ class KeyboardView(ft.Container):
                 ),
                 ft.Row(
                     controls=[
-                        self.study_mode_dropdown,
-                        self.material_dropdown,
-                        self.root_dropdown,
-                        self.quality_dropdown,
-                        self.range_text,
+                        ft.Container(
+                            content=ft.Row(
+                                controls=[
+                                    self.study_mode_dropdown,
+                                    self.material_dropdown,
+                                    self.root_dropdown,
+                                    self.quality_dropdown,
+                                ],
+                                spacing=18,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                wrap=True,
+                            ),
+                            width=860,
+                        ),
+                        self.selection_summary,
                     ],
-                    spacing=18,
+                    spacing=24,
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     wrap=True,
-                ),
-                ft.Container(
-                    content=ft.Column(
-                        controls=[
-                            ft.Text(
-                                "Study selection",
-                                size=13,
-                                color=ft.Colors.CYAN_200,
-                            ),
-                            self.selected_note_text,
-                            self.selected_note_details,
-                        ],
-                        spacing=2,
-                        tight=True,
-                    ),
-                    padding=ft.Padding.symmetric(horizontal=18, vertical=12),
-                    bgcolor=ft.Colors.with_opacity(0.8, "#282A36"),
-                    border=ft.Border.all(
-                        1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)
-                    ),
-                    border_radius=12,
                 ),
                 self.btn_practice,
                 ft.Text(
@@ -375,7 +400,6 @@ class KeyboardView(ft.Container):
                 CHROMATIC_SHARPS.index(self.selected_root_note),
             )
             self.instrument_display.content = self.keyboard
-            self.range_text.value = self.configuration.name
         else:
             configuration = self.app_state.instrument_configuration
             self.fretboard_visualizer = FretboardVisualizer(
@@ -386,10 +410,19 @@ class KeyboardView(ft.Container):
             )
             self._refresh_study_material()
             self.instrument_display.content = self.fretboard_visualizer
-            self.range_text.value = (
-                f"{configuration.instrument_type.value} · "
-                f"{configuration.string_count} strings · {configuration.tuning_name}"
-            )
+        self._update_instrument_designation(mode)
+
+    def _update_instrument_designation(self, mode: str) -> None:
+        """Show the active keyboard or fretboard configuration above the selection."""
+        if mode == "Keyboard":
+            self.range_text.value = self.configuration.name
+            return
+
+        configuration = self.app_state.instrument_configuration
+        self.range_text.value = (
+            f"{configuration.instrument_type.value} · "
+            f"{configuration.string_count} strings · {configuration.tuning_name}"
+        )
 
     def _on_note_selected(self, midi_number: int) -> None:
         """Play and select the exact note clicked on the instrument."""
