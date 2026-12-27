@@ -340,6 +340,28 @@ def test_playback_failure_allows_retry_without_starting_timer(session_context):
     assert session._question_started_at is not None
 
 
+def test_replay_restarts_answer_timing_after_audio_completes(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+
+    session.play_question()
+    _complete_latest_playback(sample_player)
+    first_start = session._question_started_at
+    assert first_start is not None
+
+    session.replay()
+
+    assert session.is_playback_pending is True
+    assert session.is_playback_ready is False
+    assert session._question_started_at is None
+
+    _complete_latest_playback(sample_player)
+
+    assert session.is_playback_pending is False
+    assert session.is_playback_ready is True
+    assert session._question_started_at is not None
+
+
 def test_stale_playback_error_does_not_change_new_question(session_context):
     session = session_context["session"]
     sample_player = session_context["sample_player"]

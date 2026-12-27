@@ -119,6 +119,8 @@ class EarTrainingView(ft.Container):
             or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
             or question_generation != self.session.question_generation
             or self.session.is_answered
+            or self.session.is_playback_pending
+            or self.session.is_playback_ready
         ):
             return
 
@@ -264,10 +266,10 @@ class EarTrainingView(ft.Container):
                         ft.Button(
                             content=ft.Text("Submit Answer"),
                             disabled=(
-                        self.session.is_answered
-                        or self.session.is_playback_pending
-                        or not self.session.is_playback_ready
-                    ),
+                                self.session.is_answered
+                                or self.session.is_playback_pending
+                                or not self.session.is_playback_ready
+                            ),
                             on_click=lambda _: self._submit_typed_answer(),
                             style=ft.ButtonStyle(
                                 bgcolor=ft.Colors.CYAN_800,

@@ -22,7 +22,7 @@ from domain.ear_training_engine import (
     EarTrainingQuestionGenerator,
     ExerciseType,
 )
-from dsp.sample_player import SamplePlayer
+from dsp.sample_player import PlaybackHandle, SamplePlayer
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,7 @@ class EarTrainingSession:
         self.playback_error: str | None = None
         self.on_playback_state_change: Callable[[], None] | None = None
         self._playback_request_id = 0
-        self._active_playback_handle = None
+        self._active_playback_handle: PlaybackHandle | None = None
         self._playback_lock = threading.Lock()
 
         self._loaded_player_id = self.app_state.active_player_id
