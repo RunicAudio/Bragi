@@ -164,7 +164,7 @@ def test_scale_scoring_assigns_frames_to_their_timed_note_windows():
         for offset in (0.1, 0.25, 0.4):
             timestamps.append(10.0 + index * cycle + offset)
             analyses.append(analysis(target))
-    result = score_vocal_attempt(reference, analyses, timestamps)
+    result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.overall_score == 100.0
     assert result.completion_score == 100.0
     assert result.note_scores == (100.0,) * 15
@@ -182,7 +182,7 @@ def test_scale_missing_note_reduces_completion_and_total_score():
             continue
         timestamps.append(10.0 + index * cycle + 0.2)
         analyses.append(analysis(target))
-    result = score_vocal_attempt(reference, analyses, timestamps)
+    result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.completion_score == pytest.approx(100 * 14 / 15)
     assert result.overall_score == pytest.approx(100 * 14 / 15)
 
@@ -197,7 +197,7 @@ def test_scale_wrong_note_is_scored_against_only_its_own_slot():
     ]
     analyses = [analysis(note) for note in reference.target_midi_notes]
     analyses[3] = analysis(reference.target_midi_notes[3] + 1)
-    result = score_vocal_attempt(reference, analyses, timestamps)
+    result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.note_scores[3] == 0.0
     assert result.overall_score < 100.0
 
