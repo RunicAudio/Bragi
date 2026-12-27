@@ -284,6 +284,25 @@ def test_retry_preserves_previously_completed_exercise_score():
     )
 
 
+
+def test_lower_scoring_retry_does_not_replace_best_exercise_score():
+    controller, audio_engine, player = make_controller()
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    for _ in range(20):
+        audio_engine.emit(make_analysis(midi_number=69))
+    controller.finish_exercise()
+
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    for _ in range(20):
+        audio_engine.emit(make_analysis(midi_number=70))
+    retry_score = controller.finish_exercise()
+
+    assert retry_score.overall_score == 0.0
+    assert controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == 100.0
+
+
 def test_assessment_reports_missing_required_exercises():
     controller, _, _ = make_controller()
     controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] = 100.0
