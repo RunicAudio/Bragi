@@ -170,7 +170,9 @@ def test_retry_preserves_previously_completed_exercise_score():
     previous_score = controller.exercise_scores[VocalExerciseType.PITCH_MATCHING]
 
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
-    assert controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == previous_score
+    assert (
+        controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == previous_score
+    )
 
 
 def test_assessment_reports_missing_required_exercises():
