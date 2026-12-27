@@ -6,7 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Let the player choose an instrument and edit its string tuning."""
+"""Configure keyboard size or a fretted instrument and its string tuning."""
 
 import flet as ft
 
@@ -24,7 +24,7 @@ from domain.instrument_definitions import (
 
 
 class InstrumentModal(ft.AlertDialog):
-    """Configure the active player's instrument and string tuning."""
+    """Configure the active player's keyboard or fretted instrument."""
 
     def __init__(self) -> None:
         self.app_state = AppState.get_instance()
@@ -124,6 +124,13 @@ class InstrumentModal(ft.AlertDialog):
             on_change=self._on_tuning_mode_changed,
         )
 
+        self.tuning_divider = ft.Divider(visible=False)
+        self.tuning_heading = ft.Text(
+            "Tuning Configuration",
+            weight=ft.FontWeight.BOLD,
+            visible=False,
+        )
+
         self.string_editor = ft.Column(
             controls=[],
             spacing=8,
@@ -157,11 +164,8 @@ class InstrumentModal(ft.AlertDialog):
                         self.instrument_dropdown,
                         self.string_count_dropdown,
                         self.fret_count_field,
-                        ft.Divider(),
-                        ft.Text(
-                            "Tuning Configuration",
-                            weight=ft.FontWeight.BOLD,
-                        ),
+                        self.tuning_divider,
+                        self.tuning_heading,
                         self.tuning_mode,
                         self.string_editor,
                         self.error_text,
@@ -200,6 +204,8 @@ class InstrumentModal(ft.AlertDialog):
             self.string_count_dropdown,
             self.fret_count_field,
             self.tuning_mode,
+            self.tuning_divider,
+            self.tuning_heading,
             self.string_editor,
         ):
             control.visible = not is_keyboard
