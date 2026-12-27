@@ -354,7 +354,6 @@ class KeyboardView(ft.Container):
             )
             self.instrument_display.content = self.keyboard
             self.range_text.value = self.configuration.name
-            self._refresh_study_material(preserve_selected_note=True)
         else:
             configuration = self.app_state.instrument_configuration
             self.fretboard_visualizer = FretboardVisualizer(
@@ -368,7 +367,6 @@ class KeyboardView(ft.Container):
                 f"{configuration.instrument_type.value} · "
                 f"{configuration.string_count} strings · {configuration.tuning_name}"
             )
-            self._refresh_study_material(preserve_selected_note=True)
 
     def _on_note_selected(self, midi_number: int) -> None:
         """Update the selected-note summary after a key is clicked."""
@@ -376,7 +374,6 @@ class KeyboardView(ft.Container):
         self.selected_root_note = CHROMATIC_SHARPS[midi_number % 12]
         self.root_dropdown.value = self.selected_root_note
         self._refresh_study_material(preserve_selected_note=True)
-        self._update_selected_note()
         if self._is_mounted():
             self.update()
 
