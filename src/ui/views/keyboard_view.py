@@ -11,7 +11,6 @@
 import flet as ft
 
 from domain.keyboard_definitions import (
-    KeyboardConfiguration,
     get_keyboard_configuration,
 )
 from domain.music_theory import MusicTheory
