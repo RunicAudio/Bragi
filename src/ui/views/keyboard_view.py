@@ -263,6 +263,12 @@ class KeyboardView(ft.Container):
         matching_notes = [midi for midi in key_range if midi % 12 == root_pc]
         if not matching_notes:
             self.btn_practice.disabled = True
+            self.keyboard.set_highlighted_pitch_classes(set(pitch_classes), root_pc)
+            if self.app_state.study_instrument_mode == "Fretboard":
+                self.fretboard_visualizer.set_highlights(
+                    pitch_classes=set(pitch_classes),
+                    root_pitch_class=root_pc,
+                )
             self.selected_note_text.value = self.selected_root_note
             self.selected_note_details.value = (
                 "No playable root note or octave is available on this configuration."
