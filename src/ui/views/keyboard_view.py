@@ -84,6 +84,8 @@ class KeyboardView(ft.Container):
         self.btn_practice = ft.Button(
             content=ft.Text("Practice in Trainer"),
             icon=ft.Icons.PLAY_ARROW,
+            width=190,
+            height=42,
             on_click=self._practice_in_trainer,
         )
 
@@ -126,9 +128,7 @@ class KeyboardView(ft.Container):
             width=300,
             padding=ft.Padding.symmetric(horizontal=18, vertical=12),
             bgcolor=ft.Colors.with_opacity(0.8, "#282A36"),
-            border=ft.Border.all(
-                1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)
-            ),
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.4, ft.Colors.CYAN_300)),
             border_radius=12,
         )
         self.selection_summary = ft.Column(
@@ -203,7 +203,6 @@ class KeyboardView(ft.Container):
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     wrap=True,
                 ),
-                self.btn_practice,
                 ft.Text(
                     "Instrument",
                     size=18,
@@ -212,8 +211,16 @@ class KeyboardView(ft.Container):
                 ),
                 ft.Row(
                     controls=[self.instrument_display],
+                    width=ft.infinity,
+                    alignment=ft.MainAxisAlignment.CENTER,
                     scroll=ft.ScrollMode.AUTO,
                     vertical_alignment=ft.CrossAxisAlignment.START,
+                ),
+                ft.Row(
+                    controls=[self.btn_practice],
+                    width=ft.infinity,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 ft.Text(
                     "Choose a study material and root note to highlight its "
