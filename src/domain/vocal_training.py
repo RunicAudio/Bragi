@@ -9,7 +9,7 @@
 """Define Vocal Trainer exercises and cumulative academic-level curricula."""
 
 from dataclasses import dataclass
-from enum import IntEnum, StrEnum
+from enum import Enum, IntEnum
 
 
 class VocalistLevel(IntEnum):
@@ -21,7 +21,7 @@ class VocalistLevel(IntEnum):
     SENIOR = 4
 
 
-class VocalExerciseType(StrEnum):
+class VocalExerciseType(str, Enum):
     """Stable identifiers for vocal exercise categories."""
 
     PITCH_MATCHING = "pitch_matching"
