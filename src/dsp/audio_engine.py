@@ -863,9 +863,8 @@ class AudioEngine:
                 # Vocal analysis is opt-in and shares this worker's PCM window.
                 # It never runs in the PortAudio callback or alters guitar DSP.
                 vocal_listener = self._get_vocal_analysis_listener()
-                if (
-                    vocal_listener is not None
-                    and self._consume_vocal_warmup_samples(vocal_listener, n_samples)
+                if vocal_listener is not None and self._consume_vocal_warmup_samples(
+                    vocal_listener, n_samples
                 ):
                     try:
                         with self._vocal_analyzer_lock:
