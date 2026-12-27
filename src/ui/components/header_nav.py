@@ -53,7 +53,7 @@ class HeaderNav(ft.Container):
         self.btn_ear.tooltip = "Ear Training"
         self.btn_keyboard = self._make_nav_btn(
             "📚 Study",
-            ActiveViewMode.KEYBOARD,
+            ActiveViewMode.STUDY,
         )
         self.btn_keyboard.tooltip = "Study"
         self.btn_analytics = self._make_nav_btn(
@@ -219,7 +219,7 @@ class HeaderNav(ft.Container):
             (self.btn_trainer, ActiveViewMode.TRAINER),
             (self.btn_tuner, ActiveViewMode.TUNER),
             (self.btn_ear, ActiveViewMode.EAR_TRAINING),
-            (self.btn_keyboard, ActiveViewMode.KEYBOARD),
+            (self.btn_keyboard, ActiveViewMode.STUDY),
             (self.btn_analytics, ActiveViewMode.ANALYTICS),
         ]
 
