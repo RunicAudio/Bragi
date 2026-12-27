@@ -83,7 +83,7 @@ class KeyboardVisualizer(ft.Container):
         self.key_controls = {}
         self.content = self._build_keyboard()
 
-        if self.page is not None:
+        if self._is_mounted():
             self.update()
 
         return True
@@ -112,8 +112,17 @@ class KeyboardVisualizer(ft.Container):
         self.selected_midi_number = midi_number
         self.content = self._build_keyboard()
 
-        if self.page is not None:
+        if self._is_mounted():
             self.update()
+
+    def _is_mounted(self) -> bool:
+        """Return whether this control is attached to a Flet page."""
+        parent = self
+        while parent is not None:
+            if isinstance(parent, ft.Page):
+                return True
+            parent = parent.parent
+        return False
 
     def _build_keyboard(self) -> ft.Stack:
         """Build white keys first, then overlay the shorter black keys."""
