@@ -58,10 +58,7 @@ def test_freshman_curriculum_lists_all_required_exercises():
         "Scale Singing",
     ]
     assert names == expected
-    assert len(names) == len(
-        get_curriculum(VocalistLevel.FRESHMAN).required_exercises
-    )
-
+    assert len(names) == len(get_curriculum(VocalistLevel.FRESHMAN).required_exercises)
 
 
 def test_freshman_workspace_exposes_each_required_exercise():

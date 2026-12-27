@@ -78,9 +78,7 @@ def test_vocal_progress_and_attempts_are_player_scoped(db):
     second_player = db.create_player("Second Player")
     _record_attempt(db, value=91.0, player_id=1)
 
-    assert db.get_vocal_best_scores(1) == {
-        VocalExerciseType.PITCH_MATCHING: 91.0
-    }
+    assert db.get_vocal_best_scores(1) == {VocalExerciseType.PITCH_MATCHING: 91.0}
     assert db.get_vocal_best_scores(second_player) == {}
 
 
@@ -192,9 +190,7 @@ def test_vocal_progress_and_scores_survive_database_reinitialization(db):
         "current_level": 2,
         "unlocked_level": 2,
     }
-    assert reopened.get_vocal_best_scores() == {
-        VocalExerciseType.PITCH_MATCHING: 88.0
-    }
+    assert reopened.get_vocal_best_scores() == {VocalExerciseType.PITCH_MATCHING: 88.0}
     assert reopened.get_vocal_assessments()[0]["passed"] is True
 
 

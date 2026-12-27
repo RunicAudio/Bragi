@@ -360,7 +360,9 @@ class VocalTrainerView(ft.Container):
             self.target_text.value = "Target MIDI notes: " + " · ".join(
                 str(note) for note in reference.target_midi_notes
             )
-            self.status_text.value = "Playing reference… recording will start afterward."
+            self.status_text.value = (
+                "Playing reference… recording will start afterward."
+            )
             self._set_exercise_controls(active=True, recording=False)
             self.live_note.value = "—"
             self.live_details.value = "Waiting for reference playback to finish"
@@ -373,7 +375,9 @@ class VocalTrainerView(ft.Container):
         """Stop capture and show the completed exercise score."""
         try:
             score = self.controller.finish_exercise()
-            self.status_text.value = "Exercise scored. Retry or continue with another exercise."
+            self.status_text.value = (
+                "Exercise scored. Retry or continue with another exercise."
+            )
             self.score_text.value = (
                 f"Latest score: {score.overall_score:.1f}%  |  "
                 f"Pitch: {score.pitch_accuracy_score:.1f}%  |  "

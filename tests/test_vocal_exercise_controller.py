@@ -129,7 +129,6 @@ def test_shared_analysis_is_scored_after_recording_finishes():
     assert controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == 100.0
 
 
-
 def test_analysis_callback_is_dispatched_after_shared_result_is_recorded():
     dispatched = []
     observed = []
@@ -282,7 +281,6 @@ def test_retry_preserves_previously_completed_exercise_score():
     assert (
         controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == previous_score
     )
-
 
 
 def test_lower_scoring_retry_does_not_replace_best_exercise_score():

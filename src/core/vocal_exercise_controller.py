@@ -224,6 +224,7 @@ class VocalExerciseController:
                 return
 
         if self.on_analysis is not None:
+
             def notify() -> None:
                 try:
                     self.on_analysis(result)

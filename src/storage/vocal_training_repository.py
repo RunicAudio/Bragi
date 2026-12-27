@@ -375,16 +375,14 @@ class VocalTrainingRepository:
         if not isinstance(result.passed, bool):
             raise ValueError("passed must be a boolean.")
         if not isinstance(result.missing_exercises, tuple) or any(
-            not isinstance(item, VocalExerciseType)
-            for item in result.missing_exercises
+            not isinstance(item, VocalExerciseType) for item in result.missing_exercises
         ):
             raise TypeError(
                 "missing_exercises must be a tuple of VocalExerciseType values."
             )
         required = get_curriculum(result.level).required_exercises
-        if (
-            len(set(result.missing_exercises)) != len(result.missing_exercises)
-            or any(item not in required for item in result.missing_exercises)
+        if len(set(result.missing_exercises)) != len(result.missing_exercises) or any(
+            item not in required for item in result.missing_exercises
         ):
             raise ValueError(
                 "missing_exercises must contain unique required exercises."
