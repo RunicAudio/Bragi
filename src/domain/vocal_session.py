@@ -31,11 +31,13 @@ class VocalSessionState(str, Enum):
 
 @dataclass(frozen=True)
 class VocalExercisePlan:
-    """Reference material and timing constraints for one exercise."""
+    """Reference material and timing constraints for one vocal exercise."""
 
     exercise_type: VocalExerciseType
     target_midi_notes: tuple[int, ...]
     target_duration_seconds: float = 1.0
+    note_duration_seconds: float | None = None
+    gap_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.exercise_type, VocalExerciseType):
@@ -54,6 +56,25 @@ class VocalExercisePlan:
             or self.target_duration_seconds <= 0
         ):
             raise ValueError("Target duration must be a finite positive number.")
+        if self.note_duration_seconds is not None and (
+            isinstance(self.note_duration_seconds, bool)
+            or not isinstance(self.note_duration_seconds, (int, float))
+            or not math.isfinite(self.note_duration_seconds)
+            or self.note_duration_seconds <= 0
+        ):
+            raise ValueError("Note duration must be a finite positive number.")
+        if (
+            isinstance(self.gap_seconds, bool)
+            or not isinstance(self.gap_seconds, (int, float))
+            or not math.isfinite(self.gap_seconds)
+            or self.gap_seconds < 0
+        ):
+            raise ValueError("Gap duration must be a finite non-negative number.")
+        if self.exercise_type == VocalExerciseType.SCALE_SINGING:
+            if self.note_duration_seconds is None:
+                raise ValueError("Scale exercises require note timing information.")
+        elif self.note_duration_seconds is not None or self.gap_seconds != 0:
+            raise ValueError("Per-note timing is only valid for scale exercises.")
 
 
 @dataclass(frozen=True)
@@ -67,6 +88,9 @@ class VocalExerciseAttempt:
     started_at: float
     completed_at: float
     analyses: tuple[VocalPitchAnalysis, ...]
+    analysis_timestamps: tuple[float, ...]
+    note_duration_seconds: float | None = None
+    gap_seconds: float = 0.0
 
     @property
     def elapsed_seconds(self) -> float:
@@ -110,6 +134,7 @@ class VocalTrainingSession:
         self._started_at: float | None = None
         self._last_timestamp: float | None = None
         self._analyses: list[VocalPitchAnalysis] = []
+        self._analysis_timestamps: list[float] = []
         self._lock = threading.RLock()
 
     def begin_exercise(
@@ -136,6 +161,7 @@ class VocalTrainingSession:
             self._started_at = now
             self._last_timestamp = now
             self._analyses = []
+            self._analysis_timestamps = []
             self.state = VocalSessionState.ACTIVE
 
     def process_frame(
@@ -154,6 +180,7 @@ class VocalTrainingSession:
                 raise ValueError("Frame timestamps must not move backwards.")
             result = self.analyzer.analyze_frame(pcm_frame, timestamp=now)
             self._analyses.append(result)
+            self._analysis_timestamps.append(now)
             self._last_timestamp = now
             return result
 
@@ -178,6 +205,9 @@ class VocalTrainingSession:
                 started_at=self._started_at if self._started_at is not None else now,
                 completed_at=now,
                 analyses=tuple(self._analyses),
+                analysis_timestamps=tuple(self._analysis_timestamps),
+                note_duration_seconds=self.active_plan.note_duration_seconds,
+                gap_seconds=self.active_plan.gap_seconds,
             )
             self.state = VocalSessionState.EXERCISE_COMPLETE
             self._last_timestamp = now
@@ -193,6 +223,7 @@ class VocalTrainingSession:
             self._started_at = None
             self._last_timestamp = None
             self._analyses = []
+            self._analysis_timestamps = []
             self.state = VocalSessionState.CANCELLED
 
     def reset(self) -> None:
@@ -205,4 +236,5 @@ class VocalTrainingSession:
             self._started_at = None
             self._last_timestamp = None
             self._analyses = []
+            self._analysis_timestamps = []
             self.state = VocalSessionState.IDLE
