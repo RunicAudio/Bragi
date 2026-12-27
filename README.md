@@ -49,7 +49,7 @@ When you first open Bragi:
 2. **Set up your instrument.** Open **Config** and choose your instrument and tuning.
 3. **Connect your instrument.** Open **Audio Input** and select the input your instrument is connected to.
 4. **Check your tuning.** Open Tuner and play one string at a time.
-5. **Explore keyboard notes.** Open Study, choose Keyboard or Fretboard, and explore the selected instrument. Use Config to set its exact configuration.
+5. **Study musical material.** Open Study, choose Keyboard or Fretboard, then explore notes, scales, chords, or arpeggios. Use Config to set the exact instrument configuration.
 6. **Start practising.** Open Trainer or Ear Training and choose an exercise.
 7. **Review your progress.** Visit Analytics to see your results.
 
