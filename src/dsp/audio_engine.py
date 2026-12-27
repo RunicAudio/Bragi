@@ -841,7 +841,8 @@ class AudioEngine:
                                 self._pcm_buffer,
                                 timestamp=time.monotonic(),
                             )
-                        vocal_listener(vocal_result)
+                        if self._get_vocal_analysis_listener() is vocal_listener:
+                            vocal_listener(vocal_result)
                     except Exception as error:
                         self._log_throttled_error(
                             "vocal_analysis",
