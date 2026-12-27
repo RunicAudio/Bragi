@@ -108,6 +108,7 @@ class FretboardVisualizer(ft.Container):
             for position in self._positions
         }
         self._highlighted_pitch_classes: set[int] = set()
+        self._root_pitch_class: int | None = None
         self._target_midi_number: int | None = None
         self._live_midi_number: int | None = None
         self._live_is_acceptable: bool | None = None
@@ -370,6 +371,8 @@ class FretboardVisualizer(ft.Container):
             return self.LIVE_GOOD if self._live_is_acceptable else self.LIVE_BAD
         if position.midi_number == self._target_midi_number:
             return self.TARGET
+        if position.pitch_class == self._root_pitch_class:
+            return self.ROOT
         if position.pitch_class in self._highlighted_pitch_classes:
             return self.SCALE
         return None
@@ -504,6 +507,7 @@ class FretboardVisualizer(ft.Container):
         live_midi_number: int | None = None,
         live_is_acceptable: bool | None = None,
         target_string_number: int | None = None,
+        root_pitch_class: int | None = None,
     ) -> None:
         """Update the transparent marker layer without rebuilding the neck."""
         valid_string_numbers = {string.string_number for string in self._strings}
@@ -535,11 +539,19 @@ class FretboardVisualizer(ft.Container):
             ):
                 raise ValueError(f"{label} must be an integer from 0 to 127.")
 
+        if root_pitch_class is not None and (
+            not isinstance(root_pitch_class, int)
+            or isinstance(root_pitch_class, bool)
+            or not 0 <= root_pitch_class <= 11
+        ):
+            raise ValueError("root_pitch_class must be from 0 to 11.")
+
         if live_is_acceptable is not None and not isinstance(live_is_acceptable, bool):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
         self._target_string_number = target_string_number
         self._highlighted_pitch_classes = highlighted_pcs
+        self._root_pitch_class = root_pitch_class
         self._target_midi_number = target_midi_number
         self._live_midi_number = live_midi_number
         self._live_is_acceptable = live_is_acceptable
