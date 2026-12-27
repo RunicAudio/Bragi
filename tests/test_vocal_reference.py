@@ -58,6 +58,19 @@ def test_pitch_matching_generates_one_note_with_default_timing():
     assert reference.to_session_plan().target_midi_notes == (69,)
 
 
+def test_scale_session_plan_preserves_reference_timing():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60,
+    )
+
+    plan = reference.to_session_plan()
+
+    assert plan.note_duration_seconds == reference.note_duration_seconds
+    assert plan.gap_seconds == reference.gap_seconds
+    assert plan.target_midi_notes == reference.target_midi_notes
+
+
 def test_sustained_note_uses_longer_vocal_target_duration():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE,
