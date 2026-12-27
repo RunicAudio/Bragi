@@ -148,6 +148,8 @@ class VocalTrainingRepository:
         if completed < started:
             raise ValueError("completed_at cannot precede started_at.")
 
+        if not isinstance(score.note_scores, tuple):
+            raise ValueError("note_scores must be a tuple.")
         percentages = (
             score.overall_score,
             score.pitch_accuracy_score,
@@ -156,13 +158,17 @@ class VocalTrainingRepository:
             score.completion_score,
             *score.note_scores,
         )
-        if any(
-            isinstance(value, bool)
-            or not isinstance(value, (int, float))
-            or not math.isfinite(value)
-            or not 0.0 <= value <= 100.0
-            for value in percentages
-        ):
+        try:
+            invalid_percentage = any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or not 0.0 <= value <= 100.0
+                for value in percentages
+            )
+        except OverflowError:
+            invalid_percentage = True
+        if invalid_percentage:
             raise ValueError("Score components must be finite percentages from 0 to 100.")
         for name, value in (
             ("voiced_frame_count", score.voiced_frame_count),
@@ -306,21 +312,33 @@ class VocalTrainingRepository:
             raise TypeError("result must be a VocalAssessmentResult")
         self._validate_level(result.level)
         self._validate_level(result.unlocked_level, "unlocked_level")
-        if (
-            isinstance(result.overall_score, bool)
-            or not isinstance(result.overall_score, (int, float))
-            or not math.isfinite(result.overall_score)
-            or not 0.0 <= result.overall_score <= 100.0
-        ):
+        try:
+            valid_score = (
+                not isinstance(result.overall_score, bool)
+                and isinstance(result.overall_score, (int, float))
+                and math.isfinite(result.overall_score)
+                and 0.0 <= result.overall_score <= 100.0
+            )
+        except OverflowError:
+            valid_score = False
+        if not valid_score:
             raise ValueError("Assessment score must be a finite percentage from 0 to 100.")
         if not isinstance(result.passed, bool):
             raise ValueError("passed must be a boolean.")
-        if any(not isinstance(item, VocalExerciseType) for item in result.missing_exercises):
-            raise TypeError("missing_exercises must contain VocalExerciseType values.")
-        if result.passed and result.missing_exercises:
-            raise ValueError("A passing assessment cannot have missing required exercises.")
-        if result.passed and result.overall_score < 80.0:
-            raise ValueError("A passing assessment must meet the 80% threshold.")
+        if not isinstance(result.missing_exercises, tuple) or any(
+            not isinstance(item, VocalExerciseType)
+            for item in result.missing_exercises
+        ):
+            raise TypeError("missing_exercises must be a tuple of VocalExerciseType values.")
+        required = get_curriculum(result.level).required_exercises
+        if (
+            len(set(result.missing_exercises)) != len(result.missing_exercises)
+            or any(item not in required for item in result.missing_exercises)
+        ):
+            raise ValueError("missing_exercises must contain unique required exercises.")
+        expected_pass = not result.missing_exercises and result.overall_score >= 80.0
+        if result.passed != expected_pass:
+            raise ValueError("Assessment pass status does not match its score and completion.")
 
         with self._db_manager._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
