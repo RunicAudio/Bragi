@@ -181,14 +181,15 @@ def score_vocal_attempt(
 
 def _stability_score(attempt: VocalExerciseAttempt) -> float:
     """Convert the final vibrato-aware residual stability measurement to 0–100."""
-    stable_frames = [
+    voiced_stability = [
         analysis.pitch_stability_cents
         for analysis in attempt.analyses
-        if analysis.is_voiced and analysis.pitch_stability_cents > 0
+        if analysis.is_voiced and analysis.midi_number >= 0
     ]
-    if len(stable_frames) < 3:
+    # The analyzer needs at least 12 voiced frames before this measurement is valid.
+    if len(voiced_stability) < 12:
         return 0.0
-    residual_cents = median(stable_frames[-5:])
+    residual_cents = median(voiced_stability[-5:])
     return max(
         0.0,
         min(100.0, 100.0 * (1.0 - max(0.0, residual_cents - 10.0) / 50.0)),
