@@ -41,7 +41,7 @@ class VocalExercisePlan:
         if not isinstance(self.exercise_type, VocalExerciseType):
             raise TypeError("exercise_type must be a VocalExerciseType")
         if not self.target_midi_notes:
-            raise ValueError("An exercise plan must contain at least one target note.")
+            raise ValueError("Target MIDI notes must contain at least one note.")
         if any(
             isinstance(note, bool) or not isinstance(note, int) or not 0 <= note <= 127
             for note in self.target_midi_notes
@@ -157,7 +157,9 @@ class VocalTrainingSession:
             self._last_timestamp = now
             return result
 
-    def finish_exercise(self, completed_at: float | None = None) -> VocalExerciseAttempt:
+    def finish_exercise(
+        self, completed_at: float | None = None
+    ) -> VocalExerciseAttempt:
         """Finish the active attempt and return its immutable analysis record."""
         with self._lock:
             if self.state != VocalSessionState.ACTIVE or self.active_plan is None:
