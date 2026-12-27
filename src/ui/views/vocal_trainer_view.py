@@ -428,6 +428,8 @@ class VocalTrainerView(ft.Container):
 
     def _handle_analysis(self, result: VocalPitchAnalysis) -> None:
         """Update live pitch feedback at a bounded UI refresh rate."""
+        if self.controller.state != VocalExerciseState.RECORDING:
+            return
         now = time.monotonic()
         if now - self._last_live_update < 0.10:
             return
