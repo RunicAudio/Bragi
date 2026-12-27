@@ -100,9 +100,10 @@ class HelpModal(ft.AlertDialog):
             ),
             self._section(
                 "Home",
-                "Home is your starting point. The four circles take you to the main tools.",
+                "Home is your starting point. The five circles take you to the main learning and practice tools.",
                 [
                     "Select Trainer to practise notes, chords, and scales with your instrument.",
+                    "Select Keyboard to explore note names on 37-, 61-, 73-, and 88-key keyboards.",
                     "Select Tuner to check whether your instrument strings are in tune.",
                     "Select Ear Training to practise hearing and naming notes, intervals, and chords.",
                     "Select Analytics to see your practice results and progress.",
@@ -119,6 +120,16 @@ class HelpModal(ft.AlertDialog):
                     "Scale Recognition: play each note Bragi asks for, one after another, to complete the scale.",
                     "Watch Live Detected to see what Bragi hears. Use Skip Target for a new challenge or Hint & Theory for an explanation. "
                     "Change the Auto-Advance Timing if you want Bragi to wait longer before accepting a note.",
+                ],
+            ),
+            self._section(
+                "Keyboard Study",
+                "Keyboard Study is a visual guide to the notes on a piano-style keyboard.",
+                [
+                    "Choose 37, 61, 73, or 88 keys from the Keyboard Size selector.",
+                    "Select any white or black key to see its note name and MIDI note number.",
+                    "Use the horizontal scrollbar to explore the full keyboard when the window is narrow.",
+                    "This first version is for visual note exploration. MIDI input and recorded keyboard exercises are planned for a later stage.",
                 ],
             ),
             self._section(
