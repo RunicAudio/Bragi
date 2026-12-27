@@ -176,6 +176,28 @@ def test_passing_assessment_unlocks_sophomore_and_persists(db):
     assert db.get_vocal_training_progress()["current_level"] == 2
 
 
+def test_vocal_progress_and_scores_survive_database_reinitialization(db):
+    _record_attempt(db, value=88.0)
+    db.record_vocal_assessment(
+        evaluate_vocal_assessment(
+            VocalistLevel.FRESHMAN,
+            {exercise: 84.0 for exercise in FRESHMAN_EXERCISES},
+        )
+    )
+    db.set_vocal_training_level(VocalistLevel.SOPHOMORE)
+
+    reopened = DatabaseManager()
+
+    assert reopened.get_vocal_training_progress() == {
+        "current_level": 2,
+        "unlocked_level": 2,
+    }
+    assert reopened.get_vocal_best_scores() == {
+        VocalExerciseType.PITCH_MATCHING: 88.0
+    }
+    assert reopened.get_vocal_assessments()[0]["passed"] is True
+
+
 def test_incomplete_assessment_is_recorded_as_failed(db):
     result = evaluate_vocal_assessment(
         VocalistLevel.FRESHMAN,
