@@ -129,7 +129,7 @@ class HelpModal(ft.AlertDialog):
                     "Choose Keyboard or Fretboard in Study. Open Config to set the exact keyboard size or fretted instrument, string count, and tuning. Choose Single Notes, Scales, Chords, or Arpeggios, then select a root and quality. Use Practice in Trainer to test the selected material.",
                     "Select any white or black key to see its note name and MIDI note number.",
                     "Use the horizontal scrollbar to explore the full keyboard when the window is narrow.",
-                    "This first version is for visual note exploration. MIDI input and recorded keyboard exercises are planned for a later stage.",
+                    "Study provides visual exploration and transfers the selected material into Trainer. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage.",
                 ],
             ),
             self._section(
