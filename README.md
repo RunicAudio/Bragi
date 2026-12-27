@@ -7,14 +7,14 @@ Bragi is a desktop music-learning app for guitar, bass, ukulele, banjo, and pian
 Bragi includes:
 
 - **Trainer** — practise notes, chords, arpeggios, and scales with your fretted instrument.
-- **Keyboard Study** — explore note names on 37-, 61-, 73-, and 88-key keyboards.
+- **Study** — explore note names on a keyboard or configured fretboard.
 - **Tuner** — check the tuning of any string.
 - **Ear Training** — practise identifying notes, intervals, and chords by listening.
 - **Hint & Theory** — understand notes, scales, chords, and arpeggios with musical explanations and visual fretboard maps.
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
 
-Trainer and Tuner currently focus on fretted-string instruments. Keyboard Study provides a visual keyboard reference; MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
+Trainer and Tuner currently focus on fretted-string instruments. Study currently provides a visual keyboard reference and is being expanded to support fretboard exploration. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
 
 **Current version: 1.0.2**
 
@@ -49,7 +49,7 @@ When you first open Bragi:
 2. **Set up your instrument.** Open **Config** and choose your instrument and tuning.
 3. **Connect your instrument.** Open **Audio Input** and select the input your instrument is connected to.
 4. **Check your tuning.** Open Tuner and play one string at a time.
-5. **Explore keyboard notes.** Open Keyboard Study, choose a keyboard size, and select keys to see their note names.
+5. **Explore keyboard notes.** Open Study, choose Keyboard or Fretboard, and explore the selected instrument. Use Config to set its exact configuration.
 6. **Start practising.** Open Trainer or Ear Training and choose an exercise.
 7. **Review your progress.** Visit Analytics to see your results.
 
@@ -57,7 +57,7 @@ You need an audio input connected to your instrument to use Trainer and Tuner. *
 
 ### Need more help?
 
-Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Keyboard Study, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
+Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Study, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
 
 Active Recall also has its own **Answer Guide**, which explains how to enter answers.
 
@@ -67,7 +67,7 @@ Active Recall also has its own **Answer Guide**, which explains how to enter ans
 
 ### Home
 
-Home is the starting point for the main learning and practice tools. Use the navigation controls to open Trainer, Keyboard Study, Tuner, Ear Training, or Analytics.
+Home is the starting point for the main learning and practice tools. Use the navigation controls to open Trainer, Study, Tuner, Ear Training, or Analytics.
 
 The main settings are available in the header:
 
@@ -130,7 +130,7 @@ The fretboard also has decorative inlay markers that spell **BRAGI** across the 
 
 The Hint & Theory dialog also explains note names, scale formulas, chord construction, intervals, and practical musical uses. Chord and arpeggio exercises include **Guide Me** for progressive clues and **Show Me the Answer** for the complete explanation.
 
-### Keyboard Study
+### Study
 
 Keyboard Study provides an interactive visual reference for four common keyboard lengths:
 
@@ -139,7 +139,7 @@ Keyboard Study provides an interactive visual reference for four common keyboard
 - **73 keys:** E1–E7
 - **88 keys:** A0–C8
 
-Choose a size from the Keyboard Size selector. Select any white or black key to display its note name and MIDI note number. The keyboard scales to the available window width and can scroll horizontally when the full range does not fit.
+Choose Keyboard or Fretboard from the Study selector. Open Config to choose the exact keyboard size or configure a fretted instrument, including its string count and tuning. Select a key to display its note name and MIDI number. The keyboard scales to the available window width and can scroll horizontally when the full range does not fit. The fretboard uses the active instrument configuration.
 
 This initial stage focuses on keyboard layout and note recognition. MIDI input, chord and scale exercises, and keyboard practice tracking will be added in later stages.
 
