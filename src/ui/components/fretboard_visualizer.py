@@ -10,6 +10,7 @@
 
 import html
 import math
+from collections.abc import Callable
 
 import flet as ft
 import resvg_py
@@ -69,6 +70,7 @@ class FretboardVisualizer(ft.Container):
         end_fret: int | None = None,
         display_width: int | None = None,
         target_string_number: int | None = None,
+        on_note_selected: Callable[[int], None] | None = None,
     ) -> None:
         if end_fret is None:
             end_fret = configuration.fret_count
@@ -91,6 +93,7 @@ class FretboardVisualizer(ft.Container):
             raise ValueError("display_width must be a positive integer or None.")
 
         self.configuration = configuration
+        self.on_note_selected = on_note_selected
         self.start_fret = start_fret
         self.end_fret = end_fret
         self.display_width = display_width or self.WIDTH
@@ -136,8 +139,9 @@ class FretboardVisualizer(ft.Container):
             anti_alias=True,
             semantics_label="Fretboard note targets and detected notes",
         )
+        self._click_targets = self._build_click_targets()
         self._fretboard_stack = ft.Stack(
-            controls=[self._neck_image, self._marker_image],
+            controls=[self._neck_image, self._marker_image, *self._click_targets],
             width=self.display_width,
             height=self.display_height,
         )
@@ -168,6 +172,45 @@ class FretboardVisualizer(ft.Container):
             live_is_acceptable=live_is_acceptable,
             target_string_number=target_string_number,
         )
+
+    def _build_click_targets(self) -> list[ft.Control]:
+        """Create transparent selectable areas over each note position."""
+        if self.on_note_selected is None:
+            return []
+
+        scale = self.display_width / self.WIDTH
+        targets = []
+        for position in self._positions:
+            string_index = next(
+                index
+                for index, string in enumerate(self._strings)
+                if string.string_number == position.string_number
+            )
+            x = (
+                self.NUT_X - 11
+                if position.fret == 0 and self.start_fret == 0
+                else self._fret_center_x(position.fret) - 11
+            )
+            y = self._string_y(string_index) - 11
+            targets.append(
+                ft.Container(
+                    left=x * scale,
+                    top=y * scale,
+                    width=22 * scale,
+                    height=22 * scale,
+                    bgcolor=ft.Colors.TRANSPARENT,
+                    tooltip=position.note_name,
+                    on_click=lambda e, midi=position.midi_number: (
+                        self._select_note(midi)
+                    ),
+                )
+            )
+        return targets
+
+    def _select_note(self, midi_number: int) -> None:
+        """Notify the owning Study view that a fretboard note was selected."""
+        if self.on_note_selected is not None:
+            self.on_note_selected(midi_number)
 
     def _fret_x(self, fret: float) -> float:
         """Return the equal-tempered physical fret position on the neck."""
@@ -483,6 +526,13 @@ class FretboardVisualizer(ft.Container):
 
         self._fretboard_stack.width = width
         self._fretboard_stack.height = height
+        if self.on_note_selected is not None:
+            self._click_targets = self._build_click_targets()
+            self._fretboard_stack.controls = [
+                self._neck_image,
+                self._marker_image,
+                *self._click_targets,
+            ]
 
         self.width = width
         self.height = height
