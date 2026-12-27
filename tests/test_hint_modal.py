@@ -65,7 +65,7 @@ def test_scale_hint_map_shows_all_scale_tones_and_current_target_note():
     assert visualizer.content.scale_enabled is True
     assert visualizer.content.pan_enabled is True
     assert any(
-        "Zoom in and drag" in control.value
+        "Zoom and drag" in control.value
         for control in content.controls
         if hasattr(control, "value") and isinstance(control.value, str)
     )
