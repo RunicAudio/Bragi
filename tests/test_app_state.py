@@ -1517,7 +1517,7 @@ def test_study_material_transfers_to_trainer(
     else:
         assert state.target_chord_name == expected_chord
         assert state.target_chord_pcs == (
-            {2, 5, 9, 0} if quality == "Dominant 7th" else {2, 5, 9}
+            {2, 6, 9, 0} if quality == "Dominant 7th" else {2, 5, 9}
         )
     assert state.study_trainer_request is True
 
