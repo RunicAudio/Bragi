@@ -331,7 +331,14 @@ class KeyboardView(ft.Container):
                 self.app_state.keyboard_key_count
             )
             self.keyboard.set_configuration(self.configuration)
-            self._refresh_study_material()
+            self.selected_midi_number = min(
+                max(
+                    self.selected_midi_number,
+                    self.configuration.lowest_midi_number,
+                ),
+                self.configuration.highest_midi_number,
+            )
+            self._refresh_study_material(preserve_selected_note=True)
             self.keyboard.set_selected_note(self.selected_midi_number)
             self.keyboard.set_highlighted_pitch_classes(
                 self.app_state.study_pitch_classes,
