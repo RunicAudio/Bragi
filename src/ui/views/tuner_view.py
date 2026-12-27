@@ -114,12 +114,9 @@ class TunerView(ft.Container):
         """Scale the tuner gauge to the available view dimensions."""
 
         size = (e.width, e.height)
-        if (
-            min(size) <= 0
-            or (
-                abs(size[0] - self._last_layout_size[0]) < 2
-                and abs(size[1] - self._last_layout_size[1]) < 2
-            )
+        if min(size) <= 0 or (
+            abs(size[0] - self._last_layout_size[0]) < 2
+            and abs(size[1] - self._last_layout_size[1]) < 2
         ):
             return
 

@@ -501,7 +501,6 @@ def test_constructor_can_show_intended_string_with_exact_target_note():
     assert "#ffb300" in visualizer._marker_image.src
 
 
-
 def test_fretboard_study_distinguishes_root_from_other_chord_tones(visualizer):
     visualizer.set_highlights(
         pitch_classes={0, 4, 7},
@@ -515,7 +514,6 @@ def test_fretboard_study_distinguishes_root_from_other_chord_tones(visualizer):
 def test_fretboard_rejects_invalid_root_pitch_class(visualizer):
     with pytest.raises(ValueError, match="root_pitch_class"):
         visualizer.set_highlights(root_pitch_class=12)
-
 
 
 def test_fretboard_positions_can_be_selected_for_study():

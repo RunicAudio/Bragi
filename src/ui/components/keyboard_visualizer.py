@@ -56,11 +56,7 @@ class KeyboardVisualizer(ft.Container):
 
     def resize_to_width(self, width: float) -> bool:
         """Resize the keys while preserving their musical proportions."""
-        if (
-            not isinstance(width, (int, float))
-            or isinstance(width, bool)
-            or width <= 0
-        ):
+        if not isinstance(width, (int, float)) or isinstance(width, bool) or width <= 0:
             raise ValueError("Keyboard display width must be a positive number.")
 
         resolved_width = float(width)
@@ -182,9 +178,12 @@ class KeyboardVisualizer(ft.Container):
                 width=self.white_key_width,
                 height=self.keyboard_height,
                 bgcolor=(
-                    ft.Colors.AMBER_200 if is_root
-                    else ft.Colors.CYAN_100 if selected
-                    else ft.Colors.LIGHT_BLUE_100 if is_highlighted
+                    ft.Colors.AMBER_200
+                    if is_root
+                    else ft.Colors.CYAN_100
+                    if selected
+                    else ft.Colors.LIGHT_BLUE_100
+                    if is_highlighted
                     else ft.Colors.WHITE
                 ),
                 border=ft.Border.all(1, ft.Colors.BLUE_GREY_500),
@@ -202,9 +201,8 @@ class KeyboardVisualizer(ft.Container):
                 continue
 
             left = (
-                (key.white_key_index + 1) * self.white_key_width
-                - self.black_key_width / 2
-            )
+                key.white_key_index + 1
+            ) * self.white_key_width - self.black_key_width / 2
             self.key_positions[key.midi_number] = left
             selected = key.midi_number == self.selected_midi_number
             is_root = key.midi_number % 12 == self.root_pitch_class
@@ -215,8 +213,10 @@ class KeyboardVisualizer(ft.Container):
                 width=self.black_key_width,
                 height=self.black_key_height,
                 bgcolor=(
-                    ft.Colors.AMBER_400 if selected or is_root
-                    else ft.Colors.BLUE_GREY_400 if is_highlighted
+                    ft.Colors.AMBER_400
+                    if selected or is_root
+                    else ft.Colors.BLUE_GREY_400
+                    if is_highlighted
                     else "#252535"
                 ),
                 border=ft.Border.all(1, "#101018"),

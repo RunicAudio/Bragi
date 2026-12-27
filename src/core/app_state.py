@@ -160,10 +160,9 @@ class AppState:
             raise ValueError("Study root MIDI number must be from 0 to 127.")
         from domain.music_theory import MusicTheory
 
-        if (
-            not isinstance(root_note, str)
-            or root_midi_number % 12 != MusicTheory.note_to_pitch_class(root_note)
-        ):
+        if not isinstance(
+            root_note, str
+        ) or root_midi_number % 12 != MusicTheory.note_to_pitch_class(root_note):
             raise ValueError("Study root note and MIDI number must match.")
         self.study_material_type = material_type
         self.study_root_note = root_note
@@ -186,7 +185,9 @@ class AppState:
             )
         elif material == "Scales":
             self.trainer_mode = TrainerSubMode.SCALE_RECOGNITION
-            self.target_scale_name = f"{self.study_root_note} {self.study_material_quality}"
+            self.target_scale_name = (
+                f"{self.study_root_note} {self.study_material_quality}"
+            )
             definition = ScaleDefinition(
                 self.study_root_note,
                 ScaleType(self.study_material_quality),

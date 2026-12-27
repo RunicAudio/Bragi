@@ -142,12 +142,9 @@ class TrainerView(ft.Container):
         """Scale the trainer controls to the space available in the view."""
 
         size = (e.width, e.height)
-        if (
-            min(size) <= 0
-            or (
-                abs(size[0] - self._last_layout_size[0]) < 2
-                and abs(size[1] - self._last_layout_size[1]) < 2
-            )
+        if min(size) <= 0 or (
+            abs(size[0] - self._last_layout_size[0]) < 2
+            and abs(size[1] - self._last_layout_size[1]) < 2
         ):
             return
 

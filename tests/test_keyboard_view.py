@@ -39,9 +39,6 @@ def test_keyboard_note_selection_updates_the_note_summary(monkeypatch):
     assert view.selected_note_details.value == "MIDI note 69"
 
 
-
-
-
 def test_keyboard_sizes_are_configured_in_the_shared_modal():
     modal = InstrumentModal()
 
@@ -51,7 +48,6 @@ def test_keyboard_sizes_are_configured_in_the_shared_modal():
         "73",
         "88",
     ]
-
 
 
 def test_config_modal_switches_between_keyboard_and_fretboard_settings():
@@ -70,16 +66,13 @@ def test_config_modal_switches_between_keyboard_and_fretboard_settings():
     )
 
 
-
 def test_config_modal_supports_seven_string_guitar(monkeypatch):
     modal = InstrumentModal()
     monkeypatch.setattr(modal, "update", lambda: None)
     modal.study_mode_dropdown.value = "Fretboard"
     modal._update_mode_visibility()
 
-    modal._on_string_count_changed(
-        SimpleNamespace(control=SimpleNamespace(value="7"))
-    )
+    modal._on_string_count_changed(SimpleNamespace(control=SimpleNamespace(value="7")))
 
     assert modal.string_count == 7
     assert len(modal.string_fields) == 7

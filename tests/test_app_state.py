@@ -1488,7 +1488,6 @@ def test_ear_training_badges_use_detailed_attempt_analytics(app_state):
     assert "et_b2" in state.unlocked_badge_ids
 
 
-
 @pytest.mark.parametrize(
     ("material", "quality", "expected_mode", "expected_chord"),
     [
@@ -1529,7 +1528,6 @@ def test_study_material_rejects_invalid_pitch_classes(app_state):
         state.set_study_material("Scales", "C", "Major", {12}, 60)
 
 
-
 @pytest.mark.parametrize("key_count", [37, 61, 73, 88])
 def test_keyboard_configuration_is_available_in_shared_app_state(app_state, key_count):
     state, _ = app_state
@@ -1560,7 +1558,6 @@ def test_study_instrument_mode_rejects_unknown_modes(app_state):
 
     with pytest.raises(ValueError, match="Keyboard or Fretboard"):
         state.set_study_instrument_mode("Banjo")
-
 
 
 def test_study_material_rejects_mismatched_root_note_and_midi(app_state):

@@ -22,7 +22,6 @@ from ui.components.keyboard_visualizer import KeyboardVisualizer
 class KeyboardView(ft.Container):
     """Explore notes, scales, chords, and arpeggios across instruments."""
 
-
     def __init__(self) -> None:
         super().__init__()
         self.expand = True
@@ -32,7 +31,9 @@ class KeyboardView(ft.Container):
         self._last_display_width = 0.0
 
         self.app_state = AppState.get_instance()
-        self.configuration = get_keyboard_configuration(self.app_state.keyboard_key_count)
+        self.configuration = get_keyboard_configuration(
+            self.app_state.keyboard_key_count
+        )
         self.selected_midi_number = self.app_state.study_root_midi_number
         self.selected_root_note = self.app_state.study_root_note
         self.selected_material_type = self.app_state.study_material_type
@@ -64,8 +65,7 @@ class KeyboardView(ft.Container):
             width=130,
             value=self.selected_root_note,
             options=[
-                ft.DropdownOption(key=note, text=note)
-                for note in CHROMATIC_SHARPS
+                ft.DropdownOption(key=note, text=note) for note in CHROMATIC_SHARPS
             ],
             on_select=self._on_study_selection_changed,
         )
@@ -247,9 +247,7 @@ class KeyboardView(ft.Container):
             instrument = self.app_state.instrument_configuration
             lowest_midi = min(string.midi_number for string in instrument.strings)
             highest_midi = max(
-                string.midi_number
-                + instrument.fret_count
-                - string.start_fret
+                string.midi_number + instrument.fret_count - string.start_fret
                 for string in instrument.strings
             )
             if self.selected_material_type == "Scales":
@@ -276,7 +274,10 @@ class KeyboardView(ft.Container):
             return
 
         self.btn_practice.disabled = False
-        if not preserve_selected_note or self.selected_midi_number not in matching_notes:
+        if (
+            not preserve_selected_note
+            or self.selected_midi_number not in matching_notes
+        ):
             self.selected_midi_number = min(
                 matching_notes,
                 key=lambda midi: abs(midi - 60),
@@ -309,9 +310,7 @@ class KeyboardView(ft.Container):
             self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
                 self.selected_midi_number
             )
-            descriptor = (
-                " · Middle C" if self.selected_midi_number == 60 else ""
-            )
+            descriptor = " · Middle C" if self.selected_midi_number == 60 else ""
             self.selected_note_details.value = (
                 f"MIDI note {self.selected_midi_number}{descriptor}"
             )
@@ -320,8 +319,7 @@ class KeyboardView(ft.Container):
                 f"{self.selected_root_note} {self.selected_quality}"
             )
             self.selected_note_details.value = (
-                f"{self.selected_material_type} · "
-                f"{len(pitch_classes)} distinct notes"
+                f"{self.selected_material_type} · {len(pitch_classes)} distinct notes"
             )
 
     def _practice_in_trainer(self, e: ft.ControlEvent) -> None:

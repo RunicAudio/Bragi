@@ -63,7 +63,13 @@ class HomeView(ft.Container):
             ("TRAINER", ft.Icons.MUSIC_NOTE, ActiveViewMode.TRAINER, 245, 50),
             ("STUDY", ft.Icons.SCHOOL, ActiveViewMode.STUDY, 430, 185),
             ("TUNER", ft.Icons.TUNE, ActiveViewMode.TUNER, 360, 403),
-            ("EAR TRAINING", ft.Icons.HEADPHONES, ActiveViewMode.EAR_TRAINING, 130, 403),
+            (
+                "EAR TRAINING",
+                ft.Icons.HEADPHONES,
+                ActiveViewMode.EAR_TRAINING,
+                130,
+                403,
+            ),
             ("ANALYTICS", ft.Icons.BAR_CHART, ActiveViewMode.ANALYTICS, 60, 185),
         )
 

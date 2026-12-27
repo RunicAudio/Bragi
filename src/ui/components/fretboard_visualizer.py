@@ -200,8 +200,8 @@ class FretboardVisualizer(ft.Container):
                     height=22 * scale,
                     bgcolor=ft.Colors.TRANSPARENT,
                     tooltip=position.note_name,
-                    on_click=lambda e, midi=position.midi_number: (
-                        self._select_note(midi)
+                    on_click=lambda e, midi=position.midi_number: self._select_note(
+                        midi
                     ),
                 )
             )

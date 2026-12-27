@@ -170,7 +170,6 @@ def test_single_note_prompt_does_not_reveal_assigned_string():
     assert view.txt_target.value == "C4"
 
 
-
 def test_trainer_uses_the_scale_selected_in_study(monkeypatch):
     configuration = object()
     view = TrainerView.__new__(TrainerView)
@@ -220,7 +219,7 @@ def test_trainer_consumes_study_request_when_mode_is_already_active(monkeypatch)
     view.last_advance_time = 0.0
     view._trainer_was_active = True
     view._reset_recognition_timer = Mock()
-    view.page = None
+    monkeypatch.setattr(TrainerView, "page", property(lambda self: None), raising=False)
 
     view._on_view_changed()
 

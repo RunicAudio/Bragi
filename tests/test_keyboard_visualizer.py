@@ -73,6 +73,7 @@ def test_visualizer_selection_updates_the_highlight():
     assert visualizer.selected_midi_number == 61
     assert visualizer.key_controls[61].bgcolor == ft.Colors.AMBER_400
 
+
 def test_visualizer_notifies_view_when_a_key_is_selected():
     selected_notes = []
     visualizer = KeyboardVisualizer(
@@ -118,14 +119,13 @@ def test_visualizer_can_change_keyboard_configuration():
     assert len(visualizer.key_controls) == 88
 
 
-
 def test_visualizer_highlights_root_and_other_pitch_classes():
     visualizer = KeyboardVisualizer(get_keyboard_configuration(37))
     visualizer.set_highlighted_pitch_classes({0, 2, 4, 5, 7, 9, 11}, 0)
 
     assert visualizer.key_controls[60].bgcolor == ft.Colors.AMBER_200
     assert visualizer.key_controls[62].bgcolor == ft.Colors.LIGHT_BLUE_100
-    assert visualizer.key_controls[61].bgcolor == ft.Colors.WHITE
+    assert visualizer.key_controls[61].bgcolor == "#252535"
 
 
 def test_visualizer_rejects_invalid_highlight_pitch_classes():
