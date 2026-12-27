@@ -1560,3 +1560,11 @@ def test_study_instrument_mode_rejects_unknown_modes(app_state):
 
     with pytest.raises(ValueError, match="Keyboard or Fretboard"):
         state.set_study_instrument_mode("Banjo")
+
+
+
+def test_study_material_rejects_mismatched_root_note_and_midi(app_state):
+    state, _ = app_state
+
+    with pytest.raises(ValueError, match="must match"):
+        state.set_study_material("Single Notes", "C", "Major", {0}, 62)
