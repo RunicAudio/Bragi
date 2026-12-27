@@ -79,7 +79,9 @@ class VocalTrainingRepository:
 
     def get_progress(self, player_id: int | None = None) -> dict[str, int]:
         with self._db_manager._get_connection() as conn:
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             row = conn.execute(
                 """
                 SELECT current_level, unlocked_level
@@ -99,9 +101,14 @@ class VocalTrainingRepository:
     ) -> None:
         self._validate_level(level)
         with self._db_manager._get_connection() as conn:
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             row = conn.execute(
-                "SELECT unlocked_level FROM vocal_training_progress WHERE player_id = ?",
+                """
+                SELECT unlocked_level FROM vocal_training_progress
+                WHERE player_id = ?
+                """,
                 (resolved,),
             ).fetchone()
             if row is None:
@@ -145,7 +152,9 @@ class VocalTrainingRepository:
         if not isinstance(score.exercise_type, VocalExerciseType):
             raise TypeError("score.exercise_type must be a VocalExerciseType.")
         if score.exercise_type not in get_curriculum(level).required_exercises:
-            raise ValueError("Exercise is not required by the supplied Vocal Trainer level.")
+            raise ValueError(
+                "Exercise is not required by the supplied Vocal Trainer level."
+            )
         if (
             not isinstance(target_midi_notes, tuple)
             or not target_midi_notes
@@ -156,8 +165,12 @@ class VocalTrainingRepository:
                 for note in target_midi_notes
             )
         ):
-            raise ValueError("target_midi_notes must be a tuple of MIDI notes from 0 to 127.")
-        duration = self._validate_timestamp(target_duration_seconds, "target_duration_seconds")
+            raise ValueError(
+                "target_midi_notes must be a tuple of MIDI notes from 0 to 127."
+            )
+        duration = self._validate_timestamp(
+            target_duration_seconds, "target_duration_seconds"
+        )
         if duration <= 0:
             raise ValueError("target_duration_seconds must be positive.")
         started = self._validate_timestamp(started_at, "started_at")
@@ -186,7 +199,9 @@ class VocalTrainingRepository:
         except OverflowError:
             invalid_percentage = True
         if invalid_percentage:
-            raise ValueError("Score components must be finite percentages from 0 to 100.")
+            raise ValueError(
+                "Score components must be finite percentages from 0 to 100."
+            )
         for name, value in (
             ("voiced_frame_count", score.voiced_frame_count),
             ("total_frame_count", score.total_frame_count),
@@ -198,15 +213,22 @@ class VocalTrainingRepository:
 
         with self._db_manager._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             progress = conn.execute(
-                "SELECT unlocked_level FROM vocal_training_progress WHERE player_id = ?",
+                """
+                SELECT unlocked_level FROM vocal_training_progress
+                WHERE player_id = ?
+                """,
                 (resolved,),
             ).fetchone()
             if progress is None:
                 raise ValueError("Vocal Training progress not found.")
             if int(level) > progress["unlocked_level"]:
-                raise ValueError("Cannot record an attempt for a locked Vocal Trainer level.")
+                raise ValueError(
+                    "Cannot record an attempt for a locked Vocal Trainer level."
+                )
             cursor = conn.execute(
                 """
                 INSERT INTO vocal_exercise_attempts (
@@ -249,14 +271,18 @@ class VocalTrainingRepository:
     ) -> list[dict[str, Any]]:
         if level is not None:
             self._validate_level(level)
-        if exercise_type is not None and not isinstance(exercise_type, VocalExerciseType):
+        if exercise_type is not None and not isinstance(
+            exercise_type, VocalExerciseType
+        ):
             raise TypeError("exercise_type must be a VocalExerciseType")
         if limit is not None and (
             isinstance(limit, bool) or not isinstance(limit, int) or limit < 1
         ):
             raise ValueError("limit must be a positive integer.")
         with self._db_manager._get_connection() as conn:
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             query = """
                 SELECT id, timestamp, level, exercise_type,
                     target_midi_notes_json, target_duration_seconds,
@@ -284,7 +310,9 @@ class VocalTrainingRepository:
                     "timestamp": row["timestamp"],
                     "level": VocalistLevel(row["level"]),
                     "exercise_type": VocalExerciseType(row["exercise_type"]),
-                    "target_midi_notes": tuple(json.loads(row["target_midi_notes_json"])),
+                    "target_midi_notes": tuple(
+                        json.loads(row["target_midi_notes_json"])
+                    ),
                     "target_duration_seconds": row["target_duration_seconds"],
                     "started_at": row["started_at"],
                     "completed_at": row["completed_at"],
@@ -304,7 +332,9 @@ class VocalTrainingRepository:
         self, player_id: int | None = None
     ) -> dict[VocalExerciseType, float]:
         with self._db_manager._get_connection() as conn:
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             rows = conn.execute(
                 """
                 SELECT exercise_type, MAX(overall_score) AS best_score
@@ -339,29 +369,42 @@ class VocalTrainingRepository:
         except OverflowError:
             valid_score = False
         if not valid_score:
-            raise ValueError("Assessment score must be a finite percentage from 0 to 100.")
+            raise ValueError(
+                "Assessment score must be a finite percentage from 0 to 100."
+            )
         if not isinstance(result.passed, bool):
             raise ValueError("passed must be a boolean.")
         if not isinstance(result.missing_exercises, tuple) or any(
             not isinstance(item, VocalExerciseType)
             for item in result.missing_exercises
         ):
-            raise TypeError("missing_exercises must be a tuple of VocalExerciseType values.")
+            raise TypeError(
+                "missing_exercises must be a tuple of VocalExerciseType values."
+            )
         required = get_curriculum(result.level).required_exercises
         if (
             len(set(result.missing_exercises)) != len(result.missing_exercises)
             or any(item not in required for item in result.missing_exercises)
         ):
-            raise ValueError("missing_exercises must contain unique required exercises.")
+            raise ValueError(
+                "missing_exercises must contain unique required exercises."
+            )
         expected_pass = not result.missing_exercises and result.overall_score >= 80.0
         if result.passed != expected_pass:
-            raise ValueError("Assessment pass status does not match its score and completion.")
+            raise ValueError(
+                "Assessment pass status does not match its score and completion."
+            )
 
         with self._db_manager._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             progress = conn.execute(
-                "SELECT unlocked_level FROM vocal_training_progress WHERE player_id = ?",
+                """
+                SELECT unlocked_level FROM vocal_training_progress
+                WHERE player_id = ?
+                """,
                 (resolved,),
             ).fetchone()
             if progress is None:
@@ -372,7 +415,9 @@ class VocalTrainingRepository:
             if result.passed and result.level < VocalistLevel.SENIOR:
                 expected_unlock = max(expected_unlock, int(result.level) + 1)
             if int(result.unlocked_level) != expected_unlock:
-                raise ValueError("Assessment unlock result does not match saved progression.")
+                raise ValueError(
+                    "Assessment unlock result does not match saved progression."
+                )
             cursor = conn.execute(
                 """
                 INSERT INTO vocal_assessments (
@@ -415,7 +460,9 @@ class VocalTrainingRepository:
         ):
             raise ValueError("limit must be a positive integer.")
         with self._db_manager._get_connection() as conn:
-            resolved = self._db_manager._resolve_player_id_in_connection(conn, player_id)
+            resolved = self._db_manager._resolve_player_id_in_connection(
+                conn, player_id
+            )
             query = """
                 SELECT id, timestamp, level, overall_score, passed,
                     missing_exercises_json, unlocked_level
