@@ -66,7 +66,7 @@ def test_help_covers_player_profiles_and_audio_input_testing():
     utilities = " ".join(sections["Players, Instrument & Audio"])
 
     assert "attempts and progress are saved to that player" in utilities
-    assert "input level/test feedback" in utilities
+    assert "live input level and detected-note feedback" in utilities
     assert "system default input" in utilities
     assert "ASIO is an option" in utilities
     assert "mono input channel or stereo channel pair" in utilities
