@@ -136,7 +136,7 @@ class HelpModal(ft.AlertDialog):
                 "Tuner",
                 "Tuner helps you tune one string at a time.",
                 [
-                    "Use Config in the top navigation to choose the instrument and tuning that match the instrument you are holding; the Tuner reads that active configuration.",
+                    "Tuner is chromatic: it displays the pitch it hears rather than selecting a string target automatically. Know the intended open-string note for your instrument's tuning before adjusting it.",
                     "Play one open string and wait for Bragi to show the note name.",
                     "Watch the needle: move your tuning peg until it is near the centre.",
                     "The cents number shows how far the note is from the correct pitch. A negative number is flat; a positive number is sharp.",
@@ -172,7 +172,8 @@ class HelpModal(ft.AlertDialog):
                 [
                     "Players lets different people keep separate practice progress. Select the active profile before practising; attempts and progress are saved to that player.",
                     "Config controls the Study instrument. Keyboard mode offers 37, 61, 73, and 88 keys. Fretboard mode lets you choose the instrument, string count, fret count, and standard or custom string tuning.",
-                    "Audio Input opens Audio Device & Input Setup. Select the input connected to your instrument, then use the input level/test feedback to confirm Bragi receives a signal. The system default input is available; ASIO is an option when supported by your audio setup.",
+                    "Audio Input opens Audio Device & Input Setup. Select the input connected to your instrument, then use the live input level and detected-note feedback to confirm Bragi receives a signal. The system default input is available; ASIO is an option when supported by your audio setup.",
+                    "Show advanced devices to reveal additional distinct inputs. If you select an ASIO device, choose the required mono input channel or stereo channel pair. Use Refresh List after connecting or disconnecting an audio device.",
                     "If the note display does not react while you play, check the selected audio input, its level, and the instrument connection.",
                 ],
             ),
