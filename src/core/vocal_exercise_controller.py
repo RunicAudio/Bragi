@@ -273,7 +273,10 @@ class VocalExerciseController:
                 self.last_error = str(failure)
             else:
                 self.last_score = score
-                self.exercise_scores[score.exercise_type] = score.overall_score
+                self.exercise_scores[score.exercise_type] = max(
+                    self.exercise_scores.get(score.exercise_type, 0.0),
+                    score.overall_score,
+                )
                 self.state = VocalExerciseState.SCORED
                 self.last_error = None
 
