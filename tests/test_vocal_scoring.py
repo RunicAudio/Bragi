@@ -17,7 +17,13 @@ from domain.vocal_training import VocalExerciseType, VocalistLevel
 from dsp.vocal_analysis import VocalPitchAnalysis
 
 
-def analysis(midi: int, cents: float = 0.0, *, voiced: bool = True, stability: float = 8.0):
+def analysis(
+    midi: int,
+    cents: float = 0.0,
+    *,
+    voiced: bool = True,
+    stability: float = 8.0,
+):
     return VocalPitchAnalysis(
         midi_number=midi if voiced else -1,
         cents_deviation=cents,
@@ -26,7 +32,14 @@ def analysis(midi: int, cents: float = 0.0, *, voiced: bool = True, stability: f
     )
 
 
-def attempt(reference, analyses, timestamps, *, duration=None, started=10.0, level=VocalistLevel.FRESHMAN):
+def attempt(
+    reference,
+    analyses,
+    timestamps,
+    *,
+    started=10.0,
+    level=VocalistLevel.FRESHMAN,
+):
     return VocalExerciseAttempt(
         level=level,
         exercise_type=reference.exercise_type,
@@ -41,7 +54,11 @@ def attempt(reference, analyses, timestamps, *, duration=None, started=10.0, lev
             if reference.exercise_type == VocalExerciseType.SCALE_SINGING
             else None
         ),
-        gap_seconds=reference.gap_seconds if reference.exercise_type == VocalExerciseType.SCALE_SINGING else 0.0,
+        gap_seconds=(
+            reference.gap_seconds
+            if reference.exercise_type == VocalExerciseType.SCALE_SINGING
+            else 0.0
+        ),
     )
 
 
@@ -50,7 +67,11 @@ def test_pitch_matching_scores_exact_target_at_one_hundred_percent():
         VocalExerciseType.PITCH_MATCHING, root_midi=69
     )
     result = score_vocal_attempt(
-        attempt(reference, [analysis(69) for _ in range(5)], [10.0 + i * 0.1 for i in range(5)]),
+        attempt(
+            reference,
+            [analysis(69) for _ in range(5)],
+            [10.0 + i * 0.1 for i in range(5)],
+        ),
         reference,
     )
     assert result.overall_score == 100.0
@@ -63,7 +84,11 @@ def test_pitch_matching_grades_error_outside_tolerance_continuously():
         VocalExerciseType.PITCH_MATCHING, root_midi=69
     )
     result = score_vocal_attempt(
-        attempt(reference, [analysis(70) for _ in range(4)], [10.0, 10.1, 10.2, 10.3]),
+        attempt(
+            reference,
+            [analysis(70) for _ in range(4)],
+            [10.0, 10.1, 10.2, 10.3],
+        ),
         reference,
         cents_tolerance=50,
     )
@@ -95,6 +120,16 @@ def test_sustained_note_combines_pitch_duration_and_stability():
     assert result.duration_coverage_score == 100.0
     assert result.stability_score == 100.0
     assert result.overall_score == 100.0
+
+
+def test_zero_residual_stability_is_scored_as_stable():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE, root_midi=60
+    )
+    timestamps = [10.0 + index * 0.1 for index in range(40)]
+    analyses = [analysis(60, stability=0.0) for _ in timestamps]
+    result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
+    assert result.stability_score == 100.0
 
 
 def test_sustained_note_natural_vibrato_is_not_penalized_when_residual_is_stable():
@@ -156,7 +191,10 @@ def test_scale_wrong_note_is_scored_against_only_its_own_slot():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SCALE_SINGING, root_midi=60
     )
-    timestamps = [10.0 + index * (reference.note_duration_seconds + reference.gap_seconds) + 0.2 for index in range(15)]
+    timestamps = [
+        10.0 + index * (reference.note_duration_seconds + reference.gap_seconds) + 0.2
+        for index in range(15)
+    ]
     analyses = [analysis(note) for note in reference.target_midi_notes]
     analyses[3] = analysis(reference.target_midi_notes[3] + 1)
     result = score_vocal_attempt(reference, analyses, timestamps)
@@ -164,13 +202,18 @@ def test_scale_wrong_note_is_scored_against_only_its_own_slot():
     assert result.overall_score < 100.0
 
 
-@pytest.mark.parametrize("kwargs", [
-    {"cents_tolerance": 0},
-    {"cents_tolerance": float("nan")},
-    {"cents_tolerance": True},
-])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"cents_tolerance": 0},
+        {"cents_tolerance": float("nan")},
+        {"cents_tolerance": True},
+    ],
+)
 def test_rejects_invalid_tolerance(kwargs):
-    reference = VocalReferenceGenerator().generate(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.PITCH_MATCHING, root_midi=69
+    )
     current = attempt(reference, [analysis(69)], [10.1])
     with pytest.raises(ValueError, match="cents_tolerance"):
         score_vocal_attempt(current, reference, **kwargs)
@@ -186,7 +229,9 @@ def test_rejects_mismatched_reference_targets():
 
 
 def test_rejects_attempt_timestamp_alignment_errors():
-    reference = VocalReferenceGenerator().generate(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.PITCH_MATCHING, root_midi=69
+    )
     current = attempt(reference, [analysis(69)], [10.1])
     malformed = VocalExerciseAttempt(
         level=current.level,
