@@ -235,7 +235,7 @@ class KeyboardView(ft.Container):
         self._refresh_study_material()
         self.update()
 
-    def _refresh_study_material(self) -> None:
+    def _refresh_study_material(self, preserve_selected_note: bool = False) -> None:
         """Calculate the selected theory material and highlight its notes."""
         root_pc = CHROMATIC_SHARPS.index(self.selected_root_note)
         if self.selected_material_type == "Single Notes":
@@ -259,11 +259,12 @@ class KeyboardView(ft.Container):
             self.configuration.highest_midi_number + 1,
         )
         matching_notes = [midi for midi in key_range if midi % 12 == root_pc]
-        self.selected_midi_number = (
-            min(matching_notes, key=lambda midi: abs(midi - 60))
-            if matching_notes
-            else 60
-        )
+        if not preserve_selected_note:
+            self.selected_midi_number = (
+                min(matching_notes, key=lambda midi: abs(midi - 60))
+                if matching_notes
+                else 60
+            )
         self.app_state.set_study_material(
             self.selected_material_type,
             self.selected_root_note,
@@ -323,6 +324,10 @@ class KeyboardView(ft.Container):
             )
             self.keyboard.set_configuration(self.configuration)
             self.keyboard.set_selected_note(self.selected_midi_number)
+            self.keyboard.set_highlighted_pitch_classes(
+                self.app_state.study_pitch_classes,
+                CHROMATIC_SHARPS.index(self.selected_root_note),
+            )
             self.instrument_display.content = self.keyboard
             self.range_text.value = self.configuration.name
             self.selected_note_text.value = MusicTheory.midi_number_to_note_name(
@@ -358,7 +363,6 @@ class KeyboardView(ft.Container):
             self.app_state.set_keyboard_key_count(int(e.control.value))
             self.configuration = get_keyboard_configuration(int(e.control.value))
             self.size_dropdown.value = str(self.configuration.key_count)
-            self._refresh_study_material()
             self.selected_midi_number = min(
                 max(
                     self.selected_midi_number,
@@ -367,6 +371,7 @@ class KeyboardView(ft.Container):
                 self.configuration.highest_midi_number,
             )
             self.keyboard.set_configuration(self.configuration)
+            self._refresh_study_material(preserve_selected_note=True)
             self.keyboard.set_selected_note(self.selected_midi_number)
             self.range_text.value = self.configuration.name
             self._update_selected_note()
@@ -380,7 +385,7 @@ class KeyboardView(ft.Container):
         self.selected_midi_number = midi_number
         self.selected_root_note = CHROMATIC_SHARPS[midi_number % 12]
         self.root_dropdown.value = self.selected_root_note
-        self._refresh_study_material()
+        self._refresh_study_material(preserve_selected_note=True)
         self._update_selected_note()
         if self._is_mounted():
             self.update()
