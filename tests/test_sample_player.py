@@ -234,10 +234,7 @@ class TestPlaybackAPI:
 
         monkeypatch.setattr("dsp.sample_player.sd.play", fail_playback)
 
-        handle = player.play_midi_note(
-            60,
-            on_error=failures.append,
-        )
+        handle = player.play_midi_note(60, on_error=failures.append)
         player._playback_queue.join()
 
         assert handle.is_cancelled is False
@@ -257,8 +254,7 @@ class TestPlaybackAPI:
         SamplePlayer._audio_lock.acquire()
         try:
             handle = player.play_midi_note(
-                60,
-                on_complete=lambda: completed.append(True),
+                60, on_complete=lambda: completed.append(True)
             )
             handle.cancel()
         finally:
