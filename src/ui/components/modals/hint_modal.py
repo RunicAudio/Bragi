@@ -336,7 +336,6 @@ class HintModal(ft.AlertDialog):
         )
 
     def _build_chord_intro(self) -> ft.Control:
-        explanation = self._chord_explanation
         action = (
             "Pick the chord tones separately and let each note ring clearly."
             if self.is_arpeggio
