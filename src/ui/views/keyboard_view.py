@@ -15,7 +15,9 @@ from domain.keyboard_definitions import (
     get_keyboard_configuration,
 )
 from domain.music_theory import MusicTheory
+from ui.components.fretboard_visualizer import FretboardVisualizer
 from ui.components.keyboard_visualizer import KeyboardVisualizer
+from core.app_state import AppState
 
 
 class KeyboardView(ft.Container):
@@ -31,17 +33,18 @@ class KeyboardView(ft.Container):
         self.on_size_change = self._on_size_change
         self._last_display_width = 0.0
 
-        self.configuration = get_keyboard_configuration(self.DEFAULT_KEY_COUNT)
+        self.app_state = AppState.get_instance()
+        self.configuration = get_keyboard_configuration(self.app_state.keyboard_key_count)
         self.selected_midi_number = 60
 
         self.txt_title = ft.Text(
-            "Keyboard Study",
+            "Study",
             size=28,
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.WHITE,
         )
         self.description = ft.Text(
-            "Choose a keyboard size, then select any key to explore its note.",
+            "Explore notes on a keyboard or fretboard, then take what you learn into Trainer.",
             size=16,
             color=ft.Colors.with_opacity(0.85, ft.Colors.WHITE),
         )
@@ -73,6 +76,22 @@ class KeyboardView(ft.Container):
             color=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
         )
 
+        self.study_mode_dropdown = ft.Dropdown(
+            label="Study instrument",
+            width=250,
+            value=self.app_state.study_instrument_mode,
+            options=[
+                ft.DropdownOption(key="Keyboard", text="Keyboard"),
+                ft.DropdownOption(key="Fretboard", text="Fretboard"),
+            ],
+            on_select=self._on_study_mode_changed,
+        )
+        self.fretboard_visualizer = FretboardVisualizer(
+            configuration=self.app_state.instrument_configuration,
+            pitch_classes={0},
+            display_width=1000,
+        )
+
         self.keyboard = KeyboardVisualizer(
             configuration=self.configuration,
             on_note_selected=self._on_note_selected,
@@ -80,7 +99,11 @@ class KeyboardView(ft.Container):
             display_width=1000,
         )
 
+        self.instrument_display = ft.Container(content=self.keyboard)
+        if self.app_state.study_instrument_mode == "Fretboard":
+            self.instrument_display.content = self.fretboard_visualizer
         self.content = self._build_layout()
+        self.app_state.subscribe_view(self._on_app_state_changed)
 
     def _build_layout(self) -> ft.Control:
         """Arrange the selector, selected-note summary, and keyboard."""
@@ -93,6 +116,7 @@ class KeyboardView(ft.Container):
                 ),
                 ft.Row(
                     controls=[
+                        self.study_mode_dropdown,
                         self.size_dropdown,
                         self.range_text,
                     ],
@@ -128,7 +152,7 @@ class KeyboardView(ft.Container):
                     color=ft.Colors.WHITE,
                 ),
                 ft.Row(
-                    controls=[self.keyboard],
+                    controls=[self.instrument_display],
                     scroll=ft.ScrollMode.AUTO,
                     vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
@@ -154,6 +178,40 @@ class KeyboardView(ft.Container):
 
         self._last_display_width = available_width
         self.keyboard.resize_to_width(available_width)
+
+    def _on_study_mode_changed(self, e: ft.ControlEvent) -> None:
+        """Switch the Study view between keyboard and fretboard exploration."""
+        mode = e.control.value
+        self.app_state.set_study_instrument_mode(mode)
+        if mode == "Keyboard":
+            self.instrument_display.content = self.keyboard
+            self.range_text.value = self.configuration.name
+            self.selected_note_text.value = "Select a key"
+            self.selected_note_details.value = "Keyboard note exploration"
+        else:
+            self.fretboard_visualizer = FretboardVisualizer(
+                configuration=self.app_state.instrument_configuration,
+                pitch_classes={self.selected_midi_number % 12},
+                display_width=max(600, int(self._last_display_width or 1000)),
+            )
+            self.instrument_display.content = self.fretboard_visualizer
+            self.range_text.value = (
+                f"{self.app_state.instrument_configuration.instrument_type.value} · "
+                f"{self.app_state.instrument_configuration.string_count} strings · "
+                f"{self.app_state.instrument_configuration.tuning_name}"
+            )
+            self.selected_note_text.value = "Fretboard"
+            self.selected_note_details.value = "Highlighted pitch class across the configured fretboard"
+        self.update()
+
+    def _on_app_state_changed(self) -> None:
+        """Refresh the active Study display when shared configuration changes."""
+        if self.app_state.current_view != self.app_state.current_view.STUDY:
+            return
+        if self.app_state.study_instrument_mode == "Fretboard":
+            self._on_study_mode_changed(
+                ft.ControlEvent(control=self.study_mode_dropdown)
+            )
 
     def _on_keyboard_size_changed(self, e: ft.ControlEvent) -> None:
         """Load the selected standard key range."""
