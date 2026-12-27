@@ -407,6 +407,7 @@ class InstrumentModal(ft.AlertDialog):
                         note=note,
                         octave=octave,
                         is_short=existing_string.is_short,
+                        start_fret=existing_string.start_fret,
                     )
                 )
 
