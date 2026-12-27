@@ -14,7 +14,6 @@ import math
 import random
 
 from domain.music_theory import PIANO_MAX_MIDI, PIANO_MIN_MIDI
-from domain.vocal_session import VocalExercisePlan
 from domain.vocal_training import VocalExerciseType
 
 
@@ -40,7 +39,12 @@ class VocalRange:
             or not isinstance(self.maximum_midi, int)
         ):
             raise TypeError("Vocal range limits must be integer MIDI notes.")
-        if not PIANO_MIN_MIDI <= self.minimum_midi <= self.maximum_midi <= PIANO_MAX_MIDI:
+        if not (
+            PIANO_MIN_MIDI
+            <= self.minimum_midi
+            <= self.maximum_midi
+            <= PIANO_MAX_MIDI
+        ):
             raise ValueError(
                 f"Vocal range must be within MIDI {PIANO_MIN_MIDI} and {PIANO_MAX_MIDI}."
             )
@@ -65,7 +69,9 @@ class VocalReference:
             VocalExerciseType.SUSTAINED_NOTE,
             VocalExerciseType.SCALE_SINGING,
         ):
-            raise ValueError("Reference generation is not implemented for this exercise.")
+            raise ValueError(
+                "Reference generation is not implemented for this exercise."
+            )
         if not self.target_midi_notes:
             raise ValueError("A vocal reference must contain at least one target note.")
         if any(
@@ -101,8 +107,10 @@ class VocalReference:
         elif self.scale_type is not None:
             raise ValueError("Only scale references can specify a scale type.")
 
-    def to_session_plan(self) -> VocalExercisePlan:
+    def to_session_plan(self):
         """Convert generated targets into the session controller's plan type."""
+        from domain.vocal_session import VocalExercisePlan
+
         return VocalExercisePlan(
             exercise_type=self.exercise_type,
             target_midi_notes=self.target_midi_notes,
@@ -116,7 +124,21 @@ class VocalReferenceGenerator:
     _SCALE_INTERVALS = {
         VocalScaleType.MAJOR: (0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0),
         VocalScaleType.NATURAL_MINOR: (
-            0, 2, 3, 5, 7, 8, 10, 12, 10, 8, 7, 5, 3, 2, 0
+            0,
+            2,
+            3,
+            5,
+            7,
+            8,
+            10,
+            12,
+            10,
+            8,
+            7,
+            5,
+            3,
+            2,
+            0,
         ),
     }
 
@@ -148,15 +170,20 @@ class VocalReferenceGenerator:
             VocalExerciseType.SCALE_SINGING,
         )
         if exercise_type not in supported:
-            raise ValueError("Reference generation is not implemented for this exercise.")
+            raise ValueError(
+                "Reference generation is not implemented for this exercise."
+            )
 
+        selected_scale = None
         if exercise_type == VocalExerciseType.SCALE_SINGING:
             selected_scale = scale_type or VocalScaleType.MAJOR
             if not isinstance(selected_scale, VocalScaleType):
                 raise TypeError("scale_type must be a VocalScaleType.")
             highest_root = self.vocal_range.maximum_midi - 12
             if highest_root < self.vocal_range.minimum_midi:
-                raise ValueError("Vocal range must span at least one octave for scales.")
+                raise ValueError(
+                    "Vocal range must span at least one octave for scales."
+                )
             root = self._select_root(root_midi, highest_root)
             notes = tuple(
                 root + interval for interval in self._SCALE_INTERVALS[selected_scale]
@@ -190,7 +217,7 @@ class VocalReferenceGenerator:
             target_duration_seconds=duration,
             note_duration_seconds=note_duration,
             gap_seconds=gap_duration,
-            scale_type=selected_scale if exercise_type == VocalExerciseType.SCALE_SINGING else None,
+            scale_type=selected_scale,
         )
 
     def _select_root(self, root_midi: int | None, maximum_root: int) -> int:
