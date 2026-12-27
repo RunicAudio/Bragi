@@ -832,16 +832,16 @@ class AudioEngine:
                 # It never runs in the PortAudio callback or alters guitar DSP.
                 vocal_listener = self._get_vocal_analysis_listener()
                 if vocal_listener is not None:
-                    vocal_result = self.vocal_analyzer.analyze_frame(
-                        self._pcm_buffer,
-                        timestamp=time.monotonic(),
-                    )
                     try:
+                        vocal_result = self.vocal_analyzer.analyze_frame(
+                            self._pcm_buffer,
+                            timestamp=time.monotonic(),
+                        )
                         vocal_listener(vocal_result)
                     except Exception as error:
                         self._log_throttled_error(
-                            "vocal_listener",
-                            "Vocal analysis listener error",
+                            "vocal_analysis",
+                            "Vocal analysis processing error",
                             error,
                         )
 
