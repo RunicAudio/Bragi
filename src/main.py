@@ -28,6 +28,7 @@ from ui.views.home_view import HomeView
 from ui.views.keyboard_view import KeyboardView
 from ui.views.trainer_view import TrainerView
 from ui.views.tuner_view import TunerView
+from ui.views.vocal_trainer_view import VocalTrainerView
 
 
 async def main(page: ft.Page) -> None:
@@ -59,6 +60,7 @@ async def main(page: ft.Page) -> None:
     tuner_view = TunerView()
     ear_view = EarTrainingView()
     analytics_view = AnalyticsView()
+    vocal_trainer_view = VocalTrainerView()
 
     last_routed_view = None
 
@@ -80,6 +82,8 @@ async def main(page: ft.Page) -> None:
                 ear_view.on_enter()
         elif view_mode == ActiveViewMode.ANALYTICS:
             shell.update_active_view(analytics_view)
+        elif view_mode == ActiveViewMode.VOCAL_TRAINER:
+            shell.update_active_view(vocal_trainer_view)
 
         last_routed_view = view_mode
 
