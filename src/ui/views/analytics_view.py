@@ -21,6 +21,7 @@ class AnalyticsView(ft.Container):
         "TRAINER": "Trainer",
         "TUNER": "Tuner",
         "EAR_TRAINING": "Ear Training",
+        "KEYBOARD": "Keyboard Study",
         "ANALYTICS": "Analytics",
         "HOME": "Home",
     }
