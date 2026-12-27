@@ -78,9 +78,7 @@ def score_vocal_attempt(
 
     voiced = [
         (analysis, timestamp)
-        for analysis, timestamp in zip(
-            attempt.analyses, attempt.analysis_timestamps
-        )
+        for analysis, timestamp in zip(attempt.analyses, attempt.analysis_timestamps)
         if analysis.is_voiced and analysis.midi_number >= 0
     ]
     voiced_count = len(voiced)
@@ -88,8 +86,7 @@ def score_vocal_attempt(
 
     def accuracy_for(analysis, target_note: int) -> float:
         error_cents = abs(
-            (analysis.midi_number - target_note) * 100.0
-            + analysis.cents_deviation
+            (analysis.midi_number - target_note) * 100.0 + analysis.cents_deviation
         )
         excess_error = max(0.0, error_cents - cents_tolerance)
         return max(0.0, 100.0 * (1.0 - excess_error / cents_tolerance))
