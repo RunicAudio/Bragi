@@ -12,9 +12,13 @@ from dataclasses import dataclass
 from enum import Enum
 import math
 import random
+from typing import TYPE_CHECKING
 
 from domain.music_theory import PIANO_MAX_MIDI, PIANO_MIN_MIDI
 from domain.vocal_training import VocalExerciseType
+
+if TYPE_CHECKING:
+    from domain.vocal_session import VocalExercisePlan
 
 
 class VocalScaleType(str, Enum):
@@ -107,7 +111,7 @@ class VocalReference:
         elif self.scale_type is not None:
             raise ValueError("Only scale references can specify a scale type.")
 
-    def to_session_plan(self):
+    def to_session_plan(self) -> "VocalExercisePlan":
         """Convert generated targets into the session controller's plan type."""
         from domain.vocal_session import VocalExercisePlan
 
