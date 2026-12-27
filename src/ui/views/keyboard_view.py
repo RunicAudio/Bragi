@@ -33,10 +33,10 @@ class KeyboardView(ft.Container):
 
         self.app_state = AppState.get_instance()
         self.configuration = get_keyboard_configuration(self.app_state.keyboard_key_count)
-        self.selected_midi_number = 60
-        self.selected_root_note = "C"
-        self.selected_material_type = "Single Notes"
-        self.selected_quality = "Major"
+        self.selected_midi_number = self.app_state.study_root_midi_number
+        self.selected_root_note = self.app_state.study_root_note
+        self.selected_material_type = self.app_state.study_material_type
+        self.selected_quality = self.app_state.study_material_quality
 
         self.txt_title = ft.Text(
             "Study",
@@ -74,7 +74,7 @@ class KeyboardView(ft.Container):
             width=210,
             value=self.selected_quality,
             options=self._quality_options(),
-            visible=False,
+            visible=self.selected_material_type != "Single Notes",
             on_select=self._on_study_selection_changed,
         )
         self.btn_practice = ft.Button(
@@ -188,8 +188,8 @@ class KeyboardView(ft.Container):
                 ),
                 ft.Text(
                     "Choose a study material and root note to highlight its "
-                    "positions. On the keyboard, select a key to set the root. "
-                    "Use horizontal scrolling to explore smaller displays.",
+                    "positions. Select notes directly on the instrument. The "
+                    "keyboard scrolls horizontally; the fretboard supports zoom and pan.",
                     size=13,
                     color=ft.Colors.with_opacity(0.75, ft.Colors.WHITE),
                 ),
