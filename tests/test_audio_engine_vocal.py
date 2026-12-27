@@ -83,9 +83,7 @@ class TestVocalAnalysisIntegration:
         audio_engine.set_vocal_analysis_listener(listener)
 
         for _ in range(4):
-            audio_engine._audio_queue.put_nowait(
-                np.ones(2048, dtype=np.float32)
-            )
+            audio_engine._audio_queue.put_nowait(np.ones(2048, dtype=np.float32))
         audio_engine._dsp_stop_event.set()
         audio_engine._process_audio_queue()
 
