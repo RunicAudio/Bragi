@@ -338,7 +338,7 @@ class KeyboardView(ft.Container):
                 ),
                 self.configuration.highest_midi_number,
             )
-            self._refresh_study_material(preserve_selected_note=True)
+            self._refresh_study_material()
             self.keyboard.set_selected_note(self.selected_midi_number)
             self.keyboard.set_highlighted_pitch_classes(
                 self.app_state.study_pitch_classes,
