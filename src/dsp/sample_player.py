@@ -91,7 +91,7 @@ class SamplePlayer:
     ) -> PlaybackHandle:
         self._validate_midi_notes([midi_number])
         self._validate_playback_settings(duration_sec, level)
-        self._enqueue(
+        return self._enqueue(
             self._render_midi_notes([midi_number], duration_sec, level, velocity),
             on_complete=on_complete,
             on_error=on_error,
@@ -157,7 +157,7 @@ class SamplePlayer:
         ):
             raise ValueError("Gap duration must be a finite non-negative number.")
         self._validate_velocity(velocity)
-        self._enqueue(
+        return self._enqueue(
             self._render_midi_sequence(
                 notes, note_duration_sec, gap_sec, level, velocity
             ),
