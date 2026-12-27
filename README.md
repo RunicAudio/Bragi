@@ -14,7 +14,7 @@ Bragi includes:
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
 
-Trainer and Tuner currently focus on fretted-string instruments. Study currently provides a visual keyboard reference and is being expanded to support fretboard exploration. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
+Trainer and Tuner currently focus on fretted-string instruments. Study supports keyboard and configured fretboard exploration. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
 
 **Current version: 1.0.2**
 
@@ -132,16 +132,16 @@ The Hint & Theory dialog also explains note names, scale formulas, chord constru
 
 ### Study
 
-Keyboard Study provides an interactive visual reference for four common keyboard lengths:
+Study provides an interactive keyboard and fretboard workspace. Keyboard layouts include four common sizes:
 
 - **37 keys:** C2–C5
 - **61 keys:** C2–C7
 - **73 keys:** E1–E7
 - **88 keys:** A0–C8
 
-Choose Keyboard or Fretboard from the Study selector. Open Config to choose the exact keyboard size or configure a fretted instrument, including its string count and tuning. Select a key to display its note name and MIDI number. The keyboard scales to the available window width and can scroll horizontally when the full range does not fit. The fretboard uses the active instrument configuration.
+Choose Keyboard or Fretboard in Study. Open Config to set the exact keyboard size or fretted-instrument configuration, including string count and tuning. Select Single Notes, Scales, Chords, or Arpeggios, then choose the root note and scale/chord type. Root notes and the remaining material tones are highlighted across the selected instrument. On the keyboard, select a key to set the root note. The keyboard scales to the available window width and can scroll horizontally when the full range does not fit. The fretboard uses the active instrument configuration and supports zooming and panning. Select **Practice in Trainer** to transfer the chosen material into the corresponding existing Trainer exercise.
 
-This initial stage focuses on keyboard layout and note recognition. MIDI input, chord and scale exercises, and keyboard practice tracking will be added in later stages.
+Study currently provides visual exploration and a handoff to Trainer. Direct MIDI input and keyboard-specific practice tracking remain future work.
 
 ### Tuner
 
