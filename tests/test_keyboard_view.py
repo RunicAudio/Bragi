@@ -50,6 +50,24 @@ def test_study_selection_panel_is_compact_and_aligned_with_configuration():
     assert view.description.text_align.value == "center"
 
 
+def test_instrument_display_and_trainer_button_are_centered_below():
+    view = KeyboardView()
+    instrument_row = view.content.controls[3]
+    practice_row = view.content.controls[4]
+
+    assert instrument_row.controls == [view.instrument_display]
+    assert instrument_row.width == float("inf")
+    assert instrument_row.alignment.value == "center"
+    assert practice_row.controls == [view.btn_practice]
+    assert practice_row.width == float("inf")
+    assert practice_row.alignment.value == "center"
+    assert view.btn_practice.width == 190
+    assert view.btn_practice.height == 42
+    assert view.content.controls.index(practice_row) > view.content.controls.index(
+        instrument_row
+    )
+
+
 def test_study_instrument_designation_updates_for_keyboard_and_fretboard():
     view = KeyboardView()
     configuration = view.app_state.instrument_configuration
