@@ -158,6 +158,13 @@ class AppState:
             or not 0 <= root_midi_number <= 127
         ):
             raise ValueError("Study root MIDI number must be from 0 to 127.")
+        from domain.music_theory import MusicTheory
+
+        if (
+            not isinstance(root_note, str)
+            or root_midi_number % 12 != MusicTheory.note_to_pitch_class(root_note)
+        ):
+            raise ValueError("Study root note and MIDI number must match.")
         self.study_material_type = material_type
         self.study_root_note = root_note
         self.study_material_quality = quality
