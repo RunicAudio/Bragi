@@ -89,6 +89,29 @@ jobs:
             throw "Expected build/windows/Bragi.exe was not produced."
           }
 
+      - name: Verify Bragi Windows icon was packaged
+        shell: pwsh
+        run: |
+          $sourcePath = "src/assets/icon_windows.ico"
+          $builtPath = "build/flutter/windows/runner/resources/app_icon.ico"
+
+          if (-not (Test-Path $sourcePath)) {
+            throw "Source Windows icon was not found: $sourcePath"
+          }
+
+          if (-not (Test-Path $builtPath)) {
+            throw "Generated Windows icon was not found: $builtPath"
+          }
+
+          $sourceIcon = (Get-FileHash $sourcePath -Algorithm SHA256).Hash
+          $builtIcon = (Get-FileHash $builtPath -Algorithm SHA256).Hash
+
+          if ($sourceIcon -ne $builtIcon) {
+            throw "The packaged Windows icon does not match $sourcePath."
+          }
+
+          Write-Host "Windows application icon verified successfully."
+
       - name: Build Windows installer
         shell: pwsh
         run: |
