@@ -95,7 +95,7 @@ class VocalExerciseController:
         self.active_reference: VocalReference | None = None
         self.last_attempt: VocalExerciseAttempt | None = None
         self.last_score: VocalExerciseScore | None = None
-        self.exercise_scores: dict[VocalExerciseType, float] = {}
+        self.exercise_scores: dict[tuple[VocalistLevel, VocalExerciseType], float] = {}
         self.last_error: str | None = None
         self._playback_handle = None
         self._lock = threading.RLock()
@@ -274,8 +274,9 @@ class VocalExerciseController:
                 self.last_error = str(failure)
             else:
                 self.last_score = score
-                self.exercise_scores[score.exercise_type] = max(
-                    self.exercise_scores.get(score.exercise_type, 0.0),
+                score_key = (self.level, score.exercise_type)
+                self.exercise_scores[score_key] = max(
+                    self.exercise_scores.get(score_key, 0.0),
                     score.overall_score,
                 )
                 self.state = VocalExerciseState.SCORED
@@ -327,9 +328,14 @@ class VocalExerciseController:
             ):
                 raise RuntimeError("Finish or cancel the active exercise first.")
 
+            level_scores = {
+                exercise_type: score
+                for (level, exercise_type), score in self.exercise_scores.items()
+                if level == self.level
+            }
             result = evaluate_vocal_assessment(
                 self.level,
-                self.exercise_scores,
+                level_scores,
                 unlocked_level=self.unlocked_level,
             )
             self.unlocked_level = result.unlocked_level
