@@ -332,9 +332,10 @@ def test_assessment_ignores_scores_from_other_levels():
 
     assert not result.passed
     assert result.overall_score == 0.0
-    assert result.missing_exercises == get_curriculum(
-        VocalistLevel.SOPHOMORE
-    ).required_exercises
+    assert (
+        result.missing_exercises
+        == get_curriculum(VocalistLevel.SOPHOMORE).required_exercises
+    )
 
 
 def test_assessment_reports_missing_required_exercises():

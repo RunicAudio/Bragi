@@ -585,9 +585,7 @@ class VocalTrainerView(ft.Container):
     def _refresh_exercise_scores(self) -> None:
         """Show the best retained score for each completed exercise."""
         for exercise, label in self.exercise_score_labels.items():
-            score = self.controller.exercise_scores.get(
-                (self.selected_level, exercise)
-            )
+            score = self.controller.exercise_scores.get((self.selected_level, exercise))
             label.value = (
                 f"Best recorded score: {score:.1f}%"
                 if score is not None
@@ -602,7 +600,9 @@ class VocalTrainerView(ft.Container):
             VocalExerciseState.PLAYING_REFERENCE,
             VocalExerciseState.RECORDING,
         ):
-            self.status_text.value = "Finish or cancel the active exercise before changing levels."
+            self.status_text.value = (
+                "Finish or cancel the active exercise before changing levels."
+            )
             self._safe_update()
             return
         try:
