@@ -68,7 +68,10 @@ def test_help_covers_player_profiles_and_audio_input_testing():
     assert "ASIO on Windows" in utilities
     assert "mono input channel or stereo channel pair" in utilities
     assert "Show all available inputs" in utilities
-    assert "System Default follows the input selected by your operating system" in utilities
+    assert (
+        "System Default follows the input selected by your operating system"
+        in utilities
+    )
     assert "Show technical details" in utilities
 
 
