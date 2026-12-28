@@ -126,7 +126,12 @@ def test_shared_analysis_is_scored_after_recording_finishes():
     assert score.voiced_frame_count == 20
     assert controller.state == VocalExerciseState.SCORED
     assert audio_engine.listener is None
-    assert controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)] == 100.0
+    assert (
+        controller.exercise_scores[
+            (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+        ]
+        == 100.0
+    )
 
 
 def test_analysis_callback_is_dispatched_after_shared_result_is_recorded():
@@ -275,11 +280,16 @@ def test_retry_preserves_previously_completed_exercise_score():
     for _ in range(20):
         audio_engine.emit(make_analysis())
     controller.finish_exercise()
-    previous_score = controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)]
+    previous_score = controller.exercise_scores[
+        (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+    ]
 
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
     assert (
-        controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)] == previous_score
+        controller.exercise_scores[
+            (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+        ]
+        == previous_score
     )
 
 
@@ -298,7 +308,12 @@ def test_lower_scoring_retry_does_not_replace_best_exercise_score():
     retry_score = controller.finish_exercise()
 
     assert retry_score.overall_score == 0.0
-    assert controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)] == 100.0
+    assert (
+        controller.exercise_scores[
+            (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+        ]
+        == 100.0
+    )
 
 
 def test_assessment_ignores_scores_from_other_levels():
