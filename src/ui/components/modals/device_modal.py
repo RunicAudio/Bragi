@@ -91,42 +91,42 @@ class DeviceModal(ft.AlertDialog):
             ),
             content=scrollable_modal_content(
                 controls=[
-                        ft.Text(
-                            "INPUT DEVICE",
-                            size=11,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                    ft.Text(
+                        "INPUT DEVICE",
+                        size=11,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                    ),
+                    self.show_all_devices,
+                    self.show_technical_details,
+                    self.developer_diagnostics,
+                    self.txt_device_notice,
+                    self.asio_channels_container,
+                    self.technical_details_container,
+                    ft.Container(
+                        content=self.radio_group,
+                        height=220,
+                        width=390,
+                        max_width=390,
+                        border=ft.Border.all(
+                            1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
                         ),
-                        self.show_all_devices,
-                        self.show_technical_details,
-                        self.developer_diagnostics,
-                        self.txt_device_notice,
-                        self.asio_channels_container,
-                        self.technical_details_container,
-                        ft.Container(
-                            content=self.radio_group,
-                            height=220,
-                            width=390,
-                            max_width=390,
-                            border=ft.Border.all(
-                                1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
-                            ),
-                            border_radius=8,
-                            padding=8,
-                        ),
-                        ft.Divider(
-                            height=12,
-                            color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
-                        ),
-                        ft.Text(
-                            "LIVE INPUT TEST",
-                            size=11,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.CYAN_300,
-                        ),
-                        self.pb_level,
-                        self.txt_live_status,
-                    ],
+                        border_radius=8,
+                        padding=8,
+                    ),
+                    ft.Divider(
+                        height=12,
+                        color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
+                    ),
+                    ft.Text(
+                        "LIVE INPUT TEST",
+                        size=11,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.CYAN_300,
+                    ),
+                    self.pb_level,
+                    self.txt_live_status,
+                ],
                 width=430,
                 height=520,
                 padding=12,
