@@ -147,6 +147,7 @@ def test_config_modal_supports_seven_string_guitar(monkeypatch):
     assert len(modal.string_fields) == 7
     assert modal.tuning_mode.value == "custom"
 
+
 def test_fretboard_scale_range_keeps_the_upper_root_octave_available(monkeypatch):
     app_state = AppState.get_instance()
     monkeypatch.setattr(app_state, "study_instrument_mode", "Fretboard")
