@@ -24,7 +24,10 @@ class AudioInputConfig:
         normalized = tuple(self.channels)
         if len(normalized) not in (1, 2):
             raise ValueError("Audio input must select one or two channels.")
-        if any(isinstance(channel, bool) or not isinstance(channel, int) for channel in normalized):
+        if any(
+            isinstance(channel, bool) or not isinstance(channel, int)
+            for channel in normalized
+        ):
             raise TypeError("Audio channel indices must be integers.")
         if any(channel < 0 for channel in normalized):
             raise ValueError("Audio channel indices cannot be negative.")
