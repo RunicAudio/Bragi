@@ -279,6 +279,64 @@ class TestAudioDeviceDiscovery:
         ]
         assert visible[0]["is_default"] is True
 
+    def test_prioritizes_saved_route_after_system_default_and_before_asio(
+        self, audio_engine, monkeypatch
+    ):
+        devices = [
+            {
+                "name": "System Default",
+                "hostapi": 0,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "ASIO Interface",
+                "hostapi": 1,
+                "max_input_channels": 4,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Saved Interface",
+                "hostapi": 2,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            {
+                "name": "Other Input",
+                "hostapi": 3,
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+        ]
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: devices if not args else devices[args[0]],
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [
+                {"name": "MME"},
+                {"name": "ASIO"},
+                {"name": "Windows WASAPI"},
+                {"name": "DirectSound"},
+            ],
+        )
+        monkeypatch.setattr(
+            audio_engine, "_get_system_default_input_id", lambda: 0
+        )
+        audio_engine.db.set_setting(
+            "audio_input_device", "Windows WASAPI|Saved Interface|2ch"
+        )
+
+        visible = audio_engine.get_input_devices()
+
+        assert [device["name"] for device in visible] == [
+            "System Default",
+            "Saved Interface",
+            "ASIO Interface",
+            "Other Input",
+        ]
+
     def test_deduplicates_labels_only_within_the_same_host_api(
         self, audio_engine, monkeypatch
     ):
