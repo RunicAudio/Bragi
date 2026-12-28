@@ -63,7 +63,7 @@ def test_help_covers_player_profiles_and_audio_input_testing():
     utilities = " ".join(sections["Players, Instrument & Audio"])
 
     assert "attempts and progress are saved to that player" in utilities
-    assert "live input level and detected-note feedback" in utilities
+    assert "If the note display does not react while you play" in utilities
     assert "system default" in utilities.lower()
     assert "ASIO on Windows" in utilities
     assert "mono input channel or stereo channel pair" in utilities
