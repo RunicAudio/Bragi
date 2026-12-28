@@ -15,6 +15,7 @@ import flet as ft
 from core.app_logging import set_developer_diagnostics
 from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
+from ui.components.modals.modal_layout import scrollable_modal_content
 
 
 class DeviceModal(ft.AlertDialog):
@@ -24,7 +25,9 @@ class DeviceModal(ft.AlertDialog):
         self.audio_engine = AudioEngine.get_instance()
         self.app_state = AppState.get_instance()
 
-        self.pb_level = ft.ProgressBar(value=0.0, width=320, color=ft.Colors.GREEN_400)
+        self.pb_level = ft.ProgressBar(
+            value=0.0, width=320, max_width=320, color=ft.Colors.GREEN_400
+        )
         self.txt_live_status = ft.Text(
             "Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE
         )
@@ -56,6 +59,7 @@ class DeviceModal(ft.AlertDialog):
             label="ASIO input channels",
             hint_text="Choose one mono input or two stereo inputs",
             width=390,
+            max_width=390,
             options=[],
             on_select=self._on_asio_channels_changed,
         )
@@ -85,9 +89,8 @@ class DeviceModal(ft.AlertDialog):
                 ],
                 spacing=8,
             ),
-            content=ft.Container(
-                content=ft.Column(
-                    controls=[
+            content=scrollable_modal_content(
+                controls=[
                         ft.Text(
                             "INPUT DEVICE",
                             size=11,
@@ -104,6 +107,7 @@ class DeviceModal(ft.AlertDialog):
                             content=self.radio_group,
                             height=220,
                             width=390,
+                            max_width=390,
                             border=ft.Border.all(
                                 1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
                             ),
@@ -123,11 +127,10 @@ class DeviceModal(ft.AlertDialog):
                         self.pb_level,
                         self.txt_live_status,
                     ],
-                    tight=True,
-                    spacing=10,
-                ),
-                width=410,
+                width=430,
+                height=520,
                 padding=12,
+                spacing=10,
             ),
             actions=[
                 ft.Button(
