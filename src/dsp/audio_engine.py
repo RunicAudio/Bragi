@@ -707,7 +707,9 @@ class AudioEngine:
             native_sr = int(dev_info.get("default_samplerate", 48000))
             max_channels = int(dev_info.get("max_input_channels", 0))
             if not self.input_channels:
-                self.input_channels = self._default_input_channels(max_channels, host_api_name)
+                self.input_channels = self._default_input_channels(
+                    max_channels, host_api_name
+                )
             input_config = AudioInputConfig.from_channels(self.input_channels)
             input_config.validate_for_device(max_channels)
             (
