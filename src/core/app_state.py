@@ -30,6 +30,9 @@ class ActiveViewMode(str, Enum):
     TUNER = "TUNER"
     EAR_TRAINING = "EAR_TRAINING"
     ANALYTICS = "ANALYTICS"
+    STUDY = "STUDY"
+    VOCAL_TRAINER = "VOCAL_TRAINER"
+    KEYBOARD = "STUDY"  # Backward-compatible alias for existing callers.
 
 
 class TrainerSubMode(str, Enum):
@@ -60,6 +63,14 @@ class AppState:
     def __init__(self) -> None:
         self.current_view: ActiveViewMode = ActiveViewMode.HOME
         self.trainer_mode: TrainerSubMode = TrainerSubMode.SINGLE_NOTE
+        self.study_instrument_mode: str = "Keyboard"
+        self.keyboard_key_count: int = 61
+        self.study_material_type: str = "Single Notes"
+        self.study_root_note: str = "C"
+        self.study_material_quality: str = "Major"
+        self.study_pitch_classes: set[int] = {0}
+        self.study_root_midi_number: int = 60
+        self.study_trainer_request: bool = False
 
         self.target_note_name: str = "E4"
         self.target_midi_number: int = 64
@@ -106,6 +117,105 @@ class AppState:
             consecutive_chords_under_2s=boss_data.consecutive_chords,
             consecutive_arpeggios_under_2s=boss_data.consecutive_arpeggios,
         )
+
+    def set_study_instrument_mode(self, mode: str) -> None:
+        """Select the instrument family shown in the Study view."""
+        if mode not in ("Keyboard", "Fretboard"):
+            raise ValueError("Study instrument mode must be Keyboard or Fretboard.")
+        if self.study_instrument_mode != mode:
+            self.study_instrument_mode = mode
+            self.notify_view_changed()
+
+    def set_keyboard_key_count(self, key_count: int) -> None:
+        """Set the active keyboard layout for Study."""
+        from domain.keyboard_definitions import get_keyboard_configuration
+
+        configuration = get_keyboard_configuration(key_count)
+        if self.keyboard_key_count != configuration.key_count:
+            self.keyboard_key_count = configuration.key_count
+            self.notify_view_changed()
+
+    def set_study_material(
+        self,
+        material_type: str,
+        root_note: str,
+        quality: str,
+        pitch_classes: set[int],
+        root_midi_number: int,
+    ) -> None:
+        """Store the material currently explored in Study."""
+        if material_type not in ("Single Notes", "Scales", "Chords", "Arpeggios"):
+            raise ValueError("Unsupported Study material type.")
+        if not isinstance(pitch_classes, set) or any(
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not 0 <= value <= 11
+            for value in pitch_classes
+        ):
+            raise ValueError("Study pitch classes must be a set from 0 to 11.")
+        if (
+            not isinstance(root_midi_number, int)
+            or isinstance(root_midi_number, bool)
+            or not 0 <= root_midi_number <= 127
+        ):
+            raise ValueError("Study root MIDI number must be from 0 to 127.")
+        from domain.music_theory import MusicTheory
+
+        if not isinstance(
+            root_note, str
+        ) or root_midi_number % 12 != MusicTheory.note_to_pitch_class(root_note):
+            raise ValueError("Study root note and MIDI number must match.")
+        self.study_material_type = material_type
+        self.study_root_note = root_note
+        self.study_material_quality = quality
+        self.study_pitch_classes = set(pitch_classes)
+        self.study_root_midi_number = root_midi_number
+
+    def prepare_trainer_from_study(self) -> None:
+        """Transfer the current Study selection into the existing Trainer."""
+        from domain.chord_definitions import get_chord_pitch_classes
+        from domain.music_theory import MusicTheory
+        from domain.scale_definitions import ScaleDefinition, ScaleType
+
+        material = self.study_material_type
+        if material == "Single Notes":
+            self.trainer_mode = TrainerSubMode.SINGLE_NOTE
+            self.target_midi_number = self.study_root_midi_number
+            self.target_note_name = MusicTheory.midi_number_to_note_name(
+                self.study_root_midi_number
+            )
+        elif material == "Scales":
+            self.trainer_mode = TrainerSubMode.SCALE_RECOGNITION
+            self.target_scale_name = (
+                f"{self.study_root_note} {self.study_material_quality}"
+            )
+            definition = ScaleDefinition(
+                self.study_root_note,
+                ScaleType(self.study_material_quality),
+            )
+            self.study_pitch_classes = set(definition.pitch_classes)
+            self.target_midi_number = self.study_root_midi_number
+            self.target_note_name = MusicTheory.midi_number_to_note_name(
+                self.study_root_midi_number
+            )
+        else:
+            self.trainer_mode = (
+                TrainerSubMode.STRUMMED_CHORD
+                if material == "Chords"
+                else TrainerSubMode.ARPEGGIO_CHORD
+            )
+            self.target_chord_name = (
+                f"{self.study_root_note} {self.study_material_quality}"
+            )
+            self.target_chord_pcs = set(
+                get_chord_pitch_classes(
+                    self.study_root_note,
+                    self.study_material_quality,
+                )
+            )
+        self.study_trainer_request = True
+        self.reset_target_timer()
+        self.set_view(ActiveViewMode.TRAINER)
 
     def set_instrument_configuration(
         self,

@@ -22,10 +22,33 @@ from dsp.rhodes_synth import RhodesSynthesizer
 logger = logging.getLogger("bragi.audio")
 
 
+class PlaybackHandle:
+    """Cancellation token for one queued SamplePlayer request.
+
+    Cancellation prevents queued playback and suppresses callbacks for a request
+    already in progress. It deliberately does not call sounddevice.stop(), which
+    would interrupt unrelated users of the shared output service.
+    """
+
+    def __init__(self) -> None:
+        self._cancelled = threading.Event()
+
+    def cancel(self) -> None:
+        """Cancel this request without stopping another shared playback."""
+        self._cancelled.set()
+
+    @property
+    def is_cancelled(self) -> bool:
+        """Whether this playback request has been cancelled."""
+        return self._cancelled.is_set()
+
+
 class SamplePlayer:
     """Render and serialize Rhodes-style Ear Training playback."""
 
     _audio_lock = threading.Lock()
+    _shared_instance: "SamplePlayer | None" = None
+    _shared_instance_lock = threading.Lock()
 
     def __init__(self, sample_rate: int = 48000) -> None:
         if not isinstance(sample_rate, int) or isinstance(sample_rate, bool):
@@ -35,7 +58,12 @@ class SamplePlayer:
         self.sample_rate = sample_rate
         self._synth = RhodesSynthesizer(sample_rate)
         self._playback_queue: queue.Queue[
-            tuple[np.ndarray, Callable[[], None] | None]
+            tuple[
+                np.ndarray,
+                Callable[[], None] | None,
+                Callable[[Exception], None] | None,
+                PlaybackHandle,
+            ]
         ] = queue.Queue()
         self._worker = threading.Thread(
             target=self._playback_worker,
@@ -44,6 +72,14 @@ class SamplePlayer:
         )
         self._worker.start()
 
+    @classmethod
+    def get_shared_instance(cls) -> "SamplePlayer":
+        """Return the application's shared Rhodes playback service."""
+        with cls._shared_instance_lock:
+            if cls._shared_instance is None:
+                cls._shared_instance = cls()
+            return cls._shared_instance
+
     def play_midi_note(
         self,
         midi_number: int,
@@ -51,12 +87,14 @@ class SamplePlayer:
         level: float = 0.70,
         velocity: int = 96,
         on_complete: Callable[[], None] | None = None,
-    ) -> None:
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle:
         self._validate_midi_notes([midi_number])
         self._validate_playback_settings(duration_sec, level)
-        self._enqueue(
+        return self._enqueue(
             self._render_midi_notes([midi_number], duration_sec, level, velocity),
             on_complete=on_complete,
+            on_error=on_error,
         )
 
     def play_midi_notes(
@@ -65,16 +103,18 @@ class SamplePlayer:
         duration_sec: float = 1.2,
         level: float = 0.70,
         velocity: int = 96,
-        on_complete=None,
-    ) -> None:
+        on_complete: Callable[[], None] | None = None,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle | None:
         notes = list(midi_numbers)
         if not notes:
-            return
+            return None
         self._validate_midi_notes(notes)
         self._validate_playback_settings(duration_sec, level)
-        self._enqueue(
+        return self._enqueue(
             self._render_midi_notes(notes, duration_sec, level, velocity),
             on_complete=on_complete,
+            on_error=on_error,
         )
 
     def play_melodic_interval(
@@ -85,15 +125,17 @@ class SamplePlayer:
         gap_sec: float = 0.20,
         level: float = 0.70,
         velocity: int = 96,
-        on_complete=None,
-    ) -> None:
-        self.play_midi_sequence(
+        on_complete: Callable[[], None] | None = None,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle:
+        return self.play_midi_sequence(
             [first_note, second_note],
             note_duration_sec=duration_sec,
             gap_sec=gap_sec,
             level=level,
             velocity=velocity,
             on_complete=on_complete,
+            on_error=on_error,
         )
 
     def play_midi_sequence(
@@ -103,11 +145,14 @@ class SamplePlayer:
         gap_sec: float = 0.15,
         level: float = 0.70,
         velocity: int = 96,
-        on_complete=None,
-    ) -> None:
+        on_complete: Callable[[], None] | None = None,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle:
         notes = list(midi_numbers)
         if not notes:
-            return
+            handle = PlaybackHandle()
+            handle.cancel()
+            return handle
         self._validate_midi_notes(notes)
         self._validate_playback_settings(note_duration_sec, level)
         if (
@@ -118,11 +163,12 @@ class SamplePlayer:
         ):
             raise ValueError("Gap duration must be a finite non-negative number.")
         self._validate_velocity(velocity)
-        self._enqueue(
+        return self._enqueue(
             self._render_midi_sequence(
                 notes, note_duration_sec, gap_sec, level, velocity
             ),
             on_complete=on_complete,
+            on_error=on_error,
         )
 
     # Keep the earlier method names available for existing callers.
@@ -217,25 +263,40 @@ class SamplePlayer:
         self,
         audio: np.ndarray,
         on_complete: Callable[[], None] | None = None,
-    ) -> None:
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> PlaybackHandle:
+        handle = PlaybackHandle()
         if audio.size:
-            self._playback_queue.put((audio, on_complete))
+            self._playback_queue.put((audio, on_complete, on_error, handle))
+        else:
+            handle.cancel()
+        return handle
 
     def _playback_worker(self) -> None:
         while True:
-            audio, on_complete = self._playback_queue.get()
+            audio, on_complete, on_error, handle = self._playback_queue.get()
             playback_succeeded = False
+            playback_error = None
             try:
-                with SamplePlayer._audio_lock:
-                    sd.play(audio, samplerate=self.sample_rate)
-                    sd.wait()
-                playback_succeeded = True
+                if not handle.is_cancelled:
+                    with SamplePlayer._audio_lock:
+                        if not handle.is_cancelled:
+                            sd.play(audio, samplerate=self.sample_rate)
+                            sd.wait()
+                            playback_succeeded = True
             except Exception as err:
+                playback_error = err
                 logger.error("Audio playback error: %s", err)
             finally:
-                if playback_succeeded and on_complete is not None:
-                    try:
-                        on_complete()
-                    except Exception as err:
-                        logger.error("Playback completion callback error: %s", err)
+                if not handle.is_cancelled:
+                    if playback_error is not None and on_error is not None:
+                        try:
+                            on_error(playback_error)
+                        except Exception as err:
+                            logger.error("Playback failure callback error: %s", err)
+                    elif playback_succeeded and on_complete is not None:
+                        try:
+                            on_complete()
+                        except Exception as err:
+                            logger.error("Playback completion callback error: %s", err)
                 self._playback_queue.task_done()

@@ -25,18 +25,22 @@ from ui.app_shell import AppShell
 from ui.views.analytics_view import AnalyticsView
 from ui.views.ear_training_view import EarTrainingView
 from ui.views.home_view import HomeView
+from ui.views.keyboard_view import KeyboardView
 from ui.views.trainer_view import TrainerView
 from ui.views.tuner_view import TunerView
+from ui.views.vocal_trainer_view import VocalTrainerView
 
 
-def main(page: ft.Page) -> None:
+async def main(page: ft.Page) -> None:
     configure_logging()
     page.title = "Bragi - Fretboard Mastery"
     page.window.icon = str(SRC_DIR / "assets" / "icons/icon_windows.ico")
-    page.window.width = 1440
-    page.window.height = 900
-    page.window.min_width = 1100
-    page.window.min_height = 750
+    # Use a comfortable default size while allowing smaller displays.
+    page.window.width = 1280
+    page.window.height = 800
+    page.window.min_width = 960
+    page.window.min_height = 640
+    page.window.resizable = True
     # Keep the dark theme consistent with the rest of Bragi.
     page.dark_theme = ft.Theme(
         surfaces=ft.ThemeSurfaces.TONAL,
@@ -52,9 +56,11 @@ def main(page: ft.Page) -> None:
     # Create each view once so switching pages does not rebuild it.
     home_view = HomeView()
     trainer_view = TrainerView()
+    keyboard_view = KeyboardView()
     tuner_view = TunerView()
     ear_view = EarTrainingView()
     analytics_view = AnalyticsView()
+    vocal_trainer_view = VocalTrainerView()
 
     last_routed_view = None
 
@@ -62,10 +68,24 @@ def main(page: ft.Page) -> None:
         nonlocal last_routed_view
         view_mode = app_state.current_view
 
+        if (
+            last_routed_view == ActiveViewMode.VOCAL_TRAINER
+            and view_mode != ActiveViewMode.VOCAL_TRAINER
+        ):
+            vocal_trainer_view.on_exit()
+
+        if (
+            last_routed_view == ActiveViewMode.EAR_TRAINING
+            and view_mode != ActiveViewMode.EAR_TRAINING
+        ):
+            ear_view.on_exit()
+
         if view_mode == ActiveViewMode.HOME:
             shell.update_active_view(home_view)
         elif view_mode == ActiveViewMode.TRAINER:
             shell.update_active_view(trainer_view)
+        elif view_mode == ActiveViewMode.KEYBOARD:
+            shell.update_active_view(keyboard_view)
         elif view_mode == ActiveViewMode.TUNER:
             shell.update_active_view(tuner_view)
         elif view_mode == ActiveViewMode.EAR_TRAINING:
@@ -74,6 +94,10 @@ def main(page: ft.Page) -> None:
                 ear_view.on_enter()
         elif view_mode == ActiveViewMode.ANALYTICS:
             shell.update_active_view(analytics_view)
+        elif view_mode == ActiveViewMode.VOCAL_TRAINER:
+            shell.update_active_view(vocal_trainer_view)
+            if last_routed_view != ActiveViewMode.VOCAL_TRAINER:
+                vocal_trainer_view.on_enter()
 
         last_routed_view = view_mode
 
@@ -97,6 +121,10 @@ def main(page: ft.Page) -> None:
 
         cleaned_up = True
 
+        # Cancel active training attempts before stopping shared audio input.
+        vocal_trainer_view.on_exit()
+        ear_view.on_exit()
+
         # Detach the page before stopping audio so no updates reach a closed UI.
         audio_engine.set_ui_page(None)
         audio_engine.stop()
@@ -109,9 +137,15 @@ def main(page: ft.Page) -> None:
 
     page.window.on_event = on_window_event
 
+    # Center the fully initialized window before showing it to the user.
+    await page.window.center()
+    page.window.visible = True
+    page.update()
+
 
 if __name__ == "__main__":
     ft.run(
         main,
         assets_dir=str(SRC_DIR / "assets"),
+        view=ft.AppView.FLET_APP_HIDDEN,
     )

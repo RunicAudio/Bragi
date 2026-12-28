@@ -968,7 +968,7 @@ def test_legacy_database_migrates_all_data_to_player_one(tmp_path, monkeypatch):
         # Verify migration version.
         version = conn.execute("PRAGMA user_version").fetchone()[0]
 
-        assert version == 3
+        assert version == 4
         instrument_row = conn.execute(
             """
             SELECT configuration_json

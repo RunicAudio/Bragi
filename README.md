@@ -2,18 +2,19 @@
 
 **Learn your fretboard, improve your pitch, and train your musical ear.**
 
-Bragi is a desktop practice app for guitar and other fretted instruments. It brings together tools for learning notes across the fretboard, checking your tuning, practising chords and scales, and recognizing musical sounds by ear.
+Bragi is a desktop music-learning app for guitar, bass, ukulele, banjo, and piano-style keyboards. It brings together tools for learning notes across the fretboard and keyboard, checking your tuning, practising chords and scales, and recognizing musical sounds by ear.
 
 Bragi includes:
 
-- **Trainer** — practise notes, chords, arpeggios, and scales with your instrument.
+- **Trainer** — practise notes, chords, arpeggios, and scales with your fretted instrument.
+- **Study** — explore note names on a keyboard or configured fretboard.
 - **Tuner** — check the tuning of any string.
 - **Ear Training** — practise identifying notes, intervals, and chords by listening.
 - **Hint & Theory** — understand notes, scales, chords, and arpeggios with musical explanations and visual fretboard maps.
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
 
-Bragi is designed primarily for guitar and other fretted-string instruments. Ear Training can also be used without an instrument connected.
+Trainer and Tuner currently focus on fretted-string instruments. Study supports keyboard and configured fretboard exploration. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
 
 **Current version: 1.0.2**
 
@@ -48,14 +49,15 @@ When you first open Bragi:
 2. **Set up your instrument.** Open **Config** and choose your instrument and tuning.
 3. **Connect your instrument.** Open **Audio Input** and select the input your instrument is connected to.
 4. **Check your tuning.** Open Tuner and play one string at a time.
-5. **Start practising.** Open Trainer or Ear Training and choose an exercise.
-6. **Review your progress.** Visit Analytics to see your results.
+5. **Study musical material.** Open Study, choose Keyboard or Fretboard, then explore notes, scales, chords, or arpeggios. Use Config to set the exact instrument configuration.
+6. **Start practising.** Open Trainer or Ear Training and choose an exercise.
+7. **Review your progress.** Visit Analytics to see your results.
 
 You need an audio input connected to your instrument to use Trainer and Tuner. **Ear Training does not require an instrument or microphone**; Bragi plays the questions for you.
 
 ### Need more help?
 
-Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
+Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Study, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
 
 Active Recall also has its own **Answer Guide**, which explains how to enter answers.
 
@@ -65,7 +67,7 @@ Active Recall also has its own **Answer Guide**, which explains how to enter ans
 
 ### Home
 
-Home is the starting point for the main practice tools. Use the navigation controls to open Trainer, Tuner, Ear Training, or Analytics.
+Home is the starting point for the main learning and practice tools. Use the navigation controls to open Trainer, Study, Tuner, Ear Training, or Analytics.
 
 The main settings are available in the header:
 
@@ -127,6 +129,19 @@ You can **zoom in and move around the fretboard** to inspect note positions more
 The fretboard also has decorative inlay markers that spell **BRAGI** across the first five marked frets. Each letter uses an Elder Futhark rune: B (Berkano), R (Raidho), A (Ansuz), G (Gebo), and I (Isa). Standard fretboard dots appear again at the later marked frets, including the double dots at fret 12. These inlays are decorative and do not represent notes or change with the exercise.
 
 The Hint & Theory dialog also explains note names, scale formulas, chord construction, intervals, and practical musical uses. Chord and arpeggio exercises include **Guide Me** for progressive clues and **Show Me the Answer** for the complete explanation.
+
+### Study
+
+Study provides an interactive keyboard and fretboard workspace. Keyboard layouts include four common sizes:
+
+- **37 keys:** C2–C5
+- **61 keys:** C2–C7
+- **73 keys:** E1–E7
+- **88 keys:** A0–C8
+
+Choose Keyboard or Fretboard in Study. Open Config to set the exact keyboard size or fretted-instrument configuration, including string count and tuning. Select Single Notes, Scales, Chords, or Arpeggios, then choose the root note and scale/chord type. Root notes and the remaining material tones are highlighted across the selected instrument. On the keyboard, select a key to set the root note. The keyboard scales to the available window width and can scroll horizontally when the full range does not fit. The fretboard uses the active instrument configuration and supports zooming and panning. Select **Practice in Trainer** to transfer the chosen material into the corresponding existing Trainer exercise.
+
+Study currently provides visual exploration and a handoff to Trainer. Direct MIDI input and keyboard-specific practice tracking remain future work.
 
 ### Tuner
 
@@ -216,7 +231,8 @@ Bragi includes standard configurations for:
 
 | Instrument | Standard configuration |
 |---|---|
-| Guitar | Six-string standard tuning |
+| Keyboard | 37, 61, 73, or 88 keys |
+| Guitar | Six-string standard tuning; configurable string count |
 | Bass | Four-string standard tuning |
 | Ukulele | Standard high-G tuning |
 | Baritone ukulele | Standard baritone tuning |
@@ -225,11 +241,12 @@ Bragi includes standard configurations for:
 To change your setup:
 
 1. Open **Config**.
-2. Choose an instrument.
-3. Select **Standard** or **Custom** tuning.
-4. For a custom setup, choose the number of strings and enter the note and octave for each string.
-5. Set the fret count if needed.
-6. Save the configuration.
+2. Choose **Keyboard** or **Fretboard**.
+3. For a keyboard, select 37, 61, 73, or 88 keys.
+4. For a fretboard, choose the instrument family and string count.
+5. Select **Standard** or **Custom** tuning.
+6. For a custom setup, enter the note and octave for each string.
+7. Set the fret count if needed, then save the configuration.
 
 Custom configurations support 1 to 12 strings. The selected instrument and tuning affect the string targets shown in Trainer and the notes used by the Tuner.
 
@@ -247,9 +264,16 @@ Trainer and Tuner need to receive your instrument's signal through a microphone 
 4. Play a note and check that the signal indicator responds.
 5. Return to Trainer or Tuner and test the input.
 
-Bragi starts with your computer's default input device. You can select another detected input, and Bragi will remember your choice while that device remains available.
+Bragi provides two kinds of selection:
 
-If you do not see the input you expect, check that the device is connected, powered on, and recognized by your operating system. **Show advanced devices** displays additional driver entries that may help when troubleshooting.
+- **System Default** uses the input currently selected by your operating system. Bragi resolves this route whenever it opens or restarts audio capture, so it can follow changes to your OS default. If you change the OS default while Bragi is already listening, select **Refresh List** in Audio Input to reopen the stream.
+- **A specific input** selects one detected device through one audio API. Bragi remembers this choice while that endpoint remains available. The same physical interface may appear more than once when the operating system exposes it through different APIs; those routes remain separate because their latency, channel support, and compatibility can differ.
+
+The recommended list puts **System Default** first, then your saved route, then prioritizes ASIO on Windows without selecting it automatically. **Show all available inputs** reveals every detected driver/API endpoint, including entries normally collapsed as duplicate labels within the same API. Use this when the recommended list does not show the route you need.
+
+**Show technical details** displays information about the currently selected route, such as its audio API, available input channels, native sample rate, and PortAudio device index. This is diagnostic information, not another device-selection mode. The developer diagnostics option is separate and controls verbose terminal logging.
+
+If you do not see the input you expect, check that the device is connected, powered on, and recognized by your operating system. Then refresh the list. Available devices and APIs depend on the operating system, installed drivers, and hardware.
 
 ### ASIO on Windows
 

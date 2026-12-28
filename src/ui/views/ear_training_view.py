@@ -52,9 +52,16 @@ class EarTrainingView(ft.Container):
 
         self.expand = True
         self.padding = 24
+        self.size_change_interval = 100
+        self.on_size_change = self._on_size_change
+        self._layout_scale = 1.0
+        self._last_layout_size = (0.0, 0.0)
+        self._available_width = 850.0
 
         self.app_state = AppState.get_instance()
         self.session = EarTrainingSession(app_state=self.app_state)
+        self._is_active = False
+        self.session.on_playback_state_change = self._dispatch_playback_state_change
 
         self.feedback_message = "Listen carefully, then identify what you hear."
         self.feedback_color = ft.Colors.WHITE
@@ -69,12 +76,43 @@ class EarTrainingView(ft.Container):
 
         self.content = self._build_content()
 
+    def _on_size_change(self, e: ft.LayoutSizeChangeEvent) -> None:
+        """Adapt the Ear Training panel and controls to the available space."""
+
+        size = (e.width, e.height)
+        if min(size) <= 0 or (
+            abs(size[0] - self._last_layout_size[0]) < 2
+            and abs(size[1] - self._last_layout_size[1]) < 2
+        ):
+            return
+
+        self._last_layout_size = size
+        content_width = max(0.0, e.width - 2 * self.padding)
+        content_height = max(0.0, e.height - 2 * self.padding)
+        self._available_width = content_width
+        self._layout_scale = max(
+            0.7,
+            min(1.0, content_width / 850, content_height / 650),
+        )
+        self.padding = 24 if self._layout_scale >= 0.95 else 16
+        self.answer_field.width = min(320, max(220, content_width * 0.7))
+        self.content = self._build_content()
+
+        if self.page is not None:
+            self.update()
+
     def on_enter(self) -> None:
         """Schedule the initial question playback when this view is entered."""
+        self._is_active = True
         self._schedule_auto_play()
 
+    def on_exit(self) -> None:
+        """Invalidate queued playback and delayed auto-play when leaving."""
+        self._is_active = False
+        self.session.cancel_playback()
+
     def _schedule_auto_play(self) -> None:
-        if self.page is None:
+        if self.page is None or not self._is_active:
             return
 
         question_generation = self.session.question_generation
@@ -85,18 +123,53 @@ class EarTrainingView(ft.Container):
 
         if (
             self.page is None
+            or not self._is_active
             or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
             or question_generation != self.session.question_generation
             or self.session.is_answered
+            or self.session.is_playback_pending
+            or self.session.is_playback_ready
         ):
             return
 
         try:
             self.session.play_question()
+            self._refresh_view()
         except (RuntimeError, ValueError) as exc:
             self.feedback_message = str(exc)
             self.feedback_color = ft.Colors.AMBER_400
             self._refresh_view()
+
+    def _dispatch_playback_state_change(self) -> None:
+        """Marshal SamplePlayer worker callbacks onto Flet's event loop."""
+
+        page = self.page
+        if page is None or not self._is_active:
+            return
+        try:
+            page.session.connection.loop.call_soon_threadsafe(
+                self._handle_playback_state_change,
+                page,
+            )
+        except (AttributeError, RuntimeError):
+            return
+
+    def _handle_playback_state_change(self, page) -> None:
+        """Refresh playback controls on the page's event loop."""
+
+        if (
+            self.page is not page
+            or not self._is_active
+            or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
+        ):
+            return
+        if self.session.playback_error:
+            self.feedback_message = (
+                f"Audio playback failed: {self.session.playback_error}. "
+                "Try playing the question again."
+            )
+            self.feedback_color = ft.Colors.AMBER_400
+        self._refresh_view()
 
     # Build the question and answer display.
 
@@ -173,9 +246,13 @@ class EarTrainingView(ft.Container):
             buttons.append(
                 ft.Button(
                     content=ft.Text(option),
-                    width=130,
-                    height=48,
-                    disabled=self.session.is_answered,
+                    width=max(110, 130 * self._layout_scale),
+                    height=max(42, 48 * self._layout_scale),
+                    disabled=(
+                        self.session.is_answered
+                        or self.session.is_playback_pending
+                        or not self.session.is_playback_ready
+                    ),
                     style=ft.ButtonStyle(
                         bgcolor=style_color,
                         shape=ft.RoundedRectangleBorder(radius=10),
@@ -187,7 +264,11 @@ class EarTrainingView(ft.Container):
         return buttons
 
     def _build_typed_answer_controls(self) -> ft.Control:
-        self.answer_field.disabled = self.session.is_answered
+        self.answer_field.disabled = (
+            self.session.is_answered
+            or self.session.is_playback_pending
+            or not self.session.is_playback_ready
+        )
 
         return ft.Column(
             controls=[
@@ -196,7 +277,11 @@ class EarTrainingView(ft.Container):
                     controls=[
                         ft.Button(
                             content=ft.Text("Submit Answer"),
-                            disabled=self.session.is_answered,
+                            disabled=(
+                                self.session.is_answered
+                                or self.session.is_playback_pending
+                                or not self.session.is_playback_ready
+                            ),
                             on_click=lambda _: self._submit_typed_answer(),
                             style=ft.ButtonStyle(
                                 bgcolor=ft.Colors.CYAN_800,
@@ -262,9 +347,7 @@ class EarTrainingView(ft.Container):
         try:
             self.session.replay()
 
-            self.feedback_message = (
-                f"Audio replayed. Replays: {self.session.replay_count}"
-            )
+            self.feedback_message = "Playing question audio..."
             self.feedback_color = ft.Colors.WHITE
 
         except (RuntimeError, ValueError) as exc:
@@ -343,6 +426,10 @@ class EarTrainingView(ft.Container):
                 color=ft.Colors.RED_400,
             )
 
+        scale = self._layout_scale
+        panel_width = min(850, max(0, self._available_width))
+        self.answer_field.width = min(320, max(220, self._available_width * 0.7))
+
         current_level = self.session.current_level
         level_name = self._level_name(current_level)
 
@@ -366,25 +453,28 @@ class EarTrainingView(ft.Container):
                     controls=[
                         ft.Text(
                             "EAR TRAINING SUITE",
-                            size=18,
+                            size=max(15, 18 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.CYAN_300,
                         ),
                         ft.Text(
                             f"Level {current_level.value}: {level_name}",
-                            size=14,
+                            size=max(12, 14 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.AMBER_300,
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    wrap=True,
+                    spacing=10,
+                    run_spacing=6,
                 ),
                 # Show the available training levels.
                 ft.Column(
                     controls=[
                         ft.Text(
                             "CURRICULUM",
-                            size=12,
+                            size=max(10, 12 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.GREY_400,
                         ),
@@ -403,7 +493,7 @@ class EarTrainingView(ft.Container):
                     controls=[
                         ft.Text(
                             "EXERCISES",
-                            size=12,
+                            size=max(10, 12 * scale),
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.GREY_400,
                         ),
@@ -423,23 +513,26 @@ class EarTrainingView(ft.Container):
                         controls=[
                             ft.Text(
                                 exercise_name.upper(),
-                                size=13,
+                                size=max(11, 13 * scale),
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.AMBER_300,
                             ),
                             ft.Text(
                                 question.prompt,
-                                size=22,
+                                size=max(18, 22 * scale),
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.WHITE,
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.VOLUME_UP,
-                                icon_size=48,
+                                icon_size=max(36, 48 * scale),
                                 icon_color=ft.Colors.CYAN_400,
                                 tooltip="Replay Audio",
-                                disabled=self.session.is_answered,
+                                disabled=(
+                                    self.session.is_answered
+                                    or self.session.is_playback_pending
+                                ),
                                 on_click=lambda _: self._replay_audio(),
                             ),
                             ft.Text(
@@ -456,7 +549,7 @@ class EarTrainingView(ft.Container):
                             answer_controls,
                             ft.Text(
                                 self.feedback_message,
-                                size=14,
+                                size=max(12, 14 * scale),
                                 color=self.feedback_color,
                                 text_align=ft.TextAlign.CENTER,
                             ),
@@ -474,13 +567,13 @@ class EarTrainingView(ft.Container):
                         spacing=18,
                         tight=True,
                     ),
-                    width=850,
+                    width=panel_width,
                     bgcolor=ft.Colors.with_opacity(
                         0.8,
                         "#282A36",
                     ),
                     border_radius=16,
-                    padding=32,
+                    padding=32 * scale,
                 ),
                 # Show the player's progress.
                 ft.Text(
@@ -496,6 +589,6 @@ class EarTrainingView(ft.Container):
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=20,
+            spacing=max(12, 20 * scale),
             scroll=ft.ScrollMode.AUTO,
         )

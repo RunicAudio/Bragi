@@ -10,6 +10,7 @@
 
 import html
 import math
+from collections.abc import Callable
 
 import flet as ft
 import resvg_py
@@ -36,6 +37,7 @@ class FretboardVisualizer(ft.Container):
     LIVE_GOOD = "#22c55e"
     LIVE_BAD = "#ef4444"
     SCALE = "#06b6d4"
+    ROOT = "#f5c451"
     BRAGI_INLAY_FRETS = (1, 3, 5, 7, 9)
     DOT_INLAY_FRETS = (12, 15, 17, 19, 21, 24)
     INLAY_FRETS = BRAGI_INLAY_FRETS + DOT_INLAY_FRETS
@@ -68,6 +70,7 @@ class FretboardVisualizer(ft.Container):
         end_fret: int | None = None,
         display_width: int | None = None,
         target_string_number: int | None = None,
+        on_note_selected: Callable[[int], None] | None = None,
     ) -> None:
         if end_fret is None:
             end_fret = configuration.fret_count
@@ -90,6 +93,7 @@ class FretboardVisualizer(ft.Container):
             raise ValueError("display_width must be a positive integer or None.")
 
         self.configuration = configuration
+        self.on_note_selected = on_note_selected
         self.start_fret = start_fret
         self.end_fret = end_fret
         self.display_width = display_width or self.WIDTH
@@ -108,6 +112,7 @@ class FretboardVisualizer(ft.Container):
             for position in self._positions
         }
         self._highlighted_pitch_classes: set[int] = set()
+        self._root_pitch_class: int | None = None
         self._target_midi_number: int | None = None
         self._live_midi_number: int | None = None
         self._live_is_acceptable: bool | None = None
@@ -134,8 +139,9 @@ class FretboardVisualizer(ft.Container):
             anti_alias=True,
             semantics_label="Fretboard note targets and detected notes",
         )
+        self._click_targets = self._build_click_targets()
         self._fretboard_stack = ft.Stack(
-            controls=[self._neck_image, self._marker_image],
+            controls=[self._neck_image, self._marker_image, *self._click_targets],
             width=self.display_width,
             height=self.display_height,
         )
@@ -166,6 +172,45 @@ class FretboardVisualizer(ft.Container):
             live_is_acceptable=live_is_acceptable,
             target_string_number=target_string_number,
         )
+
+    def _build_click_targets(self) -> list[ft.Control]:
+        """Create transparent selectable areas over each note position."""
+        if self.on_note_selected is None:
+            return []
+
+        scale = self.display_width / self.WIDTH
+        targets = []
+        for position in self._positions:
+            string_index = next(
+                index
+                for index, string in enumerate(self._strings)
+                if string.string_number == position.string_number
+            )
+            x = (
+                self.NUT_X - 11
+                if position.fret == 0 and self.start_fret == 0
+                else self._fret_center_x(position.fret) - 11
+            )
+            y = self._string_y(string_index) - 11
+            targets.append(
+                ft.Container(
+                    left=x * scale,
+                    top=y * scale,
+                    width=22 * scale,
+                    height=22 * scale,
+                    bgcolor=ft.Colors.TRANSPARENT,
+                    tooltip=position.note_name,
+                    on_click=lambda e, midi=position.midi_number: self._select_note(
+                        midi
+                    ),
+                )
+            )
+        return targets
+
+    def _select_note(self, midi_number: int) -> None:
+        """Notify the owning Study view that a fretboard note was selected."""
+        if self.on_note_selected is not None:
+            self.on_note_selected(midi_number)
 
     def _fret_x(self, fret: float) -> float:
         """Return the equal-tempered physical fret position on the neck."""
@@ -370,6 +415,8 @@ class FretboardVisualizer(ft.Container):
             return self.LIVE_GOOD if self._live_is_acceptable else self.LIVE_BAD
         if position.midi_number == self._target_midi_number:
             return self.TARGET
+        if position.pitch_class == self._root_pitch_class:
+            return self.ROOT
         if position.pitch_class in self._highlighted_pitch_classes:
             return self.SCALE
         return None
@@ -479,6 +526,13 @@ class FretboardVisualizer(ft.Container):
 
         self._fretboard_stack.width = width
         self._fretboard_stack.height = height
+        if self.on_note_selected is not None:
+            self._click_targets = self._build_click_targets()
+            self._fretboard_stack.controls = [
+                self._neck_image,
+                self._marker_image,
+                *self._click_targets,
+            ]
 
         self.width = width
         self.height = height
@@ -504,6 +558,7 @@ class FretboardVisualizer(ft.Container):
         live_midi_number: int | None = None,
         live_is_acceptable: bool | None = None,
         target_string_number: int | None = None,
+        root_pitch_class: int | None = None,
     ) -> None:
         """Update the transparent marker layer without rebuilding the neck."""
         valid_string_numbers = {string.string_number for string in self._strings}
@@ -535,11 +590,19 @@ class FretboardVisualizer(ft.Container):
             ):
                 raise ValueError(f"{label} must be an integer from 0 to 127.")
 
+        if root_pitch_class is not None and (
+            not isinstance(root_pitch_class, int)
+            or isinstance(root_pitch_class, bool)
+            or not 0 <= root_pitch_class <= 11
+        ):
+            raise ValueError("root_pitch_class must be from 0 to 11.")
+
         if live_is_acceptable is not None and not isinstance(live_is_acceptable, bool):
             raise ValueError("live_is_acceptable must be a boolean or None.")
 
         self._target_string_number = target_string_number
         self._highlighted_pitch_classes = highlighted_pcs
+        self._root_pitch_class = root_pitch_class
         self._target_midi_number = target_midi_number
         self._live_midi_number = live_midi_number
         self._live_is_acceptable = live_is_acceptable

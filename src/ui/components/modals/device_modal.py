@@ -15,6 +15,7 @@ import flet as ft
 from core.app_logging import set_developer_diagnostics
 from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
+from ui.components.modals.modal_layout import scrollable_modal_content
 
 
 class DeviceModal(ft.AlertDialog):
@@ -24,15 +25,30 @@ class DeviceModal(ft.AlertDialog):
         self.audio_engine = AudioEngine.get_instance()
         self.app_state = AppState.get_instance()
 
-        self.pb_level = ft.ProgressBar(value=0.0, width=320, color=ft.Colors.GREEN_400)
+        self.pb_level = ft.ProgressBar(
+            value=0.0, width=320, max_width=320, color=ft.Colors.GREEN_400
+        )
         self.txt_live_status = ft.Text(
             "Live Input: --", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE
         )
 
         self.show_all_devices = ft.Checkbox(
-            label="Show advanced devices",
+            label="Show all available inputs",
             value=False,
             on_change=self._on_device_visibility_changed,
+        )
+        self.show_technical_details = ft.Checkbox(
+            label="Show technical details",
+            value=False,
+            on_change=self._on_technical_details_changed,
+        )
+        self.txt_technical_details = ft.Text(size=11, selectable=True)
+        self.technical_details_container = ft.Container(
+            content=self.txt_technical_details,
+            visible=False,
+            padding=8,
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)),
+            border_radius=6,
         )
         self.developer_diagnostics = ft.Checkbox(
             label="Developer diagnostics (verbose terminal output)",
@@ -43,6 +59,7 @@ class DeviceModal(ft.AlertDialog):
             label="ASIO input channels",
             hint_text="Choose one mono input or two stereo inputs",
             width=390,
+            max_width=390,
             options=[],
             on_select=self._on_asio_channels_changed,
         )
@@ -51,8 +68,8 @@ class DeviceModal(ft.AlertDialog):
             visible=False,
         )
         self.txt_device_notice = ft.Text(
-            "Up to six recommended inputs are shown. Advanced mode adds "
-            "other distinct devices without listing driver duplicates.",
+            "Recommended routes are shown first. Show all available inputs "
+            "to view every detected driver/API route.",
             size=11,
             color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
         )
@@ -72,47 +89,48 @@ class DeviceModal(ft.AlertDialog):
                 ],
                 spacing=8,
             ),
-            content=ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            "INPUT DEVICE",
-                            size=11,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+            content=scrollable_modal_content(
+                controls=[
+                    ft.Text(
+                        "INPUT DEVICE",
+                        size=11,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                    ),
+                    self.show_all_devices,
+                    self.show_technical_details,
+                    self.developer_diagnostics,
+                    self.txt_device_notice,
+                    self.asio_channels_container,
+                    self.technical_details_container,
+                    ft.Container(
+                        content=self.radio_group,
+                        height=220,
+                        width=390,
+                        max_width=390,
+                        border=ft.Border.all(
+                            1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
                         ),
-                        self.show_all_devices,
-                        self.developer_diagnostics,
-                        self.txt_device_notice,
-                        self.asio_channels_container,
-                        ft.Container(
-                            content=self.radio_group,
-                            height=190,
-                            width=390,
-                            border=ft.Border.all(
-                                1, ft.Colors.with_opacity(0.2, ft.Colors.WHITE)
-                            ),
-                            border_radius=8,
-                            padding=8,
-                        ),
-                        ft.Divider(
-                            height=12,
-                            color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
-                        ),
-                        ft.Text(
-                            "LIVE INPUT TEST",
-                            size=11,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.CYAN_300,
-                        ),
-                        self.pb_level,
-                        self.txt_live_status,
-                    ],
-                    tight=True,
-                    spacing=10,
-                ),
-                width=410,
+                        border_radius=8,
+                        padding=8,
+                    ),
+                    ft.Divider(
+                        height=12,
+                        color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
+                    ),
+                    ft.Text(
+                        "LIVE INPUT TEST",
+                        size=11,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.CYAN_300,
+                    ),
+                    self.pb_level,
+                    self.txt_live_status,
+                ],
+                width=430,
+                height=520,
                 padding=12,
+                spacing=10,
             ),
             actions=[
                 ft.Button(
@@ -130,30 +148,39 @@ class DeviceModal(ft.AlertDialog):
     def _populate_devices(self) -> None:
         """Render a compact, readable list without changing the active input."""
         self.radio_group.on_change = None
+        self.txt_device_notice.value = (
+            "Recommended routes are shown first. Show all available inputs "
+            "to view every detected driver/API route."
+        )
+        self.txt_device_notice.color = ft.Colors.with_opacity(0.7, ft.Colors.WHITE)
+        self.txt_device_notice.visible = True
 
         devices = self.audio_engine.get_input_devices(
             show_all=bool(self.show_all_devices.value)
         )
+        system_default_route = self.audio_engine.get_system_default_input_route()
+        if system_default_route is not None:
+            devices.insert(0, system_default_route)
         current_key = self.audio_engine.device_key
         radios = []
 
         for dev in devices:
             device_key = dev["key"]
-            name = " ".join(str(dev["name"]).split())
-            if len(name) > 30:
-                name = name[:27].rstrip() + "..."
+            if dev.get("is_system_default"):
+                label = "System Default · follows your OS input setting"
+            else:
+                name = " ".join(str(dev["name"]).split())
+                api = str(dev["host_api"])
+                if api.casefold() == "windows wasapi":
+                    api = "WASAPI"
+                elif api.casefold() == "windows directsound":
+                    api = "DirectSound"
+                elif api.casefold() == "windows wdm-ks":
+                    api = "WDM-KS"
 
-            api = str(dev["host_api"])
-            if api.casefold() == "windows wasapi":
-                api = "WASAPI"
-            elif api.casefold() == "windows directsound":
-                api = "DirectSound"
-            elif api.casefold() == "windows wdm-ks":
-                api = "WDM-KS"
-
-            label = f"{name} · {api}"
-            if dev["is_default"]:
-                label += " · Default"
+                label = f"{name} · {api}"
+                if dev["is_default"]:
+                    label += " · Current default endpoint"
 
             radios.append(
                 ft.Radio(
@@ -188,15 +215,13 @@ class DeviceModal(ft.AlertDialog):
                 for value, label in self.audio_engine.get_asio_input_channel_options()
             ]
             self.asio_channels_dropdown.value = current_value
-        self.txt_device_notice.visible = False
-
         if current_key in available_keys:
             self.radio_group.value = current_key
         elif current_key:
             active_name = active_device["name"] if active_device else "the active input"
             self.txt_device_notice.value = (
                 f"Currently active: {active_name}. "
-                "Enable advanced devices to select it."
+                "Turn on Show all available inputs to select it."
             )
             self.txt_device_notice.color = ft.Colors.AMBER_300
             self.txt_device_notice.visible = True
@@ -214,12 +239,39 @@ class DeviceModal(ft.AlertDialog):
             self.radio_group.value = None
 
         self.radio_group.on_change = self._on_radio_changed
+        self._refresh_technical_details()
 
     def _on_device_visibility_changed(self, e: ft.ControlEvent) -> None:
-        """Refresh the list when advanced endpoint visibility changes."""
+        """Refresh the list when all-endpoint visibility changes."""
         self._populate_devices()
         if self.page:
             self.update()
+
+    def _on_technical_details_changed(self, e: ft.ControlEvent) -> None:
+        """Show or hide technical details for the currently selected route."""
+        self._refresh_technical_details()
+        if self.page:
+            self.update()
+
+    def _refresh_technical_details(self) -> None:
+        """Render diagnostic metadata without adding more selectable endpoints."""
+        visible = bool(self.show_technical_details.value)
+        self.technical_details_container.visible = visible
+        if not visible:
+            return
+
+        try:
+            details = self.audio_engine.get_selected_device_details()
+            self.txt_technical_details.value = (
+                f"Route: {details['route']}\n"
+                f"Input: {details['name']}\n"
+                f"Audio API: {details['host_api']}\n"
+                f"Available channels: {details['channels']}\n"
+                f"Native sample rate: {details['sample_rate']} Hz\n"
+                f"PortAudio device index: {details['device_id']}"
+            )
+        except Exception as error:
+            self.txt_technical_details.value = f"Technical details unavailable: {error}"
 
     def _on_diagnostics_changed(self, e: ft.ControlEvent) -> None:
         """Enable or disable detailed audio diagnostics in the terminal."""

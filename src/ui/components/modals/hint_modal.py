@@ -18,6 +18,7 @@ from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
 from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
 from ui.components.fretboard_visualizer import FretboardVisualizer
+from ui.components.modals.modal_layout import scrollable_modal_content
 
 SCALE_DEGREES = {
     ScaleType.MAJOR: ["1", "2", "3", "4", "5", "6", "7"],
@@ -66,7 +67,7 @@ class HintModal(ft.AlertDialog):
             content = self._build_scale_content()
             actions = [self._button("Got It", self._close)]
         else:
-            title = f"Hint & Theory: {self.app_state.target_chord_name}"
+            title = "Hint & Theory: Chord Challenge"
             root, quality = self._parse_chord_name(self.app_state.target_chord_name)
             self._chord_explanation = explain_chord(root, quality)
             content = self._build_chord_intro()
@@ -111,16 +112,12 @@ class HintModal(ft.AlertDialog):
 
     @staticmethod
     def _scrollable(content: ft.Control) -> ft.Container:
-        return ft.Container(
-            content=ft.Column(
-                controls=[content],
-                tight=True,
-                spacing=10,
-                scroll=ft.ScrollMode.AUTO,
-            ),
+        return scrollable_modal_content(
+            [content],
             width=650,
-            height=590,
+            height=500,
             padding=14,
+            spacing=10,
         )
 
     @staticmethod
@@ -204,8 +201,8 @@ class HintModal(ft.AlertDialog):
         controls += self._section(
             "Fretboard map",
             self._body(
-                "The target pitch class is highlighted across the configured "
-                "fretboard. The amber cell marks the exact target MIDI note."
+                "Other positions of the target pitch class are highlighted in cyan; "
+                "the exact target note is marked in amber. The map displays up to fret 12."
             ),
             FretboardVisualizer(
                 configuration,
@@ -213,7 +210,7 @@ class HintModal(ft.AlertDialog):
                 target_midi_number=midi_number,
                 target_string_number=string_number,
                 end_fret=min(12, configuration.fret_count),
-                display_width=600,
+                display_width=540,
             ),
         )
         controls += self._section(
@@ -283,16 +280,16 @@ class HintModal(ft.AlertDialog):
         controls += self._section(
             "Fretboard map",
             self._body(
-                "Scale tones are highlighted across the configured "
-                "fretboard. Zoom in and drag to inspect individual notes "
-                "and higher frets."
+                "Scale tones are highlighted in cyan; the current target note is "
+                "marked in amber. The map displays up to fret 12. Zoom and drag "
+                "to inspect positions within that range."
             ),
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
                 pitch_classes=scale_pitch_classes,
                 target_midi_number=self.app_state.target_midi_number,
                 end_fret=min(12, self.app_state.instrument_configuration.fret_count),
-                display_width=600,
+                display_width=540,
             ),
         )
         controls += self._section(
@@ -305,7 +302,7 @@ class HintModal(ft.AlertDialog):
             ),
         )
         controls += self._section(
-            "Guitar application",
+            "Instrument application",
             self._body(use),
             self._body(
                 "Practice the scale in one position first. Then connect it to "
@@ -317,29 +314,25 @@ class HintModal(ft.AlertDialog):
 
     def _build_chord_fretboard_section(self) -> list[ft.Control]:
         """Show every chord tone across the configured instrument fretboard."""
-        explanation = self._chord_explanation
         root, quality = self._parse_chord_name(self.app_state.target_chord_name)
         chord_pitch_classes = set(get_chord_pitch_classes(root, quality))
-        tone_names = " · ".join(tone.note_name for tone in explanation.tones)
         map_title = "Arpeggio notes" if self.is_arpeggio else "Chord notes"
 
         return self._section(
             "Fretboard map",
-            self._body(f"{map_title}: {tone_names}."),
             self._body(
-                "Every occurrence of these chord tones is highlighted across "
-                "the configured fretboard."
+                f"{map_title} are highlighted in cyan across the configured fretboard. "
+                "The map displays up to fret 12; zoom and drag to inspect positions."
             ),
             FretboardVisualizer(
                 self.app_state.instrument_configuration,
                 pitch_classes=chord_pitch_classes,
                 end_fret=min(12, self.app_state.instrument_configuration.fret_count),
-                display_width=600,
+                display_width=540,
             ),
         )
 
     def _build_chord_intro(self) -> ft.Control:
-        explanation = self._chord_explanation
         action = (
             "Pick the chord tones separately and let each note ring clearly."
             if self.is_arpeggio
@@ -348,10 +341,12 @@ class HintModal(ft.AlertDialog):
         controls = [
             *self._section(
                 "Build your understanding",
-                self._body(f"Target: {explanation.chord_name}."),
                 self._body(
-                    "Work out the root and chord quality using the fretboard "
-                    "map before revealing the complete note-by-note explanation."
+                    "Target: identify the chord root and quality from the exercise."
+                ),
+                self._body(
+                    "Use the highlighted chord-tone positions on the fretboard "
+                    "as a visual reference, then reveal the note-by-note explanation when ready."
                 ),
                 self._body(action),
             ),
@@ -488,7 +483,7 @@ class HintModal(ft.AlertDialog):
             )
         else:
             practical_text = (
-                "For guitar, identify the root on the lowest sounding string, "
+                "On your configured fretted instrument, identify the root on a low string, "
                 "then locate the remaining chord tones on nearby strings. "
                 "Compare a compact voicing with a spread voicing."
             )
@@ -506,7 +501,7 @@ class HintModal(ft.AlertDialog):
             "Inversions and voice leading",
             self._body(inversion_text),
             self._body(
-                "On guitar, keep common tones in place where possible and move "
+                "On your configured fretted instrument, keep common tones in place where possible and move "
                 "the other chord tones to the nearest available notes. This "
                 "creates smoother voice leading than moving every note randomly."
             ),

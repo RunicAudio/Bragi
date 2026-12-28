@@ -32,6 +32,7 @@ class HeaderNav(ft.Container):
         self.on_open_device = on_open_device
         self.on_open_instrument = on_open_instrument
 
+        self.width = float("inf")
         self.padding = ft.Padding.symmetric(horizontal=16, vertical=8)
         self.bgcolor = ft.Colors.with_opacity(0.85, "#1E1E2E")
         self.border_radius = 12
@@ -46,9 +47,20 @@ class HeaderNav(ft.Container):
             ActiveViewMode.TUNER,
         )
         self.btn_ear = self._make_nav_btn(
-            "🎧 Ear Training",
+            "🎧 Ear",
             ActiveViewMode.EAR_TRAINING,
         )
+        self.btn_ear.tooltip = "Ear Training"
+        self.btn_keyboard = self._make_nav_btn(
+            "📚 Study",
+            ActiveViewMode.STUDY,
+        )
+        self.btn_keyboard.tooltip = "Study"
+        self.btn_vocal = self._make_nav_btn(
+            "🎤 Vocal",
+            ActiveViewMode.VOCAL_TRAINER,
+        )
+        self.btn_vocal.tooltip = "Vocal Trainer"
         self.btn_analytics = self._make_nav_btn(
             "📊 Analytics",
             ActiveViewMode.ANALYTICS,
@@ -152,11 +164,13 @@ class HeaderNav(ft.Container):
                         self.btn_trainer,
                         self.btn_tuner,
                         self.btn_ear,
+                        self.btn_keyboard,
+                        self.btn_vocal,
                         self.btn_analytics,
                     ],
                     spacing=4,
                 ),
-                # Add space between the navigation groups.
+                # Keep the main navigation and utility controls separated.
                 ft.Container(expand=True),
                 # Add the help and player buttons.
                 self.btn_help,
@@ -170,8 +184,9 @@ class HeaderNav(ft.Container):
                     spacing=4,
                 ),
             ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            alignment=ft.MainAxisAlignment.START,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=8,
         )
 
         self._update_button_styles()
@@ -210,6 +225,8 @@ class HeaderNav(ft.Container):
             (self.btn_trainer, ActiveViewMode.TRAINER),
             (self.btn_tuner, ActiveViewMode.TUNER),
             (self.btn_ear, ActiveViewMode.EAR_TRAINING),
+            (self.btn_keyboard, ActiveViewMode.STUDY),
+            (self.btn_vocal, ActiveViewMode.VOCAL_TRAINER),
             (self.btn_analytics, ActiveViewMode.ANALYTICS),
         ]
 
@@ -234,6 +251,7 @@ class HeaderNav(ft.Container):
                     else ft.Colors.TRANSPARENT
                 ),
                 shape=ft.RoundedRectangleBorder(radius=8),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=8),
             )
 
     def _on_view_changed(self) -> None:

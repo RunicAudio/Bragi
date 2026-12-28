@@ -238,6 +238,97 @@ class DatabaseMigrations:
             (now,),
         )
 
+    def _migrate_to_vocal_training(self, conn: sqlite3.Connection) -> None:
+        """Add player-scoped Vocal Trainer progression, attempts, and assessments."""
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vocal_training_progress (
+                player_id INTEGER PRIMARY KEY,
+                current_level INTEGER NOT NULL DEFAULT 1
+                    CHECK (current_level BETWEEN 1 AND 4),
+                unlocked_level INTEGER NOT NULL DEFAULT 1
+                    CHECK (unlocked_level BETWEEN 1 AND 4),
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (player_id)
+                    REFERENCES players(id) ON DELETE CASCADE
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vocal_exercise_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                player_id INTEGER NOT NULL,
+                timestamp REAL NOT NULL,
+                level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 4),
+                exercise_type TEXT NOT NULL,
+                target_midi_notes_json TEXT NOT NULL,
+                target_duration_seconds REAL NOT NULL,
+                started_at REAL NOT NULL,
+                completed_at REAL NOT NULL,
+                overall_score REAL NOT NULL CHECK (overall_score BETWEEN 0 AND 100),
+                pitch_accuracy_score REAL NOT NULL
+                    CHECK (pitch_accuracy_score BETWEEN 0 AND 100),
+                duration_coverage_score REAL NOT NULL
+                    CHECK (duration_coverage_score BETWEEN 0 AND 100),
+                stability_score REAL NOT NULL CHECK (stability_score BETWEEN 0 AND 100),
+                completion_score REAL NOT NULL
+                    CHECK (completion_score BETWEEN 0 AND 100),
+                note_scores_json TEXT NOT NULL,
+                voiced_frame_count INTEGER NOT NULL CHECK (voiced_frame_count >= 0),
+                total_frame_count INTEGER NOT NULL CHECK (total_frame_count >= 0),
+                CHECK (completed_at >= started_at),
+                CHECK (voiced_frame_count <= total_frame_count),
+                FOREIGN KEY (player_id)
+                    REFERENCES players(id) ON DELETE CASCADE
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_vocal_attempts_player_exercise
+            ON vocal_exercise_attempts(player_id, exercise_type)
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_vocal_attempts_player_timestamp
+            ON vocal_exercise_attempts(player_id, timestamp)
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vocal_assessments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                player_id INTEGER NOT NULL,
+                timestamp REAL NOT NULL,
+                level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 4),
+                overall_score REAL NOT NULL CHECK (overall_score BETWEEN 0 AND 100),
+                passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+                missing_exercises_json TEXT NOT NULL,
+                unlocked_level INTEGER NOT NULL CHECK (unlocked_level BETWEEN 1 AND 4),
+                FOREIGN KEY (player_id)
+                    REFERENCES players(id) ON DELETE CASCADE
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_vocal_assessments_player_timestamp
+            ON vocal_assessments(player_id, timestamp)
+            """
+        )
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO vocal_training_progress (
+                player_id, current_level, unlocked_level, updated_at
+            )
+            SELECT id, 1, 1, ? FROM players
+            """,
+            (now,),
+        )
+
     def _create_schema(self, conn: sqlite3.Connection) -> None:
         """Create the multi-player schema within the caller's transaction."""
 
@@ -372,6 +463,15 @@ class DatabaseMigrations:
                         get_standard_configuration(InstrumentType.GUITAR).to_dict()
                     ),
                 ),
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO vocal_training_progress (
+                    player_id, current_level, unlocked_level, updated_at
+                )
+                VALUES (?, 1, 1, ?)
+                """,
+                (player_id, datetime.now(timezone.utc).isoformat()),
             )
 
         conn.execute(

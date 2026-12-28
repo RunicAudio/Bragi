@@ -15,7 +15,7 @@ import queue
 import sys
 import threading
 import time
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import numpy as np
 
@@ -31,6 +31,7 @@ from core.app_state import AppState, LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
+from dsp.vocal_analysis import VocalPitchAnalysis, VocalPitchAnalyzer
 from storage.db_manager import DatabaseManager
 
 logger = logging.getLogger("bragi.audio")
@@ -40,6 +41,7 @@ class AudioEngine:
     """Central DSP manager driving microphone streaming, device selection, and dual DSP analysis."""
 
     _instance: Optional["AudioEngine"] = None
+    SYSTEM_DEFAULT_DEVICE_KEY = "__system_default__"
 
     def __init__(self, sample_rate: int = 48000, block_size: int = 2048) -> None:
         self.sample_rate = sample_rate
@@ -48,11 +50,17 @@ class AudioEngine:
         self.app_state = AppState.get_instance()
         self.pitch_tracker = PitchTracker(sample_rate=sample_rate)
         self.chroma_analyzer = ChromagramAnalyzer(sample_rate=sample_rate)
+        self.vocal_analyzer = VocalPitchAnalyzer(sample_rate=sample_rate)
+        self._vocal_listener: Callable[[VocalPitchAnalysis], None] | None = None
+        self._vocal_listener_lock = threading.Lock()
+        self._vocal_analyzer_lock = threading.Lock()
+        self._vocal_warmup_samples_remaining = 0
 
         # Rolling 4096-sample buffer ensuring analysis always receives full windows
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
 
         self.stream: sd.InputStream | None = None
+        self._asio_stereo_input = False
 
         # Persistent audio input preferences.
         self.db = DatabaseManager.get_instance()
@@ -99,6 +107,21 @@ class AudioEngine:
         except (IndexError, TypeError, ValueError, AttributeError):
             return None
 
+    def get_system_default_input_route(self) -> dict[str, Any] | None:
+        """Return the dynamic operating-system default input route when available."""
+        if self._get_system_default_input_id() is None:
+            return None
+        return {
+            "id": None,
+            "key": self.SYSTEM_DEFAULT_DEVICE_KEY,
+            "name": "System Default",
+            "channels": 0,
+            "default_samplerate": self.sample_rate,
+            "host_api": "System Default",
+            "is_default": True,
+            "is_system_default": True,
+        }
+
     def get_input_devices(
         self,
         show_all: bool = False,
@@ -109,8 +132,8 @@ class AudioEngine:
         Keep the same physical device selectable through different host APIs
         (for example, WASAPI and ASIO on Windows). Duplicate labels are only
         collapsed within the same host API. The operating-system default is
-        always retained and displayed first; ASIO is prioritized immediately
-        after it without hiding or replacing other devices.
+        always retained and displayed first. The saved route follows it, then
+        ASIO is prioritized without hiding or replacing other devices.
 
         Normal mode collapses duplicate labels within each host API.
         show_all exposes those otherwise-collapsed endpoints in the advanced
@@ -207,6 +230,7 @@ class AudioEngine:
             input_devices.sort(
                 key=lambda device: (
                     not device["is_default"],
+                    device["key"] != saved_key,
                     device["host_api"].casefold() != "asio",
                     device["name"].casefold(),
                     device["host_api"].casefold(),
@@ -252,7 +276,9 @@ class AudioEngine:
 
         selected_device = None
 
-        if saved_key:
+        if saved_key == self.SYSTEM_DEFAULT_DEVICE_KEY:
+            selected_device = self.get_system_default_input_route()
+        elif saved_key:
             selected_device = next(
                 (device for device in devices if device["key"] == saved_key),
                 None,
@@ -262,6 +288,12 @@ class AudioEngine:
                 logger.debug("Restored saved input: %s", selected_device["name"])
             else:
                 logger.warning("Saved input is unavailable. Using the system default.")
+
+        if selected_device is None:
+            # Use PortAudio's default-device selector instead of pinning the
+            # current endpoint index. A stream opened with device=None follows
+            # the OS default whenever Bragi opens or restarts the stream.
+            selected_device = self.get_system_default_input_route()
 
         if selected_device is None:
             selected_device = next(
@@ -314,6 +346,59 @@ class AudioEngine:
             error,
             exc_info=logger.isEnabledFor(logging.DEBUG),
         )
+
+    def set_vocal_analysis_listener(
+        self,
+        listener: Callable[[VocalPitchAnalysis], None] | None,
+    ) -> None:
+        """Enable or disable vocal analysis delivery on the DSP worker.
+
+        The listener runs on the background DSP thread and must not update Flet
+        controls directly. It should hand results to the UI event loop if needed.
+        Passing None disables vocal analysis without affecting guitar tracking.
+        """
+        if listener is not None and not callable(listener):
+            raise TypeError("listener must be callable or None.")
+
+        with self._vocal_listener_lock:
+            self._vocal_listener = listener
+            if listener is None:
+                self._vocal_warmup_samples_remaining = 0
+            else:
+                # Include queued blocks, one potentially in-flight block, and a
+                # complete fresh analysis window before accepting vocal results.
+                with self._audio_queue.mutex:
+                    queued_samples = sum(
+                        len(samples) for samples in self._audio_queue.queue
+                    )
+                self._vocal_warmup_samples_remaining = (
+                    queued_samples + 4096 + max(4096, self.block_size)
+                )
+        with self._vocal_analyzer_lock:
+            self.vocal_analyzer.reset()
+
+    def _consume_vocal_warmup_samples(
+        self,
+        listener: Callable[[VocalPitchAnalysis], None],
+        sample_count: int,
+    ) -> bool:
+        """Return true only after this listener has a fresh full PCM window."""
+        with self._vocal_listener_lock:
+            if listener is not self._vocal_listener:
+                return False
+            if self._vocal_warmup_samples_remaining > 0:
+                self._vocal_warmup_samples_remaining = max(
+                    0,
+                    self._vocal_warmup_samples_remaining - sample_count,
+                )
+            return self._vocal_warmup_samples_remaining == 0
+
+    def _get_vocal_analysis_listener(
+        self,
+    ) -> Callable[[VocalPitchAnalysis], None] | None:
+        """Return the current vocal listener safely across threads."""
+        with self._vocal_listener_lock:
+            return self._vocal_listener
 
     def set_ui_page(self, page) -> None:
         """Register or detach the Flet page safely across threads."""
@@ -373,11 +458,14 @@ class AudioEngine:
     def set_device(self, device_key: str) -> None:
         """Switch inputs only when the requested stream starts successfully."""
 
-        devices = self.get_input_devices(show_all=True)
-        selected_device = next(
-            (device for device in devices if device["key"] == device_key),
-            None,
-        )
+        if device_key == self.SYSTEM_DEFAULT_DEVICE_KEY:
+            selected_device = self.get_system_default_input_route()
+        else:
+            devices = self.get_input_devices(show_all=True)
+            selected_device = next(
+                (device for device in devices if device["key"] == device_key),
+                None,
+            )
 
         if selected_device is None:
             logger.warning("Requested input device is unavailable: %s", device_key)
@@ -412,7 +500,7 @@ class AudioEngine:
                 self.device_id = previous_id
                 self.device_key = previous_key
                 self.asio_input_channels = previous_asio_channels
-                if previous_id is not None:
+                if previous_id is not None or previous_key is not None:
                     self.start()
                 return
 
@@ -439,6 +527,23 @@ class AudioEngine:
             else ""
         )
         return info, host_api_name
+
+    @staticmethod
+    def get_selected_device_details(self) -> dict[str, Any]:
+        """Return technical details for the currently selected input route."""
+        info, host_api_name = self._query_selected_device_info()
+        return {
+            "name": str(info.get("name", "Unknown input")),
+            "host_api": host_api_name or "Unknown host API",
+            "device_id": self.device_id,
+            "channels": int(info.get("max_input_channels", 0)),
+            "sample_rate": int(info.get("default_samplerate", self.sample_rate)),
+            "route": (
+                "System Default (resolved when the stream opens)"
+                if self.device_key == self.SYSTEM_DEFAULT_DEVICE_KEY
+                else "Direct device endpoint"
+            ),
+        }
 
     @staticmethod
     def _default_asio_channels(max_channels: int) -> list[int]:
@@ -562,6 +667,8 @@ class AudioEngine:
         if self.is_running:
             return
 
+        self._asio_stereo_input = False
+
         # Do not start a replacement worker if the previous worker is still running.
         if self._dsp_thread is not None:
             if self._dsp_thread.is_alive():
@@ -669,9 +776,17 @@ class AudioEngine:
                 self.stream = None
 
                 try:
+                    self._asio_stereo_input = (
+                        asio_channel_selectors is not None
+                        and len(asio_channel_selectors) == 2
+                        and channels == 2
+                    )
                     self.sample_rate = sample_rate
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
+                    with self._vocal_analyzer_lock:
+                        self.vocal_analyzer.sample_rate = sample_rate
+                        self.vocal_analyzer.reset()
 
                     stream_kwargs = {
                         "device": self.device_id,
@@ -702,6 +817,7 @@ class AudioEngine:
                         e,
                     )
 
+                    self._asio_stereo_input = False
                     if self.stream is not None:
                         try:
                             self.stream.close()
@@ -715,6 +831,7 @@ class AudioEngine:
 
     def stop(self) -> None:
         self.is_running = False
+        self._asio_stereo_input = False
 
         # Try to stop and close the stream separately so one failure does not skip the other.
         stream = self.stream
@@ -749,9 +866,13 @@ class AudioEngine:
             return
 
         try:
-            # Analyze only the first selected input. Multiple captured channels
-            # may be independent sources rather than a stereo pair.
-            audio_samples = indata[:, 0].copy()
+            if self._asio_stereo_input and indata.shape[1] >= 2:
+                # ASIO explicitly selected a stereo pair: downmix both physical
+                # inputs so either side of the pair contributes to analysis.
+                audio_samples = np.mean(indata[:, :2], axis=1, dtype=np.float32)
+            else:
+                # Other backends may expose independent inputs, not a stereo pair.
+                audio_samples = indata[:, 0].copy()
 
             try:
                 self._audio_queue.put_nowait(audio_samples)
@@ -797,6 +918,27 @@ class AudioEngine:
 
                 # Track the main note being played.
                 live_pitch = self.pitch_tracker.process_frame(self._pcm_buffer)
+
+                # Vocal analysis is opt-in and shares this worker's PCM window.
+                # It never runs in the PortAudio callback or alters guitar DSP.
+                vocal_listener = self._get_vocal_analysis_listener()
+                if vocal_listener is not None and self._consume_vocal_warmup_samples(
+                    vocal_listener, n_samples
+                ):
+                    try:
+                        with self._vocal_analyzer_lock:
+                            vocal_result = self.vocal_analyzer.analyze_frame(
+                                self._pcm_buffer,
+                                timestamp=time.monotonic(),
+                            )
+                        if self._get_vocal_analysis_listener() is vocal_listener:
+                            vocal_listener(vocal_result)
+                    except Exception as error:
+                        self._log_throttled_error(
+                            "vocal_analysis",
+                            "Vocal analysis processing error",
+                            error,
+                        )
 
                 # Update shared chord detection data safely.
                 with self._analysis_lock:

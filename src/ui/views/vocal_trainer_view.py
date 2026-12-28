@@ -1,0 +1,671 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Present Vocal Trainer curriculum, guided exercises, and live assessment feedback."""
+
+import logging
+import time
+
+import flet as ft
+
+from core.app_state import ActiveViewMode, AppState
+
+from core.vocal_exercise_controller import (
+    VocalExerciseController,
+    VocalExerciseState,
+)
+from domain.vocal_progression import PASSING_SCORE
+from domain.vocal_training import (
+    EXERCISE_CATALOGUE,
+    VocalExerciseType,
+    VocalistLevel,
+    get_curriculum,
+)
+from dsp.audio_engine import AudioEngine
+from dsp.vocal_analysis import VocalPitchAnalysis
+
+logger = logging.getLogger("bragi.ui")
+
+
+class VocalTrainerView(ft.Container):
+    """Show the vocalist curriculum and run Freshman exercises on shared audio."""
+
+    def __init__(self, app_state: AppState | None = None) -> None:
+        super().__init__()
+        self.expand = True
+        self.padding = 20
+        self.app_state = app_state or AppState.get_instance()
+        self.db_manager = self.app_state.db
+        self.player_id = self.app_state.active_player_id
+        self.selected_level = VocalistLevel.FRESHMAN
+        self.unlocked_level = VocalistLevel.FRESHMAN
+        self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
+        self._last_live_update = 0.0
+        self._progress_refresh_pending = False
+        self._load_saved_progress()
+
+        self.status_text = ft.Text(
+            "Choose an exercise to hear its reference and begin recording.",
+            color=ft.Colors.WHITE_70,
+        )
+        self.target_text = ft.Text("Target MIDI notes: —", color=ft.Colors.WHITE_70)
+        self.live_note = ft.Text(
+            "—",
+            size=34,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.CYAN_300,
+        )
+        self.live_details = ft.Text(
+            "Waiting for vocal input",
+            color=ft.Colors.WHITE_70,
+        )
+        self.score_text = ft.Text(
+            "No completed exercises yet.",
+            color=ft.Colors.WHITE_70,
+        )
+        self.assessment_text = ft.Text("", color=ft.Colors.AMBER_300)
+        self.exercise_buttons: dict[VocalExerciseType, ft.Button] = {}
+        self.exercise_score_labels: dict[VocalExerciseType, ft.Text] = {}
+
+        self.level_selector = ft.Row(
+            controls=self._build_level_cards(),
+            spacing=12,
+            wrap=True,
+            alignment=ft.MainAxisAlignment.CENTER,
+        )
+        self.curriculum_content = ft.Column(
+            controls=self._build_curriculum_content(),
+            spacing=12,
+        )
+        self.exercise_workspace = self._build_exercise_workspace()
+        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+
+        self.controller = VocalExerciseController(
+            audio_engine=AudioEngine.get_instance(),
+            level=self.selected_level,
+            unlocked_level=self.unlocked_level,
+            on_state_change=self._handle_state_change,
+            on_analysis=self._handle_analysis,
+            callback_dispatcher=self._dispatch_to_ui,
+        )
+        self.controller.exercise_scores.update(
+            {
+                (self.selected_level, exercise): score
+                for exercise, score in self._saved_exercise_scores.items()
+            }
+        )
+        self._refresh_exercise_scores()
+        self.app_state.subscribe_view(self._handle_app_state_change)
+
+        self.content = ft.Column(
+            controls=[
+                ft.Text(
+                    "Vocal Trainer",
+                    size=30,
+                    weight=ft.FontWeight.BOLD,
+                    color=ft.Colors.WHITE,
+                ),
+                ft.Text(
+                    "Develop pitch accuracy, vocal control, and musical flexibility.",
+                    size=15,
+                    color=ft.Colors.WHITE_70,
+                ),
+                self.level_selector,
+                ft.Divider(color=ft.Colors.WHITE_24),
+                self.curriculum_content,
+                self.exercise_workspace,
+            ],
+            spacing=16,
+            scroll=ft.ScrollMode.AUTO,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        )
+
+    def _load_saved_progress(self) -> None:
+        """Restore the active player's saved level and best exercise scores."""
+        self.selected_level = VocalistLevel.FRESHMAN
+        self.unlocked_level = VocalistLevel.FRESHMAN
+        self._saved_exercise_scores = {}
+        try:
+            progress = self.db_manager.get_vocal_training_progress(
+                player_id=self.player_id
+            )
+            unlocked = VocalistLevel(progress["unlocked_level"])
+            selected = VocalistLevel(progress["current_level"])
+            if selected > unlocked:
+                selected = unlocked
+            self.unlocked_level = unlocked
+            self.selected_level = selected
+            self._saved_exercise_scores = self.db_manager.get_vocal_best_scores(
+                level=selected,
+                player_id=self.player_id,
+            )
+        except (KeyError, TypeError, ValueError):
+            logger.exception(
+                "Saved Vocal Trainer progress is invalid for player %s.",
+                self.player_id,
+            )
+        except Exception:
+            logger.exception(
+                "Could not load Vocal Trainer progress for player %s.",
+                self.player_id,
+            )
+
+    def _restore_controller_progress(self) -> None:
+        """Synchronize the idle exercise controller with the saved player state."""
+        self.controller.level = self.selected_level
+        self.controller.unlocked_level = self.unlocked_level
+        self.controller.session.level = self.selected_level
+        self.controller.session.unlocked_level = self.unlocked_level
+        self.controller.exercise_scores = {
+            (self.selected_level, exercise): score
+            for exercise, score in self._saved_exercise_scores.items()
+        }
+
+    def _reload_active_player_progress(self) -> None:
+        """Reload the current player's saved Vocal Trainer state and presentation."""
+        self.player_id = self.app_state.active_player_id
+        self._load_saved_progress()
+        self._restore_controller_progress()
+        self.level_selector.controls = self._build_level_cards()
+        self.curriculum_content.controls = self._build_curriculum_content()
+        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+        self._refresh_exercise_scores()
+        self.status_text.value = "Progress refreshed for the active player."
+        self.target_text.value = "Target MIDI notes: —"
+        self.live_note.value = "—"
+        self.live_details.value = "Waiting for vocal input"
+        self.score_text.value = "No completed exercises yet."
+        self.assessment_text.value = ""
+
+    def _handle_app_state_change(self) -> None:
+        """Refresh progression after an active-player change or progress reset."""
+        if self.app_state.current_view != ActiveViewMode.VOCAL_TRAINER:
+            return
+
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            self._progress_refresh_pending = True
+            return
+
+        self._progress_refresh_pending = False
+        self._reload_active_player_progress()
+        self._safe_update()
+
+    def _apply_pending_progress_refresh(self) -> None:
+        """Apply deferred player changes after the current exercise has ended."""
+        if not self._progress_refresh_pending:
+            return
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            return
+
+        self._progress_refresh_pending = False
+        self._reload_active_player_progress()
+
+    def _dispatch_to_ui(self, callback) -> None:
+        """Schedule worker callbacks on Flet's page event loop."""
+        try:
+            page = self.page
+        except RuntimeError:
+            page = None
+        if page is None:
+            return
+        page.run_task(self._run_ui_callback, callback)
+
+    async def _run_ui_callback(self, callback) -> None:
+        callback()
+
+    def _build_level_cards(self) -> list[ft.Control]:
+        """Build selectable cards while keeping unearned levels locked."""
+        cards = []
+        for level in VocalistLevel:
+            curriculum = get_curriculum(level)
+            is_unlocked = level <= self.unlocked_level
+            is_selected = level == self.selected_level
+            status = "AVAILABLE" if is_unlocked else "LOCKED"
+            cards.append(
+                ft.Container(
+                    width=205,
+                    padding=14,
+                    border=ft.Border.all(
+                        2 if is_selected else 1,
+                        ft.Colors.CYAN_400 if is_selected else ft.Colors.WHITE_24,
+                    ),
+                    border_radius=12,
+                    bgcolor=(
+                        ft.Colors.with_opacity(0.16, ft.Colors.CYAN_700)
+                        if is_selected
+                        else ft.Colors.with_opacity(0.08, ft.Colors.BLACK)
+                    ),
+                    content=ft.Column(
+                        controls=[
+                            ft.Text(
+                                curriculum.title,
+                                size=16,
+                                weight=ft.FontWeight.BOLD,
+                                color=(
+                                    ft.Colors.WHITE
+                                    if is_unlocked
+                                    else ft.Colors.GREY_500
+                                ),
+                            ),
+                            ft.Text(
+                                status,
+                                size=11,
+                                weight=ft.FontWeight.BOLD,
+                                color=(
+                                    ft.Colors.GREEN_300
+                                    if is_unlocked
+                                    else ft.Colors.GREY_500
+                                ),
+                            ),
+                            ft.Button(
+                                content=ft.Text(
+                                    "Open Level"
+                                    if is_unlocked
+                                    else "Complete Previous Level"
+                                ),
+                                disabled=not is_unlocked,
+                                on_click=lambda _, selected=level: self._select_level(
+                                    selected
+                                ),
+                            ),
+                        ],
+                        spacing=8,
+                    ),
+                )
+            )
+        return cards
+
+    def _build_curriculum_content(self) -> list[ft.Control]:
+        """Describe the selected level and its required exercises."""
+        curriculum = get_curriculum(self.selected_level)
+        exercises = [
+            ft.Container(
+                padding=12,
+                border_radius=8,
+                bgcolor=ft.Colors.with_opacity(0.10, ft.Colors.WHITE),
+                content=ft.Column(
+                    controls=[
+                        ft.Text(
+                            EXERCISE_CATALOGUE[exercise].name,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.WHITE,
+                        ),
+                        ft.Text(
+                            EXERCISE_CATALOGUE[exercise].description,
+                            color=ft.Colors.WHITE_70,
+                        ),
+                    ],
+                    spacing=4,
+                ),
+            )
+            for exercise in curriculum.required_exercises
+        ]
+        return [
+            ft.Text(
+                curriculum.title,
+                size=24,
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.CYAN_300,
+            ),
+            ft.Text(curriculum.objective, color=ft.Colors.WHITE),
+            ft.Text(
+                f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance.",
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.AMBER_300,
+            ),
+            ft.Text(
+                "Every required exercise must be completed. Advancement is based "
+                "on demonstrated performance, not accumulated XP.",
+                color=ft.Colors.WHITE_70,
+            ),
+            ft.Text(
+                "Required exercises",
+                size=18,
+                weight=ft.FontWeight.BOLD,
+                color=ft.Colors.WHITE,
+            ),
+            *exercises,
+            *(
+                [
+                    ft.Text(
+                        "This level's guided exercises will become available in a "
+                        "later implementation stage.",
+                        italic=True,
+                        color=ft.Colors.AMBER_300,
+                    )
+                ]
+                if self.selected_level != VocalistLevel.FRESHMAN
+                else []
+            ),
+        ]
+
+    def _build_exercise_workspace(self) -> ft.Container:
+        """Build the Freshman exercise controls and live feedback panel."""
+        exercise_controls = []
+        for exercise in get_curriculum(VocalistLevel.FRESHMAN).required_exercises:
+            definition = EXERCISE_CATALOGUE[exercise]
+            score_label = ft.Text("Not completed", color=ft.Colors.WHITE_54)
+            button = ft.Button(
+                content=ft.Text(f"Start {definition.name}"),
+                on_click=lambda _, selected=exercise: self._start_exercise(selected),
+            )
+            self.exercise_buttons[exercise] = button
+            self.exercise_score_labels[exercise] = score_label
+            exercise_controls.append(
+                ft.Container(
+                    padding=12,
+                    border=ft.Border.all(1, ft.Colors.WHITE_24),
+                    border_radius=10,
+                    content=ft.Row(
+                        controls=[
+                            ft.Column(
+                                controls=[
+                                    ft.Text(
+                                        definition.name,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=ft.Colors.WHITE,
+                                    ),
+                                    score_label,
+                                ],
+                                expand=True,
+                                spacing=4,
+                            ),
+                            button,
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                )
+            )
+
+        self.finish_button = ft.Button(
+            content=ft.Text("Finish Exercise"),
+            disabled=True,
+            on_click=lambda _: self._finish_exercise(),
+        )
+        self.cancel_button = ft.OutlinedButton(
+            content=ft.Text("Cancel"),
+            disabled=True,
+            on_click=lambda _: self._cancel_exercise(),
+        )
+        self.assess_button = ft.Button(
+            content=ft.Text("Assess Freshman Level"),
+            on_click=lambda _: self._assess_level(),
+        )
+
+        return ft.Container(
+            padding=16,
+            border=ft.Border.all(1, ft.Colors.WHITE_24),
+            border_radius=12,
+            bgcolor=ft.Colors.with_opacity(0.12, ft.Colors.BLACK),
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        "Freshman Exercise Workspace",
+                        size=21,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.WHITE,
+                    ),
+                    ft.Text(
+                        "Listen to the reference first. Recording begins automatically "
+                        "when playback finishes.",
+                        color=ft.Colors.WHITE_70,
+                    ),
+                    *exercise_controls,
+                    ft.Divider(color=ft.Colors.WHITE_24),
+                    self.status_text,
+                    self.target_text,
+                    ft.Row(
+                        controls=[
+                            self.live_note,
+                            ft.Column(
+                                controls=[
+                                    ft.Text(
+                                        "LIVE PITCH",
+                                        size=11,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=ft.Colors.CYAN_300,
+                                    ),
+                                    self.live_details,
+                                ],
+                                spacing=3,
+                            ),
+                        ],
+                        spacing=18,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    ft.Row(
+                        controls=[self.finish_button, self.cancel_button],
+                        spacing=10,
+                    ),
+                    ft.Divider(color=ft.Colors.WHITE_24),
+                    self.score_text,
+                    self.assess_button,
+                    self.assessment_text,
+                ],
+                spacing=12,
+            ),
+        )
+
+    def _start_exercise(self, exercise: VocalExerciseType) -> None:
+        """Generate and play a reference; capture starts on playback completion."""
+        try:
+            reference = self.controller.start_exercise(exercise)
+            self.target_text.value = "Target MIDI notes: " + " · ".join(
+                str(note) for note in reference.target_midi_notes
+            )
+            self.status_text.value = (
+                "Playing reference… recording will start afterward."
+            )
+            self._set_exercise_controls(active=True, recording=False)
+            self.live_note.value = "—"
+            self.live_details.value = "Waiting for reference playback to finish"
+            self.assessment_text.value = ""
+        except Exception as error:
+            self.status_text.value = f"Could not start exercise: {error}"
+        self._safe_update()
+
+    def _finish_exercise(self) -> None:
+        """Stop capture and show the completed exercise score."""
+        try:
+            score = self.controller.finish_exercise()
+            self.status_text.value = (
+                "Exercise scored. Retry or continue with another exercise."
+            )
+            self.score_text.value = (
+                f"Latest score: {score.overall_score:.1f}%  |  "
+                f"Pitch: {score.pitch_accuracy_score:.1f}%  |  "
+                f"Duration: {score.duration_coverage_score:.1f}%  |  "
+                f"Stability: {score.stability_score:.1f}%  |  "
+                f"Voiced frames: {score.voiced_frame_count}/{score.total_frame_count}"
+            )
+            self._refresh_exercise_scores()
+        except Exception as error:
+            self.status_text.value = f"Could not score exercise: {error}"
+        self._set_exercise_controls(active=False, recording=False)
+        self._apply_pending_progress_refresh()
+        self._safe_update()
+
+    def _cancel_exercise(self) -> None:
+        """Cancel the current playback or recording and discard that attempt."""
+        try:
+            self.controller.cancel_exercise()
+            self.status_text.value = "Exercise cancelled. Previous scores are retained."
+        except Exception as error:
+            self.status_text.value = f"Could not cancel exercise: {error}"
+        self._set_exercise_controls(active=False, recording=False)
+        self._apply_pending_progress_refresh()
+        self._safe_update()
+
+    def _assess_level(self) -> None:
+        """Evaluate all required Freshman exercise scores."""
+        try:
+            result = self.controller.assess_level()
+            if result.passed:
+                self.status_text.value = "Freshman assessment passed."
+                self.assessment_text.value = (
+                    f"Passed — overall assessment: {result.overall_score:.1f}%. "
+                    "Sophomore progression is earned for this session."
+                )
+                self.unlocked_level = result.unlocked_level
+                self.level_selector.controls = self._build_level_cards()
+            else:
+                missing = ", ".join(
+                    EXERCISE_CATALOGUE[item].name for item in result.missing_exercises
+                )
+                self.assessment_text.value = (
+                    f"Not yet passed — overall: {result.overall_score:.1f}%. "
+                    f"Required exercises still missing: {missing or 'none'}."
+                )
+        except Exception as error:
+            self.assessment_text.value = f"Assessment unavailable: {error}"
+        self._safe_update()
+
+    def _handle_state_change(self, state: VocalExerciseState) -> None:
+        """Reflect controller transitions on the UI event loop."""
+        if state == VocalExerciseState.PLAYING_REFERENCE:
+            self.status_text.value = "Playing reference…"
+            self._set_exercise_controls(active=True, recording=False)
+        elif state == VocalExerciseState.RECORDING:
+            self.status_text.value = "Recording — sing the reference phrase."
+            self._set_exercise_controls(active=True, recording=True)
+            self.live_details.value = "Listening for your voice"
+        elif state == VocalExerciseState.SCORED:
+            self._set_exercise_controls(active=False, recording=False)
+        elif state in (VocalExerciseState.CANCELLED, VocalExerciseState.IDLE):
+            self._set_exercise_controls(active=False, recording=False)
+            if self.controller.last_error:
+                self.status_text.value = self.controller.last_error
+        if state in (
+            VocalExerciseState.SCORED,
+            VocalExerciseState.CANCELLED,
+            VocalExerciseState.IDLE,
+        ):
+            self._apply_pending_progress_refresh()
+        self._safe_update()
+
+    def _handle_analysis(self, result: VocalPitchAnalysis) -> None:
+        """Update live pitch feedback at a bounded UI refresh rate."""
+        if self.controller.state != VocalExerciseState.RECORDING:
+            return
+        now = time.monotonic()
+        if now - self._last_live_update < 0.10:
+            return
+        self._last_live_update = now
+        if result.is_voiced:
+            self.live_note.value = result.note_name
+            self.live_details.value = (
+                f"{result.cents_deviation:+.0f} cents  |  "
+                f"Confidence {result.confidence:.0%}  |  "
+                f"Stability {result.pitch_stability_cents:.1f} cents"
+            )
+        else:
+            self.live_note.value = "—"
+            self.live_details.value = "No stable voiced pitch detected"
+        self._safe_update()
+
+    def _set_exercise_controls(self, active: bool, recording: bool) -> None:
+        """Enable only the controls appropriate to the current exercise state."""
+        for button in self.exercise_buttons.values():
+            button.disabled = active
+        self.finish_button.disabled = not recording
+        self.cancel_button.disabled = not active
+
+    def _refresh_exercise_scores(self) -> None:
+        """Show the best retained score for each completed exercise."""
+        for exercise, label in self.exercise_score_labels.items():
+            score = self.controller.exercise_scores.get((self.selected_level, exercise))
+            label.value = (
+                f"Best recorded score: {score:.1f}%"
+                if score is not None
+                else "Not completed"
+            )
+
+    def _select_level(self, level: VocalistLevel) -> None:
+        """Select an available level and persist the player's selection."""
+        if level > self.unlocked_level:
+            return
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            self.status_text.value = (
+                "Finish or cancel the active exercise before changing levels."
+            )
+            self._safe_update()
+            return
+        try:
+            saved_scores = self.db_manager.get_vocal_best_scores(
+                level=level,
+                player_id=self.player_id,
+            )
+            self.db_manager.set_vocal_training_level(
+                level,
+                player_id=self.player_id,
+            )
+        except Exception as error:
+            logger.exception("Could not load or save selected Vocal Trainer level.")
+            self.status_text.value = f"Could not select level: {error}"
+            self._safe_update()
+            return
+        self.selected_level = level
+        self._saved_exercise_scores = saved_scores
+        self.controller.exercise_scores = {
+            (level, exercise): score for exercise, score in saved_scores.items()
+        }
+        self.controller.level = level
+        self.controller.unlocked_level = self.unlocked_level
+        self.controller.session.level = level
+        self.controller.session.unlocked_level = self.unlocked_level
+        self.exercise_workspace.visible = level == VocalistLevel.FRESHMAN
+        self.level_selector.controls = self._build_level_cards()
+        self.curriculum_content.controls = self._build_curriculum_content()
+        self._refresh_exercise_scores()
+        self._safe_update()
+
+    def on_enter(self) -> None:
+        """Reload the active player's saved progression whenever the view opens."""
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            return
+        self._progress_refresh_pending = False
+        self.player_id = self.app_state.active_player_id
+        self._load_saved_progress()
+        self._restore_controller_progress()
+        self.level_selector.controls = self._build_level_cards()
+        self.curriculum_content.controls = self._build_curriculum_content()
+        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+        self._refresh_exercise_scores()
+        self._safe_update()
+
+    def on_exit(self) -> None:
+        """Stop an active attempt when navigating away from Vocal Trainer."""
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            try:
+                self.controller.cancel_exercise()
+            except Exception:
+                logger.exception("Could not cleanly cancel Vocal Trainer on view exit.")
+
+    def _safe_update(self) -> None:
+        """Update only while the control is attached to a live page."""
+        try:
+            if self.page is not None:
+                self.update()
+        except (RuntimeError, AssertionError):
+            pass

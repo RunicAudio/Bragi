@@ -6,6 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+import threading
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -21,6 +22,15 @@ from dsp.sample_player import SamplePlayer
 @pytest.fixture
 def player():
     return SamplePlayer(sample_rate=8000)
+
+
+def test_shared_instance_is_created_once(monkeypatch):
+    monkeypatch.setattr(SamplePlayer, "_shared_instance", None)
+
+    first = SamplePlayer.get_shared_instance()
+    second = SamplePlayer.get_shared_instance()
+
+    assert first is second
 
 
 class TestMidiValidation:
@@ -168,6 +178,16 @@ class TestPlaybackAPI:
 
         enqueue.assert_called_once()
 
+    def test_play_midi_notes_forwards_error_callback(self, player, monkeypatch):
+        enqueue = MagicMock(return_value=object())
+        monkeypatch.setattr(player, "_enqueue", enqueue)
+        on_error = MagicMock()
+
+        handle = player.play_midi_notes([60, 64, 67], on_error=on_error)
+
+        assert handle is enqueue.return_value
+        assert enqueue.call_args.kwargs["on_error"] is on_error
+
     def test_play_melodic_interval_enqueues_audio(self, player, monkeypatch):
         enqueue = MagicMock()
         monkeypatch.setattr(player, "_enqueue", enqueue)
@@ -175,6 +195,16 @@ class TestPlaybackAPI:
         player.play_melodic_interval(60, 64)
 
         enqueue.assert_called_once()
+
+    def test_play_melodic_interval_forwards_error_callback(self, player, monkeypatch):
+        play_sequence = MagicMock(return_value=object())
+        monkeypatch.setattr(player, "play_midi_sequence", play_sequence)
+        on_error = MagicMock()
+
+        handle = player.play_melodic_interval(60, 64, on_error=on_error)
+
+        assert handle is play_sequence.return_value
+        assert play_sequence.call_args.kwargs["on_error"] is on_error
 
     def test_play_midi_sequence_enqueues_audio(self, player, monkeypatch):
         enqueue = MagicMock()
@@ -215,6 +245,46 @@ class TestPlaybackAPI:
         )
         player._playback_queue.join()
 
+        assert completed == []
+
+    def test_playback_error_callback_receives_failure(self, player, monkeypatch):
+        failures = []
+
+        def fail_playback(*args, **kwargs):
+            raise RuntimeError("simulated playback failure")
+
+        monkeypatch.setattr("dsp.sample_player.sd.play", fail_playback)
+
+        handle = player.play_midi_note(60, on_error=failures.append)
+        player._playback_queue.join()
+
+        assert handle.is_cancelled is False
+        assert len(failures) == 1
+        assert str(failures[0]) == "simulated playback failure"
+
+    def test_cancelled_queued_playback_does_not_play_or_call_back(
+        self, player, monkeypatch
+    ):
+        from dsp.sample_player import SamplePlayer
+
+        completed = []
+        play = MagicMock()
+        monkeypatch.setattr("dsp.sample_player.sd.play", play)
+        monkeypatch.setattr("dsp.sample_player.sd.wait", MagicMock())
+
+        SamplePlayer._audio_lock.acquire()
+        try:
+            handle = player.play_midi_note(
+                60, on_complete=lambda: completed.append(True)
+            )
+            handle.cancel()
+        finally:
+            SamplePlayer._audio_lock.release()
+
+        player._playback_queue.join()
+
+        assert handle.is_cancelled
+        play.assert_not_called()
         assert completed == []
 
     def test_empty_chord_does_not_enqueue_audio(self, player, monkeypatch):
@@ -264,3 +334,33 @@ class TestBackwardCompatibility:
         player.play_note("InvalidNote")
 
         play_mock.assert_not_called()
+
+
+def test_cancelling_active_playback_allows_audio_to_finish_without_callback(
+    player,
+    monkeypatch,
+):
+    playback_started = threading.Event()
+    finish_playback = threading.Event()
+    completed = []
+
+    monkeypatch.setattr("dsp.sample_player.sd.play", MagicMock())
+
+    def wait_for_audio():
+        playback_started.set()
+        assert finish_playback.wait(timeout=2)
+
+    monkeypatch.setattr("dsp.sample_player.sd.wait", wait_for_audio)
+
+    handle = player.play_midi_note(
+        60,
+        on_complete=lambda: completed.append(True),
+    )
+
+    assert playback_started.wait(timeout=2)
+    handle.cancel()
+    finish_playback.set()
+    player._playback_queue.join()
+
+    assert handle.is_cancelled is True
+    assert completed == []

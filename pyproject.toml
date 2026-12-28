@@ -51,6 +51,7 @@ permissions = ["microphone"]
 [tool.flet.app]
 path = "src"
 module = "main"
+hide_window_on_start = true
 
 [tool.ruff]
 line-length = 88

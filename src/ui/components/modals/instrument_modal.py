@@ -6,11 +6,14 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
-"""Let the player choose an instrument and edit its string tuning."""
+"""Configure keyboard size or a fretted instrument and its string tuning."""
 
 import flet as ft
 
+from ui.components.modals.modal_layout import scrollable_modal_content
+
 from core.app_state import AppState
+from domain.keyboard_definitions import KeyboardSize
 from domain.instrument_definitions import (
     MAX_STRING_COUNT,
     MIN_STRING_COUNT,
@@ -23,7 +26,7 @@ from domain.instrument_definitions import (
 
 
 class InstrumentModal(ft.AlertDialog):
-    """Configure the active player's instrument and string tuning."""
+    """Configure the active player's keyboard or fretted instrument."""
 
     def __init__(self) -> None:
         self.app_state = AppState.get_instance()
@@ -39,6 +42,26 @@ class InstrumentModal(ft.AlertDialog):
         self.strings = {
             string.string_number: string for string in self.configuration.strings
         }
+
+        self.study_mode_dropdown = ft.Dropdown(
+            label="Study instrument",
+            width=300,
+            value=self.app_state.study_instrument_mode,
+            options=[
+                ft.DropdownOption(key="Keyboard", text="Keyboard"),
+                ft.DropdownOption(key="Fretboard", text="Fretboard"),
+            ],
+            on_select=self._on_study_mode_changed,
+        )
+        self.keyboard_size_dropdown = ft.Dropdown(
+            label="Keyboard size",
+            width=300,
+            value=str(self.app_state.keyboard_key_count),
+            options=[
+                ft.DropdownOption(key=str(size.value), text=f"{size.value} keys")
+                for size in KeyboardSize
+            ],
+        )
 
         self.error_text = ft.Text(
             "",
@@ -103,6 +126,13 @@ class InstrumentModal(ft.AlertDialog):
             on_change=self._on_tuning_mode_changed,
         )
 
+        self.tuning_divider = ft.Divider(visible=False)
+        self.tuning_heading = ft.Text(
+            "Tuning Configuration",
+            weight=ft.FontWeight.BOLD,
+            visible=False,
+        )
+
         self.string_editor = ft.Column(
             controls=[],
             spacing=8,
@@ -110,6 +140,7 @@ class InstrumentModal(ft.AlertDialog):
         )
 
         self._refresh_string_editor()
+        self._update_mode_visibility()
 
         super().__init__(
             modal=True,
@@ -126,27 +157,23 @@ class InstrumentModal(ft.AlertDialog):
                 ],
                 spacing=8,
             ),
-            content=ft.Container(
+            content=scrollable_modal_content(
+                [
+                    self.study_mode_dropdown,
+                    self.keyboard_size_dropdown,
+                    self.instrument_dropdown,
+                    self.string_count_dropdown,
+                    self.fret_count_field,
+                    self.tuning_divider,
+                    self.tuning_heading,
+                    self.tuning_mode,
+                    self.string_editor,
+                    self.error_text,
+                ],
                 width=440,
-                content=ft.Column(
-                    controls=[
-                        self.instrument_dropdown,
-                        self.string_count_dropdown,
-                        self.fret_count_field,
-                        ft.Divider(),
-                        ft.Text(
-                            "Tuning Configuration",
-                            weight=ft.FontWeight.BOLD,
-                        ),
-                        self.tuning_mode,
-                        self.string_editor,
-                        self.error_text,
-                    ],
-                    spacing=12,
-                    tight=True,
-                    scroll=ft.ScrollMode.AUTO,
-                ),
+                height=560,
                 padding=12,
+                spacing=12,
             ),
             actions=[
                 ft.Button(
@@ -161,6 +188,26 @@ class InstrumentModal(ft.AlertDialog):
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
+
+    def _on_study_mode_changed(self, e: ft.ControlEvent) -> None:
+        """Switch Config between keyboard and fretted-instrument settings."""
+        self._update_mode_visibility()
+        self.update()
+
+    def _update_mode_visibility(self) -> None:
+        """Show only the controls relevant to the selected Study instrument."""
+        is_keyboard = self.study_mode_dropdown.value == "Keyboard"
+        self.keyboard_size_dropdown.visible = is_keyboard
+        for control in (
+            self.instrument_dropdown,
+            self.string_count_dropdown,
+            self.fret_count_field,
+            self.tuning_mode,
+            self.tuning_divider,
+            self.tuning_heading,
+            self.string_editor,
+        ):
+            control.visible = not is_keyboard
 
     def _on_instrument_changed(
         self,
@@ -335,6 +382,14 @@ class InstrumentModal(ft.AlertDialog):
         """Validate and save the active player's configuration."""
 
         try:
+            if self.study_mode_dropdown.value == "Keyboard":
+                self.app_state.set_keyboard_key_count(
+                    int(self.keyboard_size_dropdown.value)
+                )
+                self.app_state.set_study_instrument_mode("Keyboard")
+                self._close(e)
+                return
+
             updated_strings = []
 
             for number in range(self.string_count, 0, -1):
@@ -351,6 +406,7 @@ class InstrumentModal(ft.AlertDialog):
                         note=note,
                         octave=octave,
                         is_short=existing_string.is_short,
+                        start_fret=existing_string.start_fret,
                     )
                 )
 
@@ -362,6 +418,7 @@ class InstrumentModal(ft.AlertDialog):
                 fret_count=int(self.fret_count_field.value.strip()),
             )
             self.app_state.set_instrument_configuration(configuration)
+            self.app_state.set_study_instrument_mode("Fretboard")
 
             self.configuration = configuration
             self._close(e)
