@@ -20,7 +20,7 @@ class HomeView(ft.Container):
 
     DESIGN_SIZE = 600
     LAYOUT_PADDING = 16
-    NAVIGATION_RADIUS = 205
+    NAVIGATION_RADIUS = 195
     NAVIGATION_ANGLES = (-90, -30, 30, 90, 150, 210)
 
     def __init__(self) -> None:
