@@ -67,6 +67,7 @@ class FakeAudioEngine:
         return [
             ("0", "Mono — Input 1"),
             ("1", "Mono — Input 2"),
+            ("0,1", "Stereo — Inputs 1 + 2"),
             ("2,3", "Stereo — Inputs 3 + 4"),
         ]
 
@@ -166,9 +167,12 @@ def test_generic_channel_selector_is_available_for_non_asio_devices(monkeypatch)
     assert modal.input_channels_container.visible is True
     assert modal.input_channels_dropdown.label == "Input channel routing"
     assert modal.input_channels_dropdown.value == "0"
-    assert [
-        option.key for option in modal.input_channels_dropdown.options
-    ] == ["0", "1", "2,3"]
+    assert [option.key for option in modal.input_channels_dropdown.options] == [
+        "0",
+        "1",
+        "0,1",
+        "2,3",
+    ]
 
 
 def test_generic_channel_selection_uses_engine_api(monkeypatch):
