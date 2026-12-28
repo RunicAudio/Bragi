@@ -149,9 +149,7 @@ class DeviceModal(ft.AlertDialog):
             "Recommended routes are shown first. Show all available inputs "
             "to view every detected driver/API route."
         )
-        self.txt_device_notice.color = ft.Colors.with_opacity(
-            0.7, ft.Colors.WHITE
-        )
+        self.txt_device_notice.color = ft.Colors.with_opacity(0.7, ft.Colors.WHITE)
         self.txt_device_notice.visible = True
 
         devices = self.audio_engine.get_input_devices(
