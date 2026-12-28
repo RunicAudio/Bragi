@@ -336,7 +336,6 @@ class TestBackwardCompatibility:
         play_mock.assert_not_called()
 
 
-
 def test_cancelling_active_playback_allows_audio_to_finish_without_callback(
     player,
     monkeypatch,
