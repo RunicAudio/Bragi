@@ -1,10 +1,10 @@
 # Bragi
-# Created by Arthur Bélanger
+# Created by Arthur Belanger
 # GitHub: https://github.com/RunicAudio
 # Project: https://github.com/RunicAudio/Bragi
 # This workflow runs the test suite and checks Windows packaging on pull requests.
 # Public repository access is for student testing only. Bragi is not open-source.
-# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+# Copyright (c) 2026 Arthur Belanger. All rights reserved.
 name: Test Bragi
 
 on:
@@ -76,7 +76,6 @@ jobs:
           path: coverage.xml
           if-no-files-found: error
           retention-days: 14
-
 
   build-windows:
     name: Flet 1.1.4 Windows packaging smoke test

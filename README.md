@@ -256,14 +256,14 @@ Select the correct profile before practising so your results are saved in the ri
 
 Bragi includes standard configurations for:
 
-| Instrument | Standard configuration |
-|---|---|
-| Keyboard | 37, 61, 73, or 88 keys |
-| Guitar | Six-string standard tuning; configurable string count |
-| Bass | Four-string standard tuning |
-| Ukulele | Standard high-G tuning |
-| Baritone ukulele | Standard baritone tuning |
-| Banjo | Standard five-string tuning |
+| Instrument       | Standard configuration                                |
+| ---------------- | ----------------------------------------------------- |
+| Keyboard         | 37, 61, 73, or 88 keys                                |
+| Guitar           | Six-string standard tuning; configurable string count |
+| Bass             | Four-string standard tuning                           |
+| Ukulele          | Standard high-G tuning                                |
+| Baritone ukulele | Standard baritone tuning                              |
+| Banjo            | Standard five-string tuning                           |
 
 To change your setup:
 
@@ -402,7 +402,7 @@ The repository uses GitHub Actions to test changes and build release packages fo
 
 ## Project Use and License
 
-Bragi is developed and maintained by Arthur Bélanger under RunicAudio.
+Bragi is developed and maintained by Arthur Belanger under RunicAudio.
 
 The repository is publicly visible so users and invited testers can inspect the project, report problems, and help test releases. **Public access does not make Bragi open-source software.**
 
@@ -410,4 +410,4 @@ Unless written permission is provided by the creator and owner, you may not copy
 
 For permission requests, contact the project owner through the [RunicAudio GitHub profile](https://github.com/RunicAudio).
 
-**Copyright © 2026 Arthur Bélanger. All rights reserved.**
+**Copyright © 2026 Arthur Belanger. All rights reserved.**

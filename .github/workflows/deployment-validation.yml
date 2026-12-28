@@ -1,6 +1,6 @@
 # Bragi
 # Temporary deployment validation only. No release or tag operations.
-# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+# Copyright (c) 2026 Arthur Belanger. All rights reserved.
 name: Validate Cross-Platform Deployment
 
 on:
