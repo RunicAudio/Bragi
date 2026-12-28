@@ -164,9 +164,7 @@ class VocalTrainerView(ft.Container):
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
-        self.exercise_workspace.visible = (
-            self.selected_level == VocalistLevel.FRESHMAN
-        )
+        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
         self._refresh_exercise_scores()
         self.status_text.value = "Progress refreshed for the active player."
         self.target_text.value = "Target MIDI notes: —"
