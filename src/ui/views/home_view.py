@@ -8,6 +8,8 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Build the home page and its navigation buttons."""
 
+import math
+
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
@@ -18,6 +20,8 @@ class HomeView(ft.Container):
 
     DESIGN_SIZE = 600
     LAYOUT_PADDING = 16
+    NAVIGATION_RADIUS = 205
+    NAVIGATION_ANGLES = (-90, -30, 30, 90, 150, 210)
 
     def __init__(self) -> None:
         super().__init__()
@@ -51,6 +55,28 @@ class HomeView(ft.Container):
         if self.page is not None:
             self.update()
 
+    @classmethod
+    def _circular_button_positions(
+        cls,
+        size: float,
+        button_size: float,
+    ) -> tuple[tuple[float, float], ...]:
+        """Return six button origins at equal angular intervals."""
+        scale = size / cls.DESIGN_SIZE
+        center = size / 2
+        radius = cls.NAVIGATION_RADIUS * scale
+        scaled_button_size = button_size * scale
+
+        return tuple(
+            (
+                center + radius * math.cos(math.radians(angle))
+                - scaled_button_size / 2,
+                center + radius * math.sin(math.radians(angle))
+                - scaled_button_size / 2,
+            )
+            for angle in cls.NAVIGATION_ANGLES
+        )
+
     def _build_navigation(self, size: float) -> ft.Stack:
         """Build the six-view navigation ring at the requested size."""
         scale = size / self.DESIGN_SIZE
@@ -60,19 +86,14 @@ class HomeView(ft.Container):
 
         button_size = 110
         positions = (
-            ("TRAINER", ft.Icons.MUSIC_NOTE, ActiveViewMode.TRAINER, 245, 50),
-            ("STUDY", ft.Icons.SCHOOL, ActiveViewMode.STUDY, 430, 185),
-            ("TUNER", ft.Icons.TUNE, ActiveViewMode.TUNER, 360, 403),
-            (
-                "EAR TRAINING",
-                ft.Icons.HEADPHONES,
-                ActiveViewMode.EAR_TRAINING,
-                130,
-                403,
-            ),
-            ("ANALYTICS", ft.Icons.BAR_CHART, ActiveViewMode.ANALYTICS, 60, 185),
-            ("VOCAL TRAINER", ft.Icons.MIC, ActiveViewMode.VOCAL_TRAINER, 245, 480),
+            ("TRAINER", ft.Icons.MUSIC_NOTE, ActiveViewMode.TRAINER),
+            ("STUDY", ft.Icons.SCHOOL, ActiveViewMode.STUDY),
+            ("TUNER", ft.Icons.TUNE, ActiveViewMode.TUNER),
+            ("VOCAL TRAINER", ft.Icons.MIC, ActiveViewMode.VOCAL_TRAINER),
+            ("EAR TRAINING", ft.Icons.HEADPHONES, ActiveViewMode.EAR_TRAINING),
+            ("ANALYTICS", ft.Icons.BAR_CHART, ActiveViewMode.ANALYTICS),
         )
+        button_positions = self._circular_button_positions(size, button_size)
 
         controls: list[ft.Control] = [
             ft.Container(
@@ -86,14 +107,16 @@ class HomeView(ft.Container):
             )
         ]
 
-        for label, icon, view_mode, left, top in positions:
+        for (label, icon, view_mode), (left, top) in zip(
+            positions, button_positions, strict=True
+        ):
             controls.append(
                 self._build_nav_button(
                     label,
                     icon,
                     view_mode,
-                    left=px(left),
-                    top=px(top),
+                    left=left,
+                    top=top,
                     scale=scale,
                     button_size=px(button_size),
                 )
