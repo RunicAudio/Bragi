@@ -1913,6 +1913,97 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
     assert audio_engine.is_running is False
 
 
+class TestGenericChannelSelectionRegressionCoverage:
+    def test_wasapi_opens_capture_prefix_for_selected_physical_channel(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "Generic Multichannel Interface",
+            "hostapi": 1,
+            "default_samplerate": 48000,
+            "max_input_channels": 6,
+        }
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: device_info,
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "MME"}, {"name": "Windows WASAPI"}],
+        )
+        stream = MagicMock()
+        stream_factory = MagicMock(return_value=stream)
+        monkeypatch.setattr("dsp.audio_engine.sd.InputStream", stream_factory)
+        audio_engine.device_id = 12
+        audio_engine.device_key = "Windows WASAPI|Generic Multichannel Interface|6ch"
+        audio_engine.input_channels = [2]
+
+        audio_engine.start()
+
+        try:
+            kwargs = stream_factory.call_args.kwargs
+            assert kwargs["channels"] == 3
+            assert "extra_settings" not in kwargs
+            assert audio_engine._callback_channel_indices == (2,)
+            assert audio_engine._input_route_strategy == "software-channel-extraction"
+            stream.start.assert_called_once()
+        finally:
+            audio_engine.stop()
+
+    def test_generic_channel_selection_persists_and_restarts_active_stream(
+        self, audio_engine, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_devices",
+            lambda *args, **kwargs: {
+                "name": "Generic Multichannel Interface",
+                "hostapi": 1,
+                "default_samplerate": 48000,
+                "max_input_channels": 6,
+            },
+        )
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.query_hostapis",
+            lambda: [{"name": "MME"}, {"name": "Windows WASAPI"}],
+        )
+        audio_engine.device_id = 12
+        audio_engine.device_key = "Windows WASAPI|Generic Multichannel Interface|6ch"
+        audio_engine.input_channels = [0]
+        audio_engine.is_running = True
+        stop = MagicMock(side_effect=lambda: setattr(audio_engine, "is_running", False))
+        restart = MagicMock(side_effect=lambda: setattr(audio_engine, "is_running", True))
+        monkeypatch.setattr(audio_engine, "stop", stop)
+        monkeypatch.setattr(audio_engine, "start", restart)
+
+        assert audio_engine.set_input_channels([2, 4]) is True
+
+        stop.assert_called_once()
+        restart.assert_called_once()
+        assert audio_engine.input_channels == [2, 4]
+        assert (
+            audio_engine.db.get_setting(
+                "audio_input_channels:Windows WASAPI|Generic Multichannel Interface|6ch"
+            )
+            == "2,4"
+        )
+
+    def test_callback_routes_selected_nonzero_physical_channel(self, audio_engine):
+        audio_engine.is_running = True
+        audio_engine._callback_channel_indices = (2,)
+        captured = np.column_stack(
+            (
+                np.full(4, 110.0, dtype=np.float32),
+                np.full(4, 220.0, dtype=np.float32),
+                np.full(4, 330.0, dtype=np.float32),
+            )
+        )
+
+        audio_engine._audio_callback(captured, 4, None, None)
+
+        result = audio_engine._audio_queue.get_nowait()
+        np.testing.assert_array_equal(result, np.full(4, 330.0, dtype=np.float32))
+
+
 class TestASIOConfigurationRegressionCoverage:
     @pytest.mark.parametrize(
         ("selectors", "expected_stereo"),
