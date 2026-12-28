@@ -93,7 +93,12 @@ class VocalTrainerView(ft.Container):
             on_analysis=self._handle_analysis,
             callback_dispatcher=self._dispatch_to_ui,
         )
-        self.controller.exercise_scores.update(self._saved_exercise_scores)
+        self.controller.exercise_scores.update(
+            {
+                (self.selected_level, exercise): score
+                for exercise, score in self._saved_exercise_scores.items()
+            }
+        )
         self._refresh_exercise_scores()
         self.app_state.subscribe_view(self._handle_app_state_change)
 
@@ -136,7 +141,8 @@ class VocalTrainerView(ft.Container):
             self.unlocked_level = unlocked
             self.selected_level = selected
             self._saved_exercise_scores = self.db_manager.get_vocal_best_scores(
-                player_id=self.player_id
+                level=selected,
+                player_id=self.player_id,
             )
         except (KeyError, TypeError, ValueError):
             logger.exception(
@@ -155,7 +161,10 @@ class VocalTrainerView(ft.Container):
         self.controller.unlocked_level = self.unlocked_level
         self.controller.session.level = self.selected_level
         self.controller.session.unlocked_level = self.unlocked_level
-        self.controller.exercise_scores = dict(self._saved_exercise_scores)
+        self.controller.exercise_scores = {
+            (self.selected_level, exercise): score
+            for exercise, score in self._saved_exercise_scores.items()
+        }
 
     def _reload_active_player_progress(self) -> None:
         """Reload the current player's saved Vocal Trainer state and presentation."""
@@ -576,7 +585,7 @@ class VocalTrainerView(ft.Container):
     def _refresh_exercise_scores(self) -> None:
         """Show the best retained score for each completed exercise."""
         for exercise, label in self.exercise_score_labels.items():
-            score = self.controller.exercise_scores.get(exercise)
+            score = self.controller.exercise_scores.get((self.selected_level, exercise))
             label.value = (
                 f"Best recorded score: {score:.1f}%"
                 if score is not None
@@ -597,7 +606,26 @@ class VocalTrainerView(ft.Container):
             self.status_text.value = f"Could not save selected level: {error}"
             self._safe_update()
             return
+        try:
+            saved_scores = self.db_manager.get_vocal_best_scores(
+                level=level,
+                player_id=self.player_id,
+            )
+        except Exception as error:
+            logger.exception("Could not load scores for selected Vocal Trainer level.")
+            self.status_text.value = f"Could not load selected level scores: {error}"
+            self._safe_update()
+            return
         self.selected_level = level
+        self._saved_exercise_scores = saved_scores
+        self.controller.exercise_scores = {
+            key: value
+            for key, value in self.controller.exercise_scores.items()
+            if key[0] != level
+        }
+        self.controller.exercise_scores.update(
+            {(level, exercise): score for exercise, score in saved_scores.items()}
+        )
         self.controller.level = level
         self.controller.unlocked_level = self.unlocked_level
         self.controller.session.level = level
