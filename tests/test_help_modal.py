@@ -85,7 +85,7 @@ def test_help_explains_vocal_trainer_academic_progression():
         "The Freshman exercise workspace is currently playable",
         "microphone capture automatically",
         "at least 80%",
-        "rather than XP",
+        "Advancement is based on demonstrated performance, not XP",
     ):
         assert expected in vocal
 
