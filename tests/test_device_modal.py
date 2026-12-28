@@ -41,7 +41,10 @@ class FakeAudioEngine:
         self.all_devices = self.recommended + [
             {
                 "id": 3,
-                "key": "MME|A Very Long Input Device Name That Must Remain Readable|2ch",
+                "key": (
+                    "MME|A Very Long Input Device Name "
+                    "That Must Remain Readable|2ch"
+                ),
                 "name": "A Very Long Input Device Name That Must Remain Readable",
                 "host_api": "MME",
                 "channels": 2,
