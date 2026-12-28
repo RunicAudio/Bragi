@@ -215,8 +215,7 @@ class DeviceModal(ft.AlertDialog):
         channel_options = self.audio_engine.get_input_channel_options()
         self.input_channels_container.visible = bool(channel_options)
         self.input_channels_dropdown.options = [
-            ft.DropdownOption(key=value, text=label)
-            for value, label in channel_options
+            ft.DropdownOption(key=value, text=label) for value, label in channel_options
         ]
         current_selectors = self.audio_engine.input_channels
         current_value = ",".join(str(channel) for channel in current_selectors)
@@ -310,7 +309,11 @@ class DeviceModal(ft.AlertDialog):
                 str(channel) for channel in self.audio_engine.input_channels
             )
         self._refresh_technical_details()
-        if self.page:
+        try:
+            page = self.page
+        except RuntimeError:
+            page = None
+        if page:
             self.update()
 
     def _refresh_devices(self, e: ft.ControlEvent) -> None:
