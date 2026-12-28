@@ -69,9 +69,11 @@ class HomeView(ft.Container):
 
         return tuple(
             (
-                center + radius * math.cos(math.radians(angle))
+                center
+                + radius * math.cos(math.radians(angle))
                 - scaled_button_size / 2,
-                center + radius * math.sin(math.radians(angle))
+                center
+                + radius * math.sin(math.radians(angle))
                 - scaled_button_size / 2,
             )
             for angle in cls.NAVIGATION_ANGLES
