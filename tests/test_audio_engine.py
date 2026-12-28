@@ -1213,6 +1213,7 @@ class TestAudioCallbackChannelSelection:
     def test_asio_stereo_uses_first_channel_when_second_is_silent(self, audio_engine):
         audio_engine.is_running = True
         audio_engine._asio_stereo_input = True
+        audio_engine._callback_channel_indices = (0, 1)
         left = np.array([0.2, -0.4, 0.6], dtype=np.float32)
         right = np.zeros(3, dtype=np.float32)
         captured = np.column_stack((left, right))
