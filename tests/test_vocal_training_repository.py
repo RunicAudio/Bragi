@@ -49,9 +49,10 @@ def _record_attempt(
     exercise_type=VocalExerciseType.PITCH_MATCHING,
     value=76.5,
     player_id=None,
+    level=VocalistLevel.FRESHMAN,
 ):
     return db.record_vocal_exercise_attempt(
-        level=VocalistLevel.FRESHMAN,
+        level=level,
         score=_score(exercise_type, value),
         target_midi_notes=(60,),
         target_duration_seconds=2.5,
@@ -78,8 +79,31 @@ def test_vocal_progress_and_attempts_are_player_scoped(db):
     second_player = db.create_player("Second Player")
     _record_attempt(db, value=91.0, player_id=1)
 
-    assert db.get_vocal_best_scores(1) == {VocalExerciseType.PITCH_MATCHING: 91.0}
-    assert db.get_vocal_best_scores(second_player) == {}
+    assert db.get_vocal_best_scores(level=VocalistLevel.FRESHMAN, player_id=1) == {VocalExerciseType.PITCH_MATCHING: 91.0}
+    assert db.get_vocal_best_scores(level=VocalistLevel.FRESHMAN, player_id=second_player) == {}
+
+
+def test_best_scores_are_isolated_by_vocalist_level(db):
+    _record_attempt(db, value=91.0)
+    db.record_vocal_assessment(
+        evaluate_vocal_assessment(
+            VocalistLevel.FRESHMAN,
+            {exercise: 80.0 for exercise in FRESHMAN_EXERCISES},
+        )
+    )
+    _record_attempt(
+        db,
+        exercise_type=VocalExerciseType.INTERVAL_SINGING,
+        value=96.0,
+        level=VocalistLevel.SOPHOMORE,
+    )
+
+    assert db.get_vocal_best_scores(level=VocalistLevel.FRESHMAN) == {
+        VocalExerciseType.PITCH_MATCHING: 91.0
+    }
+    assert db.get_vocal_best_scores(level=VocalistLevel.SOPHOMORE) == {
+        VocalExerciseType.INTERVAL_SINGING: 96.0
+    }
 
 
 def test_exercise_attempt_persists_full_score_breakdown(db):
@@ -110,7 +134,7 @@ def test_best_score_keeps_highest_attempt_not_latest_attempt(db):
     _record_attempt(db, value=14.9)
     _record_attempt(db, value=82.0)
 
-    assert db.get_vocal_best_scores()[VocalExerciseType.PITCH_MATCHING] == 91.0
+    assert db.get_vocal_best_scores(level=VocalistLevel.FRESHMAN)[VocalExerciseType.PITCH_MATCHING] == 91.0
     attempts = db.get_vocal_exercise_attempts()
     assert [item["overall_score"] for item in attempts] == [82.0, 14.9, 91.0]
 
@@ -190,7 +214,7 @@ def test_vocal_progress_and_scores_survive_database_reinitialization(db):
         "current_level": 2,
         "unlocked_level": 2,
     }
-    assert reopened.get_vocal_best_scores() == {VocalExerciseType.PITCH_MATCHING: 88.0}
+    assert reopened.get_vocal_best_scores(level=VocalistLevel.FRESHMAN) == {VocalExerciseType.PITCH_MATCHING: 88.0}
     assert reopened.get_vocal_assessments()[0]["passed"] is True
 
 
