@@ -599,9 +599,7 @@ class TestAudioDeviceDiscovery:
 
         monkeypatch.setattr("dsp.audio_engine.sd.query_devices", query_devices)
         stream = MagicMock()
-        monkeypatch.setattr(
-            "dsp.audio_engine.sd.InputStream", lambda **kwargs: stream
-        )
+        monkeypatch.setattr("dsp.audio_engine.sd.InputStream", lambda **kwargs: stream)
 
         audio_engine.start()
 
