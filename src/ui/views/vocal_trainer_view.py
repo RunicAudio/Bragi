@@ -598,6 +598,13 @@ class VocalTrainerView(ft.Container):
         """Select an available level and persist the player's selection."""
         if level > self.unlocked_level:
             return
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            self.status_text.value = "Finish or cancel the active exercise before changing levels."
+            self._safe_update()
+            return
         try:
             saved_scores = self.db_manager.get_vocal_best_scores(
                 level=level,
@@ -615,13 +622,8 @@ class VocalTrainerView(ft.Container):
         self.selected_level = level
         self._saved_exercise_scores = saved_scores
         self.controller.exercise_scores = {
-            key: value
-            for key, value in self.controller.exercise_scores.items()
-            if key[0] != level
+            (level, exercise): score for exercise, score in saved_scores.items()
         }
-        self.controller.exercise_scores.update(
-            {(level, exercise): score for exercise, score in saved_scores.items()}
-        )
         self.controller.level = level
         self.controller.unlocked_level = self.unlocked_level
         self.controller.session.level = level
