@@ -6,6 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Bélanger, the creator and owner.
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+import threading
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -333,3 +334,34 @@ class TestBackwardCompatibility:
         player.play_note("InvalidNote")
 
         play_mock.assert_not_called()
+
+
+
+def test_cancelling_active_playback_allows_audio_to_finish_without_callback(
+    player,
+    monkeypatch,
+):
+    playback_started = threading.Event()
+    finish_playback = threading.Event()
+    completed = []
+
+    monkeypatch.setattr("dsp.sample_player.sd.play", MagicMock())
+
+    def wait_for_audio():
+        playback_started.set()
+        assert finish_playback.wait(timeout=2)
+
+    monkeypatch.setattr("dsp.sample_player.sd.wait", wait_for_audio)
+
+    handle = player.play_midi_note(
+        60,
+        on_complete=lambda: completed.append(True),
+    )
+
+    assert playback_started.wait(timeout=2)
+    handle.cancel()
+    finish_playback.set()
+    player._playback_queue.join()
+
+    assert handle.is_cancelled is True
+    assert completed == []
