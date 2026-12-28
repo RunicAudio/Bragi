@@ -1,0 +1,129 @@
+# Bragi
+# Created by Arthur Bélanger
+# GitHub: https://github.com/RunicAudio
+# Project: https://github.com/RunicAudio/Bragi
+# This project is shared publicly so students can help test it.
+# It is not open-source software. Do not sell, reuse, or redistribute it
+# without written permission from Arthur Bélanger, the creator and owner.
+# Copyright (c) 2026 Arthur Bélanger. All rights reserved.
+"""Tests for the audio input selection modal."""
+
+import flet as ft
+
+from dsp.audio_engine import AudioEngine
+from ui.components.modals.device_modal import DeviceModal
+
+
+class FakeAudioEngine:
+    SYSTEM_DEFAULT_DEVICE_KEY = AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+
+    def __init__(self):
+        self.device_key = self.SYSTEM_DEFAULT_DEVICE_KEY
+        self.asio_input_channels = []
+        self.recommended = [
+            {
+                "id": 1,
+                "key": "Windows WASAPI|Built-in Microphone|2ch",
+                "name": "Built-in Microphone",
+                "host_api": "Windows WASAPI",
+                "channels": 2,
+                "is_default": True,
+            },
+            {
+                "id": 2,
+                "key": "ASIO|Studio Interface|4ch",
+                "name": "Studio Interface",
+                "host_api": "ASIO",
+                "channels": 4,
+                "is_default": False,
+            },
+        ]
+        self.all_devices = self.recommended + [
+            {
+                "id": 3,
+                "key": "MME|A Very Long Input Device Name That Must Remain Readable|2ch",
+                "name": "A Very Long Input Device Name That Must Remain Readable",
+                "host_api": "MME",
+                "channels": 2,
+                "is_default": False,
+            }
+        ]
+
+    def get_input_devices(self, show_all=False):
+        return list(self.all_devices if show_all else self.recommended)
+
+    def get_system_default_input_route(self):
+        return {
+            "id": None,
+            "key": self.SYSTEM_DEFAULT_DEVICE_KEY,
+            "name": "System Default",
+            "host_api": "System Default",
+            "is_default": True,
+            "is_system_default": True,
+        }
+
+    def get_asio_input_channel_options(self):
+        return []
+
+    def get_selected_device_details(self):
+        return {
+            "route": "System Default (resolved when the stream opens)",
+            "name": "Built-in Microphone",
+            "host_api": "Windows WASAPI",
+            "channels": 2,
+            "sample_rate": 48000,
+            "device_id": None,
+        }
+
+
+def _make_modal():
+    modal = DeviceModal.__new__(DeviceModal)
+    modal.audio_engine = FakeAudioEngine()
+    modal.show_all_devices = ft.Checkbox(value=False)
+    modal.show_technical_details = ft.Checkbox(value=False)
+    modal.txt_technical_details = ft.Text()
+    modal.technical_details_container = ft.Container(visible=False)
+    modal.txt_device_notice = ft.Text()
+    modal.asio_channels_container = ft.Container(visible=False)
+    modal.asio_channels_dropdown = ft.Dropdown(options=[])
+    modal.radio_group = ft.RadioGroup(content=ft.Column(controls=[]))
+    return modal
+
+
+def test_recommended_list_includes_dynamic_system_default_and_prioritized_asio():
+    modal = _make_modal()
+
+    modal._populate_devices()
+
+    radios = modal.radio_group.content.controls
+    labels = [radio.label for radio in radios]
+
+    assert labels[0] == "System Default · follows your OS input setting"
+    assert "Studio Interface · ASIO" in labels[2]
+    assert modal.radio_group.value == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+
+
+def test_all_inputs_mode_exposes_full_device_names_without_truncation():
+    modal = _make_modal()
+    modal.show_all_devices.value = True
+
+    modal._populate_devices()
+
+    labels = [radio.label for radio in modal.radio_group.content.controls]
+
+    assert any(
+        "A Very Long Input Device Name That Must Remain Readable · MME" in label
+        for label in labels
+    )
+
+
+def test_technical_details_are_separate_from_device_selection():
+    modal = _make_modal()
+    modal.show_technical_details.value = True
+
+    modal._populate_devices()
+
+    assert modal.technical_details_container.visible is True
+    assert "Audio API: Windows WASAPI" in modal.txt_technical_details.value
+    assert "Native sample rate: 48000 Hz" in modal.txt_technical_details.value
+    assert len(modal.radio_group.content.controls) == 3
