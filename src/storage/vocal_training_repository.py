@@ -329,8 +329,10 @@ class VocalTrainingRepository:
             ]
 
     def get_best_exercise_scores(
-        self, player_id: int | None = None
+        self, level: VocalistLevel, player_id: int | None = None
     ) -> dict[VocalExerciseType, float]:
+        """Return best scores for one player and one vocalist level."""
+        self._validate_level(level)
         with self._db_manager._get_connection() as conn:
             resolved = self._db_manager._resolve_player_id_in_connection(
                 conn, player_id
@@ -339,10 +341,10 @@ class VocalTrainingRepository:
                 """
                 SELECT exercise_type, MAX(overall_score) AS best_score
                 FROM vocal_exercise_attempts
-                WHERE player_id = ?
+                WHERE player_id = ? AND level = ?
                 GROUP BY exercise_type
                 """,
-                (resolved,),
+                (resolved, int(level)),
             ).fetchall()
             return {
                 VocalExerciseType(row["exercise_type"]): float(row["best_score"])
