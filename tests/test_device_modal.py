@@ -8,8 +8,6 @@
 # Copyright (c) 2026 Arthur Bélanger. All rights reserved.
 """Tests for the audio input selection modal."""
 
-import flet as ft
-
 from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.device_modal import DeviceModal
