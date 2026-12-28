@@ -64,8 +64,8 @@ def test_help_covers_player_profiles_and_audio_input_testing():
 
     assert "attempts and progress are saved to that player" in utilities
     assert "live input level and detected-note feedback" in utilities
-    assert "system default input" in utilities
-    assert "ASIO is an option" in utilities
+    assert "system default" in utilities.lower()
+    assert "ASIO on Windows" in utilities
     assert "mono input channel or stereo channel pair" in utilities
     assert "Show all available inputs" in utilities
     assert "System Default follows the input selected by your operating system" in utilities
