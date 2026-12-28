@@ -55,16 +55,25 @@ class DeviceModal(ft.AlertDialog):
             value=logging.getLogger("bragi").isEnabledFor(logging.DEBUG),
             on_change=self._on_diagnostics_changed,
         )
-        self.asio_channels_dropdown = ft.Dropdown(
-            label="ASIO input channels",
-            hint_text="Choose one mono input or two stereo inputs",
+        self.input_channels_dropdown = ft.Dropdown(
+            label="Input channel routing",
+            hint_text="Choose one mono input or a stereo pair",
             width=390,
             max_width=390,
             options=[],
-            on_select=self._on_asio_channels_changed,
+            on_select=self._on_input_channels_changed,
         )
-        self.asio_channels_container = ft.Container(
-            content=self.asio_channels_dropdown,
+        self.input_channels_notice = ft.Text(
+            "Mono uses one physical input. Stereo averages the two selected inputs "
+            "to mono for pitch detection.",
+            size=11,
+            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+        )
+        self.input_channels_container = ft.Container(
+            content=ft.Column(
+                controls=[self.input_channels_dropdown, self.input_channels_notice],
+                spacing=4,
+            ),
             visible=False,
         )
         self.txt_device_notice = ft.Text(
@@ -101,7 +110,7 @@ class DeviceModal(ft.AlertDialog):
                     self.show_technical_details,
                     self.developer_diagnostics,
                     self.txt_device_notice,
-                    self.asio_channels_container,
+                    self.input_channels_container,
                     self.technical_details_container,
                     ft.Container(
                         content=self.radio_group,
@@ -203,18 +212,18 @@ class DeviceModal(ft.AlertDialog):
                     "host_api": key_parts[0],
                     "name": key_parts[1],
                 }
-        is_asio_device = bool(
-            active_device and active_device["host_api"].casefold() == "asio"
+        channel_options = self.audio_engine.get_input_channel_options()
+        self.input_channels_container.visible = bool(channel_options)
+        self.input_channels_dropdown.options = [
+            ft.DropdownOption(key=value, text=label)
+            for value, label in channel_options
+        ]
+        current_selectors = self.audio_engine.input_channels
+        current_value = ",".join(str(channel) for channel in current_selectors)
+        available_values = {value for value, _label in channel_options}
+        self.input_channels_dropdown.value = (
+            current_value if current_value in available_values else None
         )
-        self.asio_channels_container.visible = is_asio_device
-        if is_asio_device:
-            current_selectors = self.audio_engine.asio_input_channels
-            current_value = ",".join(str(channel) for channel in current_selectors)
-            self.asio_channels_dropdown.options = [
-                ft.DropdownOption(key=value, text=label)
-                for value, label in self.audio_engine.get_asio_input_channel_options()
-            ]
-            self.asio_channels_dropdown.value = current_value
         if current_key in available_keys:
             self.radio_group.value = current_key
         elif current_key:
@@ -291,15 +300,16 @@ class DeviceModal(ft.AlertDialog):
         if self.page:
             self.update()
 
-    def _on_asio_channels_changed(self, e: ft.ControlEvent) -> None:
+    def _on_input_channels_changed(self, e: ft.ControlEvent) -> None:
         value = e.control.value
         if not value:
             return
         selectors = [int(channel) for channel in value.split(",")]
-        if not self.audio_engine.set_asio_input_channels(selectors):
-            self.asio_channels_dropdown.value = ",".join(
-                str(channel) for channel in self.audio_engine.asio_input_channels
+        if not self.audio_engine.set_input_channels(selectors):
+            self.input_channels_dropdown.value = ",".join(
+                str(channel) for channel in self.audio_engine.input_channels
             )
+        self._refresh_technical_details()
         if self.page:
             self.update()
 
@@ -309,7 +319,7 @@ class DeviceModal(ft.AlertDialog):
         # Restore the saved input if it is still connected; otherwise use
         # the current system default. Then reload routing for the active device.
         self.audio_engine._initialize_input_device()
-        self.audio_engine._load_asio_input_channels()
+        self.audio_engine._load_input_channels()
 
         self._populate_devices()
         self.audio_engine.start()
