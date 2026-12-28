@@ -1971,7 +1971,9 @@ class TestGenericChannelSelectionRegressionCoverage:
         audio_engine.input_channels = [0]
         audio_engine.is_running = True
         stop = MagicMock(side_effect=lambda: setattr(audio_engine, "is_running", False))
-        restart = MagicMock(side_effect=lambda: setattr(audio_engine, "is_running", True))
+        restart = MagicMock(
+            side_effect=lambda: setattr(audio_engine, "is_running", True)
+        )
         monkeypatch.setattr(audio_engine, "stop", stop)
         monkeypatch.setattr(audio_engine, "start", restart)
 
