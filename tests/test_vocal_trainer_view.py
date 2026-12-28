@@ -197,7 +197,6 @@ def test_selecting_an_unlocked_level_saves_the_player_selection():
     assert view.controller.level == VocalistLevel.SOPHOMORE
 
 
-
 def test_active_player_change_refreshes_progress_while_view_is_open():
     app_state = FakeAppState()
     view = make_view(app_state)
