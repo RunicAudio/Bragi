@@ -13,7 +13,7 @@ import time
 
 import flet as ft
 
-from core.app_state import AppState
+from core.app_state import ActiveViewMode, AppState
 
 from core.vocal_exercise_controller import (
     VocalExerciseController,
@@ -46,6 +46,7 @@ class VocalTrainerView(ft.Container):
         self.unlocked_level = VocalistLevel.FRESHMAN
         self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
         self._last_live_update = 0.0
+        self._progress_refresh_pending = False
         self._load_saved_progress()
 
         self.status_text = ft.Text(
@@ -94,6 +95,7 @@ class VocalTrainerView(ft.Container):
         )
         self.controller.exercise_scores.update(self._saved_exercise_scores)
         self._refresh_exercise_scores()
+        self.app_state.subscribe_view(self._handle_app_state_change)
 
         self.content = ft.Column(
             controls=[
@@ -154,6 +156,53 @@ class VocalTrainerView(ft.Container):
         self.controller.session.level = self.selected_level
         self.controller.session.unlocked_level = self.unlocked_level
         self.controller.exercise_scores = dict(self._saved_exercise_scores)
+
+    def _reload_active_player_progress(self) -> None:
+        """Reload the current player's saved Vocal Trainer state and presentation."""
+        self.player_id = self.app_state.active_player_id
+        self._load_saved_progress()
+        self._restore_controller_progress()
+        self.level_selector.controls = self._build_level_cards()
+        self.curriculum_content.controls = self._build_curriculum_content()
+        self.exercise_workspace.visible = (
+            self.selected_level == VocalistLevel.FRESHMAN
+        )
+        self._refresh_exercise_scores()
+        self.status_text.value = "Progress refreshed for the active player."
+        self.target_text.value = "Target MIDI notes: —"
+        self.live_note.value = "—"
+        self.live_details.value = "Waiting for vocal input"
+        self.score_text.value = "No completed exercises yet."
+        self.assessment_text.value = ""
+
+    def _handle_app_state_change(self) -> None:
+        """Refresh progression after an active-player change or progress reset."""
+        if self.app_state.current_view != ActiveViewMode.VOCAL_TRAINER:
+            return
+
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            self._progress_refresh_pending = True
+            return
+
+        self._progress_refresh_pending = False
+        self._reload_active_player_progress()
+        self._safe_update()
+
+    def _apply_pending_progress_refresh(self) -> None:
+        """Apply deferred player changes after the current exercise has ended."""
+        if not self._progress_refresh_pending:
+            return
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            return
+
+        self._progress_refresh_pending = False
+        self._reload_active_player_progress()
 
     def _dispatch_to_ui(self, callback) -> None:
         """Schedule worker callbacks on Flet's page event loop."""
@@ -438,6 +487,7 @@ class VocalTrainerView(ft.Container):
         except Exception as error:
             self.status_text.value = f"Could not score exercise: {error}"
         self._set_exercise_controls(active=False, recording=False)
+        self._apply_pending_progress_refresh()
         self._safe_update()
 
     def _cancel_exercise(self) -> None:
@@ -448,6 +498,7 @@ class VocalTrainerView(ft.Container):
         except Exception as error:
             self.status_text.value = f"Could not cancel exercise: {error}"
         self._set_exercise_controls(active=False, recording=False)
+        self._apply_pending_progress_refresh()
         self._safe_update()
 
     def _assess_level(self) -> None:
@@ -489,6 +540,12 @@ class VocalTrainerView(ft.Container):
             self._set_exercise_controls(active=False, recording=False)
             if self.controller.last_error:
                 self.status_text.value = self.controller.last_error
+        if state in (
+            VocalExerciseState.SCORED,
+            VocalExerciseState.CANCELLED,
+            VocalExerciseState.IDLE,
+        ):
+            self._apply_pending_progress_refresh()
         self._safe_update()
 
     def _handle_analysis(self, result: VocalPitchAnalysis) -> None:
