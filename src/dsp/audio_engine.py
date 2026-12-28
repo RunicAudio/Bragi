@@ -500,7 +500,7 @@ class AudioEngine:
                 self.device_id = previous_id
                 self.device_key = previous_key
                 self.asio_input_channels = previous_asio_channels
-                if previous_key is not None:
+                if previous_id is not None or previous_key is not None:
                     self.start()
                 return
 
