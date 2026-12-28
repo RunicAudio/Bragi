@@ -725,6 +725,16 @@ class AudioEngine:
             channel_configs = [
                 (stream_channels, extra_settings, callback_indices, route_strategy)
             ]
+            if route_strategy == "software-channel-extraction":
+                channel_configs.extend(
+                    (
+                        capture_width,
+                        extra_settings,
+                        callback_indices,
+                        route_strategy,
+                    )
+                    for capture_width in range(stream_channels + 1, max_channels + 1)
+                )
             logger.debug(
                 "Audio route: %s; physical input(s) %s; capture width %s.",
                 route_strategy,
