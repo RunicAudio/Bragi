@@ -116,8 +116,9 @@ class TestAudioEngineInitialization:
     def test_initializes_with_default_block_size(self, audio_engine):
         assert audio_engine.block_size == 2048
 
-    def test_initializes_selected_device(self, audio_engine):
-        assert audio_engine.device_id == 1
+    def test_initializes_with_dynamic_system_default_route(self, audio_engine):
+        assert audio_engine.device_id is None
+        assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
 
     def test_initializes_stopped(self, audio_engine):
         assert audio_engine.is_running is False
@@ -523,13 +524,17 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.is_running is True
         assert audio_engine.db.get_setting("audio_input_device") is None
 
-    def test_system_default_is_selected_first(self, audio_engine):
+    def test_system_default_route_is_separate_from_direct_endpoints(self, audio_engine):
         devices = audio_engine.get_input_devices()
+        default_route = audio_engine.get_system_default_input_route()
 
         assert devices[0]["id"] == 1
         assert devices[0]["is_default"] is True
-        assert audio_engine.device_id == 1
-        assert "Windows WASAPI" in audio_engine.device_key
+        assert default_route["key"] == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+        assert default_route["id"] is None
+        assert default_route["is_system_default"] is True
+        assert audio_engine.device_id is None
+        assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
 
     def test_marks_only_the_system_default_device(self, audio_engine):
         devices = audio_engine.get_input_devices()
@@ -578,8 +583,38 @@ class TestAudioDeviceDiscovery:
 
         audio_engine._initialize_input_device()
 
-        assert audio_engine.device_id == 1
-        assert audio_engine.device_key is not None
+        assert audio_engine.device_id is None
+        assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+
+    def test_selecting_system_default_persists_dynamic_route(self, audio_engine, monkeypatch):
+        audio_engine.device_id = 2
+        audio_engine.device_key = "Windows WASAPI|Multichannel Audio Interface|6ch"
+        audio_engine.is_running = True
+        monkeypatch.setattr(
+            audio_engine, "stop", lambda: setattr(audio_engine, "is_running", False)
+        )
+        monkeypatch.setattr(
+            audio_engine, "start", lambda: setattr(audio_engine, "is_running", True)
+        )
+
+        audio_engine.set_device(AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY)
+
+        assert audio_engine.device_id is None
+        assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+        assert audio_engine.is_running is True
+        assert audio_engine.db.get_setting("audio_input_device") == (
+            AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+        )
+
+    def test_restores_saved_dynamic_system_default_route(self, audio_engine):
+        audio_engine.db.set_setting(
+            "audio_input_device", AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
+        )
+
+        audio_engine._initialize_input_device()
+
+        assert audio_engine.device_id is None
+        assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
 
     def test_persists_selected_device(self, audio_engine, monkeypatch):
         devices = audio_engine.get_input_devices()
