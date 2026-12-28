@@ -74,6 +74,12 @@ async def main(page: ft.Page) -> None:
         ):
             vocal_trainer_view.on_exit()
 
+        if (
+            last_routed_view == ActiveViewMode.EAR_TRAINING
+            and view_mode != ActiveViewMode.EAR_TRAINING
+        ):
+            ear_view.on_exit()
+
         if view_mode == ActiveViewMode.HOME:
             shell.update_active_view(home_view)
         elif view_mode == ActiveViewMode.TRAINER:
@@ -115,8 +121,9 @@ async def main(page: ft.Page) -> None:
 
         cleaned_up = True
 
-        # Cancel any active vocal attempt before stopping the shared audio engine.
+        # Cancel active training attempts before stopping shared audio input.
         vocal_trainer_view.on_exit()
+        ear_view.on_exit()
 
         # Detach the page before stopping audio so no updates reach a closed UI.
         audio_engine.set_ui_page(None)
