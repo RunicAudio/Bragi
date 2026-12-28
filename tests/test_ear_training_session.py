@@ -1065,7 +1065,6 @@ def test_player_switch_blocks_replay_of_previous_question(session_context):
     assert session._loaded_player_id == new_player_id
 
 
-
 def test_cancel_playback_invalidates_queued_question_callbacks(session_context):
     session = session_context["session"]
     sample_player = session_context["sample_player"]
