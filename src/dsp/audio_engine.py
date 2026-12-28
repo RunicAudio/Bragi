@@ -230,6 +230,7 @@ class AudioEngine:
             input_devices.sort(
                 key=lambda device: (
                     not device["is_default"],
+                    device["key"] != saved_key,
                     device["host_api"].casefold() != "asio",
                     device["name"].casefold(),
                     device["host_api"].casefold(),
