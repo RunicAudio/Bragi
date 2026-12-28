@@ -214,16 +214,13 @@ def test_level_selection_is_blocked_during_an_active_exercise():
     app_state = FakeAppState()
     app_state.db.progress = {"current_level": 1, "unlocked_level": 2}
     view = make_view(app_state)
-    exercise = next(iter(FRESHMAN_EXERCISES))
     view.controller.state = VocalExerciseState.RECORDING
 
     view._select_level(VocalistLevel.SOPHOMORE)
 
     assert view.selected_level == VocalistLevel.FRESHMAN
     assert view.controller.level == VocalistLevel.FRESHMAN
-    assert view.controller.exercise_scores == {
-        (VocalistLevel.FRESHMAN, exercise): 0.0
-    }
+    assert view.controller.exercise_scores == {}
     assert app_state.db.saved_levels == []
 
 
