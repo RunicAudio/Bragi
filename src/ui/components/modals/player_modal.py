@@ -10,6 +10,8 @@
 
 import flet as ft
 
+from ui.components.modals.modal_layout import scrollable_modal_content
+
 from core.app_state import AppState
 
 
@@ -45,35 +47,32 @@ class PlayerModal(ft.AlertDialog):
                 "Manage Players",
                 weight=ft.FontWeight.BOLD,
             ),
-            content=ft.Container(
+            content=scrollable_modal_content(
+                [
+                    ft.Text(
+                        "Select a Player",
+                        size=14,
+                        weight=ft.FontWeight.BOLD,
+                    ),
+                    self.player_list,
+                    ft.Divider(),
+                    ft.Text(
+                        "Add New Player",
+                        size=14,
+                        weight=ft.FontWeight.BOLD,
+                    ),
+                    self.name_field,
+                    self.error_text,
+                    ft.Button(
+                        content=ft.Text("Add Player"),
+                        icon=ft.Icons.PERSON_ADD,
+                        on_click=self._create_player,
+                    ),
+                ],
                 width=520,
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            "Select a Player",
-                            size=14,
-                            weight=ft.FontWeight.BOLD,
-                        ),
-                        self.player_list,
-                        ft.Divider(),
-                        ft.Text(
-                            "Add New Player",
-                            size=14,
-                            weight=ft.FontWeight.BOLD,
-                        ),
-                        self.name_field,
-                        self.error_text,
-                        ft.Button(
-                            content=ft.Text("Add Player"),
-                            icon=ft.Icons.PERSON_ADD,
-                            on_click=self._create_player,
-                        ),
-                    ],
-                    spacing=12,
-                    tight=True,
-                    scroll=ft.ScrollMode.AUTO,
-                ),
+                height=560,
                 padding=8,
+                spacing=12,
             ),
             actions=[
                 ft.Button(
@@ -203,12 +202,12 @@ class PlayerModal(ft.AlertDialog):
         confirmation = ft.AlertDialog(
             modal=True,
             title=ft.Text("Rename Player"),
-            content=ft.Column(
-                controls=[
-                    name_field,
-                    rename_error,
-                ],
-                tight=True,
+            content=scrollable_modal_content(
+                [name_field, rename_error],
+                width=360,
+                height=180,
+                padding=8,
+                spacing=8,
             ),
             actions=[
                 ft.Button(
@@ -274,17 +273,25 @@ class PlayerModal(ft.AlertDialog):
         confirmation = ft.AlertDialog(
             modal=True,
             title=ft.Text("Delete Player?"),
-            content=ft.Text(
-                f"Are you sure you want to permanently delete "
-                f"{player_name}?\n\n"
-                "This will permanently remove:\n"
-                "• Player profile and progress\n"
-                "• XP and player level\n"
-                "• Practice history\n"
-                "• Unlocked badges\n"
-                "• Hero Boss progress\n"
-                "• Instrument and tuning configuration\n\n"
-                "This action cannot be undone."
+            content=scrollable_modal_content(
+                [
+                    ft.Text(
+                        f"Are you sure you want to permanently delete "
+                        f"{player_name}?\n\n"
+                        "This will permanently remove:\n"
+                        "• Player profile and progress\n"
+                        "• XP and player level\n"
+                        "• Practice history\n"
+                        "• Unlocked badges\n"
+                        "• Hero Boss progress\n"
+                        "• Instrument and tuning configuration\n\n"
+                        "This action cannot be undone."
+                    )
+                ],
+                width=460,
+                height=360,
+                padding=8,
+                spacing=8,
             ),
             actions=[
                 ft.Button(
@@ -339,16 +346,24 @@ class PlayerModal(ft.AlertDialog):
         confirmation = ft.AlertDialog(
             modal=True,
             title=ft.Text("Reset Player Progress?"),
-            content=ft.Text(
-                f"This will permanently reset all progress for "
-                f"{player_name}.\n\n"
-                "The following will be cleared:\n"
-                "• XP and player level\n"
-                "• Practice history\n"
-                "• Unlocked badges\n"
-                "• Hero Boss progress\n\n"
-                "The player profile and instrument configuration "
-                "will be preserved."
+            content=scrollable_modal_content(
+                [
+                    ft.Text(
+                        f"This will permanently reset all progress for "
+                        f"{player_name}.\n\n"
+                        "The following will be cleared:\n"
+                        "• XP and player level\n"
+                        "• Practice history\n"
+                        "• Unlocked badges\n"
+                        "• Hero Boss progress\n\n"
+                        "The player profile and instrument configuration "
+                        "will be preserved."
+                    )
+                ],
+                width=460,
+                height=320,
+                padding=8,
+                spacing=8,
             ),
             actions=[
                 ft.Button(
