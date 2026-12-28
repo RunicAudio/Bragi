@@ -593,8 +593,12 @@ class AudioEngine:
                     self.input_channels = list(config.channels)
                     return
                 except ValueError:
-                    logger.warning("Ignoring saved audio input routing outside device range.")
-            self.input_channels = self._default_input_channels(max_channels, host_api_name)
+                    logger.warning(
+                        "Ignoring saved audio input routing outside device range."
+                    )
+            self.input_channels = self._default_input_channels(
+                max_channels, host_api_name
+            )
         except Exception as error:
             logger.warning("Could not load input channel routing: %s", error)
 
@@ -666,7 +670,9 @@ class AudioEngine:
                 legacy_key = self._asio_channels_setting_key()
                 if legacy_key:
                     self.db.set_setting(legacy_key, serialized)
-        logger.info("Audio input channels set to %s.", [channel + 1 for channel in selected])
+        logger.info(
+            "Audio input channels set to %s.", [channel + 1 for channel in selected]
+        )
         return True
 
     def set_asio_input_channels(self, selectors: list[int]) -> bool:
