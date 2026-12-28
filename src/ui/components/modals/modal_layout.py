@@ -16,7 +16,7 @@ def scrollable_modal_content(
     *,
     width: int,
     height: int,
-    padding: int = 12,
+    padding: int | ft.Padding = 12,
     spacing: int = 10,
 ) -> ft.Container:
     """Build modal content that shrinks to dialog constraints and scrolls."""
