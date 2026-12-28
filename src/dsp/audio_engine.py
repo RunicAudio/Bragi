@@ -41,6 +41,7 @@ class AudioEngine:
     """Central DSP manager driving microphone streaming, device selection, and dual DSP analysis."""
 
     _instance: Optional["AudioEngine"] = None
+    SYSTEM_DEFAULT_DEVICE_KEY = "__system_default__"
 
     def __init__(self, sample_rate: int = 48000, block_size: int = 2048) -> None:
         self.sample_rate = sample_rate
@@ -105,6 +106,21 @@ class AudioEngine:
             return default_device_id if default_device_id >= 0 else None
         except (IndexError, TypeError, ValueError, AttributeError):
             return None
+
+    def get_system_default_input_route(self) -> dict[str, Any] | None:
+        """Return the dynamic operating-system default input route when available."""
+        if self._get_system_default_input_id() is None:
+            return None
+        return {
+            "id": None,
+            "key": self.SYSTEM_DEFAULT_DEVICE_KEY,
+            "name": "System Default",
+            "channels": 0,
+            "default_samplerate": self.sample_rate,
+            "host_api": "System Default",
+            "is_default": True,
+            "is_system_default": True,
+        }
 
     def get_input_devices(
         self,
@@ -259,7 +275,9 @@ class AudioEngine:
 
         selected_device = None
 
-        if saved_key:
+        if saved_key == self.SYSTEM_DEFAULT_DEVICE_KEY:
+            selected_device = self.get_system_default_input_route()
+        elif saved_key:
             selected_device = next(
                 (device for device in devices if device["key"] == saved_key),
                 None,
@@ -269,6 +287,12 @@ class AudioEngine:
                 logger.debug("Restored saved input: %s", selected_device["name"])
             else:
                 logger.warning("Saved input is unavailable. Using the system default.")
+
+        if selected_device is None:
+            # Use PortAudio's default-device selector instead of pinning the
+            # current endpoint index. A stream opened with device=None follows
+            # the OS default whenever Bragi opens or restarts the stream.
+            selected_device = self.get_system_default_input_route()
 
         if selected_device is None:
             selected_device = next(
@@ -433,11 +457,14 @@ class AudioEngine:
     def set_device(self, device_key: str) -> None:
         """Switch inputs only when the requested stream starts successfully."""
 
-        devices = self.get_input_devices(show_all=True)
-        selected_device = next(
-            (device for device in devices if device["key"] == device_key),
-            None,
-        )
+        if device_key == self.SYSTEM_DEFAULT_DEVICE_KEY:
+            selected_device = self.get_system_default_input_route()
+        else:
+            devices = self.get_input_devices(show_all=True)
+            selected_device = next(
+                (device for device in devices if device["key"] == device_key),
+                None,
+            )
 
         if selected_device is None:
             logger.warning("Requested input device is unavailable: %s", device_key)
@@ -472,7 +499,7 @@ class AudioEngine:
                 self.device_id = previous_id
                 self.device_key = previous_key
                 self.asio_input_channels = previous_asio_channels
-                if previous_id is not None:
+                if previous_key is not None:
                     self.start()
                 return
 
@@ -499,6 +526,23 @@ class AudioEngine:
             else ""
         )
         return info, host_api_name
+
+    @staticmethod
+    def get_selected_device_details(self) -> dict[str, Any]:
+        """Return technical details for the currently selected input route."""
+        info, host_api_name = self._query_selected_device_info()
+        return {
+            "name": str(info.get("name", "Unknown input")),
+            "host_api": host_api_name or "Unknown host API",
+            "device_id": self.device_id,
+            "channels": int(info.get("max_input_channels", 0)),
+            "sample_rate": int(info.get("default_samplerate", self.sample_rate)),
+            "route": (
+                "System Default (resolved when the stream opens)"
+                if self.device_key == self.SYSTEM_DEFAULT_DEVICE_KEY
+                else "Direct device endpoint"
+            ),
+        }
 
     @staticmethod
     def _default_asio_channels(max_channels: int) -> list[int]:
