@@ -7,6 +7,7 @@ Bragi is a desktop music-learning app for guitar, bass, ukulele, banjo, and pian
 Bragi includes:
 
 - **Trainer** — practise notes, chords, arpeggios, and scales with your fretted instrument.
+- **Vocal Trainer** — develop pitch accuracy and vocal control through guided singing exercises and performance assessment.
 - **Study** — explore note names on a keyboard or configured fretboard.
 - **Tuner** — check the tuning of any string.
 - **Ear Training** — practise identifying notes, intervals, and chords by listening.
@@ -14,7 +15,7 @@ Bragi includes:
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
 
-Trainer and Tuner currently focus on fretted-string instruments. Study supports keyboard and configured fretboard exploration. Keyboard MIDI input and recorded keyboard exercises are planned for a later stage. Ear Training can be used without an instrument connected.
+Trainer and Tuner currently focus on configured fretted-string instruments. Vocal Trainer uses a microphone or selected audio input to assess singing. Its Freshman exercise workspace is currently playable; higher-level curricula are visible, but their guided exercises are not yet available. Study supports keyboard and configured fretboard exploration. Direct keyboard MIDI input and keyboard-specific exercise tracking are planned for a later stage. Ear Training can be used without an instrument connected.
 
 **Current version: 1.0.2**
 
@@ -50,14 +51,15 @@ When you first open Bragi:
 3. **Connect your instrument.** Open **Audio Input** and select the input your instrument is connected to.
 4. **Check your tuning.** Open Tuner and play one string at a time.
 5. **Study musical material.** Open Study, choose Keyboard or Fretboard, then explore notes, scales, chords, or arpeggios. Use Config to set the exact instrument configuration.
-6. **Start practising.** Open Trainer or Ear Training and choose an exercise.
-7. **Review your progress.** Visit Analytics to see your results.
+6. **Practise your voice.** Open Vocal Trainer, choose an available exercise, listen to its reference, then sing when recording begins.
+7. **Start instrument or ear practice.** Open Trainer or Ear Training and choose an exercise.
+8. **Review your progress.** Visit Analytics to see your results.
 
-You need an audio input connected to your instrument to use Trainer and Tuner. **Ear Training does not require an instrument or microphone**; Bragi plays the questions for you.
+You need an audio input connected to your instrument to use Trainer and Tuner. Vocal Trainer also needs a working microphone or audio input, but does not require an instrument. **Ear Training does not require an instrument or microphone**; Bragi plays the questions for you.
 
 ### Need more help?
 
-Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains how to use Trainer, Study, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
+Open the **Help** dialog inside Bragi for a guide to the main screens and controls. It explains Trainer, Vocal Trainer, Study, Tuner, Ear Training, Analytics, player profiles, instrument settings, and audio setup.
 
 Active Recall also has its own **Answer Guide**, which explains how to enter answers.
 
@@ -67,7 +69,7 @@ Active Recall also has its own **Answer Guide**, which explains how to enter ans
 
 ### Home
 
-Home is the starting point for the main learning and practice tools. Use the navigation controls to open Trainer, Study, Tuner, Ear Training, or Analytics.
+Home is the starting point for the main learning and practice tools. Use its six circular shortcuts or the navigation controls in the header to open Trainer, Study, Tuner, Ear Training, Vocal Trainer, or Analytics. The Bragi logo in the header returns you to Home.
 
 The main settings are available in the header:
 
@@ -91,6 +93,8 @@ Bragi displays a chord. Strum the chord and let it ring. Bragi checks whether th
 **Arpeggio Chord**
 
 Bragi displays a chord. Play its notes one at a time rather than strumming them together. Bragi checks the notes detected over a short period against the target chord.
+
+Trainer chord challenges use eight supported qualities: Major, Minor, Dominant 7th, Major 7th, Minor 7th, Sus4, Sus2, and Diminished.
 
 **Scale Recognition**
 
@@ -154,6 +158,29 @@ Tuner is a chromatic tuner. It listens to your selected audio input and shows th
 5. Repeat for each string.
 
 A negative cents reading means the note is flat. A positive reading means it is sharp. For a steady reading, let one note ring clearly and mute the other strings.
+
+### Vocal Trainer
+
+Vocal Trainer develops pitch accuracy, sustained-note control, and vocal flexibility. It uses the selected audio input to analyse your voice; connect a microphone or another suitable input before starting an exercise.
+
+The curriculum is organized into four cumulative levels:
+
+- **Freshman:** Pitch Matching, Sustained Notes, and Scale Singing.
+- **Sophomore:** adds Interval Singing, Arpeggio Singing, and Pitch Slides.
+- **Junior:** adds Chromatic Scales, Melodic Reproduction, and Vibrato Control.
+- **Senior:** adds Register Transitions, Advanced Melodic Reproduction, Extended Arpeggios, and Expressive Pitch Control.
+
+The Freshman exercise workspace is currently playable. The higher-level curricula and their requirements are displayed, but their guided exercise workspaces are not yet available.
+
+**Completing a Freshman exercise**
+
+1. Choose **Start** beside Pitch Matching, Sustained Notes, or Scale Singing.
+2. Listen to the reference. Bragi begins microphone capture automatically when reference playback finishes.
+3. Sing the requested pitch or pattern. Live feedback displays the detected note, cents deviation, confidence, and pitch stability.
+4. Select **Finish Exercise** to stop capture and calculate the score, or **Cancel** to discard the current attempt. Cancelling retains previously saved scores.
+5. Review the latest score, including pitch accuracy, duration coverage, stability, and voiced-frame count.
+
+After completing all required Freshman exercises, select **Assess Freshman Level**. Advancement requires at least **80% overall** and completion of every required exercise. Progress and best exercise scores are saved per player. Advancement is based on demonstrated performance, not XP.
 
 ### Ear Training
 
@@ -351,13 +378,15 @@ Bragi is a practice and learning tool. The following points describe what the cu
 - Audio inputs and available driver options depend on your operating system and hardware.
 - ASIO support is available on Windows when a compatible ASIO driver is installed.
 - Windows is the primary environment for audio-device development and testing. Audio compatibility on macOS and Linux can vary by system.
+- The Vocal Trainer currently provides playable Freshman exercises; guided exercise workspaces for Sophomore, Junior, and Senior are not yet available.
+- Study keyboard exploration does not currently accept external MIDI input or maintain keyboard-specific exercise scores.
 - Android and iOS are not current release targets.
 
 ---
 
 ## Development
 
-Bragi is built with Python and Flet. SoundDevice and PortAudio provide audio input, and NumPy supports the audio analysis used for pitch and chord recognition. The fretboard engine calculates note positions from the active instrument tuning, and the fretboard visualizer displays those positions as a layered SVG graphic. SQLite stores player profiles, instrument settings, practice results, and Ear Training progress.
+Bragi is built with Python and Flet. SoundDevice and PortAudio provide audio input, and NumPy supports the audio analysis used for pitch and chord recognition. The fretboard engine calculates note positions from the active instrument tuning, and the fretboard visualizer displays those positions as a layered SVG graphic. SQLite stores player profiles, instrument settings, practice results, Ear Training progress, and Vocal Trainer progression and best exercise scores.
 
 To run the automated tests from a development checkout:
 

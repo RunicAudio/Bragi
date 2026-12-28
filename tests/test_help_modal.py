@@ -62,7 +62,7 @@ def test_help_covers_player_profiles_and_audio_input_testing():
     sections = _sections_by_title()
     utilities = " ".join(sections["Players, Instrument & Audio"])
 
-    assert "attempts and progress are saved to that player" in utilities
+    assert "Practice attempts and progress are saved to the active player" in utilities
     assert "If the note display does not react while you play" in utilities
     assert "system default" in utilities.lower()
     assert "ASIO on Windows" in utilities
@@ -80,11 +80,12 @@ def test_help_explains_vocal_trainer_academic_progression():
     vocal = " ".join(sections["Vocal Trainer"])
 
     for expected in (
-        "Freshman, Sophomore, Junior, and Senior Vocalist",
-        "remain locked until the previous level is passed",
+        "four cumulative levels: Freshman, Sophomore, Junior, and Senior",
+        "Later levels remain locked until the previous level is passed",
+        "The Freshman exercise workspace is currently playable",
+        "microphone capture automatically",
         "at least 80%",
-        "rather than accumulating XP",
-        "Live microphone exercises",
+        "Advancement is based on demonstrated performance, not XP",
     ):
         assert expected in vocal
 
