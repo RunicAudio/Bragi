@@ -94,6 +94,8 @@ Bragi displays a chord. Strum the chord and let it ring. Bragi checks whether th
 
 Bragi displays a chord. Play its notes one at a time rather than strumming them together. Bragi checks the notes detected over a short period against the target chord.
 
+Trainer chord challenges use eight supported qualities: Major, Minor, Dominant 7th, Major 7th, Minor 7th, Sus4, Sus2, and Diminished.
+
 **Scale Recognition**
 
 Bragi gives you a scale and guides you through it one note at a time. The available scale types include:
