@@ -616,6 +616,7 @@ class VocalTrainerView(ft.Container):
             VocalExerciseState.RECORDING,
         ):
             return
+        self._progress_refresh_pending = False
         self.player_id = self.app_state.active_player_id
         self._load_saved_progress()
         self._restore_controller_progress()
