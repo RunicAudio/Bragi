@@ -215,6 +215,14 @@ class EarTrainingSession:
                 # A closing view must not interrupt the shared audio worker.
                 pass
 
+    def cancel_playback(self) -> None:
+        """Cancel queued question audio and invalidate its callbacks.
+
+        Audio that has already started is allowed to finish naturally. Its
+        completion and error callbacks are ignored after this method returns.
+        """
+        self._invalidate_playback()
+
     def _invalidate_playback(self) -> None:
         """Invalidate old callbacks without interrupting audio already playing."""
 
