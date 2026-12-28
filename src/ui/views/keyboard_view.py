@@ -292,8 +292,6 @@ class KeyboardView(ft.Container):
                 string.midi_number + instrument.fret_count - string.start_fret
                 for string in instrument.strings
             )
-            if self.selected_material_type == "Scales":
-                highest_midi -= 12
         else:
             lowest_midi = self.configuration.lowest_midi_number
             highest_midi = self.configuration.highest_midi_number
