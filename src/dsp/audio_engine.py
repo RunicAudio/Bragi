@@ -30,6 +30,9 @@ import sounddevice as sd
 from core.app_state import AppState, LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
+from dsp.audio.audio_config import AudioInputConfig
+from dsp.audio.backend_capabilities import build_input_stream_configuration
+from dsp.audio.channel_router import route_input_channels
 from dsp.pitch_tracker import PitchTracker
 from dsp.vocal_analysis import VocalPitchAnalysis, VocalPitchAnalyzer
 from storage.db_manager import DatabaseManager
@@ -61,17 +64,19 @@ class AudioEngine:
 
         self.stream: sd.InputStream | None = None
         self._asio_stereo_input = False
+        self._callback_channel_indices: tuple[int, ...] = (0,)
+        self._input_route_strategy = "software-channel-extraction"
 
-        # Persistent audio input preferences.
+        # Persistent, backend-independent audio input preferences.
         self.db = DatabaseManager.get_instance()
-        self.asio_input_channels: list[int] = []
+        self.input_channels: list[int] = []
 
         # Runtime device index and persistent device identity.
         self.device_id: int | None = None
         self.device_key: str | None = None
 
         self._initialize_input_device()
-        self._load_asio_input_channels()
+        self._load_input_channels()
 
         self.is_running = False
 
@@ -476,13 +481,13 @@ class AudioEngine:
 
         previous_id = self.device_id
         previous_key = self.device_key
-        previous_asio_channels = list(self.asio_input_channels)
+        previous_input_channels = list(self.input_channels)
         was_running = self.is_running
 
         self.stop()
         self.device_id = selected_device["id"]
         self.device_key = selected_device["key"]
-        self._load_asio_input_channels()
+        self._load_input_channels()
 
         logger.info(
             "Switching audio input to %s (%s).",
@@ -499,26 +504,38 @@ class AudioEngine:
                 )
                 self.device_id = previous_id
                 self.device_key = previous_key
-                self.asio_input_channels = previous_asio_channels
+                self.input_channels = previous_input_channels
                 if previous_id is not None or previous_key is not None:
                     self.start()
                 return
 
         self.db.set_setting("audio_input_device", self.device_key)
 
+    @property
+    def asio_input_channels(self) -> list[int]:
+        """Compatibility alias for older UI and tests; routing is now generic."""
+        return self.input_channels
+
+    @asio_input_channels.setter
+    def asio_input_channels(self, channels: list[int]) -> None:
+        self.input_channels = list(channels)
+
+    def _input_channels_setting_key(self) -> str | None:
+        if not self.device_key:
+            return None
+        return f"audio_input_channels:{self.device_key}"
+
     def _asio_channels_setting_key(self) -> str | None:
-        """Return the per-device preference key for ASIO channel routing."""
+        """Return the legacy ASIO preference key for migration compatibility."""
         if not self.device_key:
             return None
         return f"asio_input_channels:{self.device_key}"
 
     def _query_selected_device_info(self) -> tuple[dict[str, Any], str]:
-        """Return selected input metadata and its PortAudio host API name."""
         if self.device_id is not None:
             info = sd.query_devices(self.device_id, "input")
         else:
             info = sd.query_devices(kind="input")
-
         host_api_index = int(info.get("hostapi", -1))
         host_apis = sd.query_hostapis()
         host_api_name = (
@@ -528,7 +545,6 @@ class AudioEngine:
         )
         return info, host_api_name
 
-    @staticmethod
     def get_selected_device_details(self) -> dict[str, Any]:
         """Return technical details for the currently selected input route."""
         info, host_api_name = self._query_selected_device_info()
@@ -538,6 +554,8 @@ class AudioEngine:
             "device_id": self.device_id,
             "channels": int(info.get("max_input_channels", 0)),
             "sample_rate": int(info.get("default_samplerate", self.sample_rate)),
+            "selected_channels": [channel + 1 for channel in self.input_channels],
+            "route_strategy": self._input_route_strategy,
             "route": (
                 "System Default (resolved when the stream opens)"
                 if self.device_key == self.SYSTEM_DEFAULT_DEVICE_KEY
@@ -546,122 +564,117 @@ class AudioEngine:
         }
 
     @staticmethod
-    def _default_asio_channels(max_channels: int) -> list[int]:
-        """Choose the first available stereo pair, or the only mono input."""
-        return [0, 1] if max_channels >= 2 else [0]
+    def _default_input_channels(max_channels: int, host_api_name: str) -> list[int]:
+        """Preserve the former ASIO stereo default; use mono elsewhere."""
+        if max_channels < 1:
+            return []
+        if host_api_name.casefold() == "asio" and max_channels >= 2:
+            return [0, 1]
+        return [0]
 
-    def _load_asio_input_channels(self) -> None:
-        """Load the saved channel routing for the selected ASIO device."""
-        self.asio_input_channels = []
-        if self.device_id is None:
-            return
-
+    def _load_input_channels(self) -> None:
+        """Load generic per-device routing, migrating existing ASIO preferences."""
+        self.input_channels = []
         try:
             info, host_api_name = self._query_selected_device_info()
-            if host_api_name.casefold() != "asio":
-                return
-
             max_channels = int(info.get("max_input_channels", 0))
             if max_channels < 1:
                 return
-
-            setting_key = self._asio_channels_setting_key()
+            setting_key = self._input_channels_setting_key()
             saved_value = self.db.get_setting(setting_key) if setting_key else None
-            if saved_value:
+            if not saved_value and host_api_name.casefold() == "asio":
+                legacy_key = self._asio_channels_setting_key()
+                saved_value = self.db.get_setting(legacy_key) if legacy_key else None
+
+            config = AudioInputConfig.parse(saved_value)
+            if config is not None:
                 try:
-                    selectors = [int(value) for value in str(saved_value).split(",")]
-                    if (
-                        len(selectors) in (1, 2)
-                        and len(set(selectors)) == len(selectors)
-                        and all(0 <= value < max_channels for value in selectors)
-                    ):
-                        self.asio_input_channels = selectors
-                        return
-                except (TypeError, ValueError):
-                    logger.warning("Ignoring invalid saved ASIO channel routing.")
-
-            self.asio_input_channels = self._default_asio_channels(max_channels)
+                    config.validate_for_device(max_channels)
+                    self.input_channels = list(config.channels)
+                    return
+                except ValueError:
+                    logger.warning("Ignoring saved audio input routing outside device range.")
+            self.input_channels = self._default_input_channels(max_channels, host_api_name)
         except Exception as error:
-            logger.warning("Could not load ASIO channel routing: %s", error)
+            logger.warning("Could not load input channel routing: %s", error)
 
-    def get_asio_input_channel_options(self) -> list[tuple[str, str]]:
-        """Return all supported mono inputs and stereo channel pairs for the selected ASIO device."""
-        if self.device_id is None:
-            return []
+    def _load_asio_input_channels(self) -> None:
+        """Backward-compatible alias; all input devices now use generic routing."""
+        self._load_input_channels()
 
+    def get_input_channel_options(self) -> list[tuple[str, str]]:
+        """Return mono and stereo routing options for the selected input device."""
         try:
-            info, host_api_name = self._query_selected_device_info()
-            if host_api_name.casefold() != "asio":
-                return []
+            info, _host_api_name = self._query_selected_device_info()
             max_channels = int(info.get("max_input_channels", 0))
         except Exception as error:
-            logger.warning("Could not inspect ASIO input channels: %s", error)
+            logger.warning("Could not inspect input channels: %s", error)
             return []
-
         options = [
             (str(channel), f"Mono — Input {channel + 1}")
             for channel in range(max_channels)
         ]
         options.extend(
-            (
-                f"{left},{right}",
-                f"Stereo — Inputs {left + 1} + {right + 1}",
-            )
+            (f"{left},{right}", f"Stereo — Inputs {left + 1} + {right + 1}")
             for left in range(max_channels)
             for right in range(left + 1, max_channels)
         )
         return options
 
-    def set_asio_input_channels(self, selectors: list[int]) -> bool:
-        """Set one mono channel or two independently selected ASIO channels."""
-        if self.device_id is None:
-            raise ValueError("No audio input device is selected.")
-
-        info, host_api_name = self._query_selected_device_info()
+    def get_asio_input_channel_options(self) -> list[tuple[str, str]]:
+        """Backward-compatible alias for the former ASIO-only selector."""
+        try:
+            _info, host_api_name = self._query_selected_device_info()
+        except Exception:
+            return []
         if host_api_name.casefold() != "asio":
-            raise ValueError("The selected audio device does not use ASIO.")
+            return []
+        return self.get_input_channel_options()
 
-        max_channels = int(info.get("max_input_channels", 0))
-        selected = [int(channel) for channel in selectors]
-        if (
-            len(selected) not in (1, 2)
-            or len(set(selected)) != len(selected)
-            or any(channel < 0 or channel >= max_channels for channel in selected)
-        ):
-            raise ValueError(
-                f"Select one or two distinct ASIO inputs between 1 and {max_channels}."
-            )
-
-        if selected == self.asio_input_channels:
+    def set_input_channels(self, selectors: list[int]) -> bool:
+        """Set one mono input or two independently selected physical inputs."""
+        if self.device_id is None and self.device_key != self.SYSTEM_DEFAULT_DEVICE_KEY:
+            raise ValueError("No audio input device is selected.")
+        info, host_api_name = self._query_selected_device_info()
+        config = AudioInputConfig.from_channels(int(channel) for channel in selectors)
+        config.validate_for_device(int(info.get("max_input_channels", 0)))
+        selected = list(config.channels)
+        if selected == self.input_channels:
             return True
 
-        previous = list(self.asio_input_channels)
+        previous = list(self.input_channels)
         was_running = self.is_running
         self.stop()
-        self.asio_input_channels = selected
-
+        self.input_channels = selected
         if was_running:
             self.start()
             if not self.is_running:
                 logger.warning(
-                    "ASIO input routing %s failed. Restoring %s.",
+                    "Input channel routing %s failed. Restoring %s.",
                     selected,
                     previous,
                 )
-                self.asio_input_channels = previous
+                self.input_channels = previous
                 self.start()
                 return False
 
-        setting_key = self._asio_channels_setting_key()
+        setting_key = self._input_channels_setting_key()
         if setting_key:
-            self.db.set_setting(
-                setting_key,
-                ",".join(str(channel) for channel in selected),
-            )
-        logger.info(
-            "ASIO input channels set to %s.", [channel + 1 for channel in selected]
-        )
+            serialized = config.serialize()
+            self.db.set_setting(setting_key, serialized)
+            if host_api_name.casefold() == "asio":
+                legacy_key = self._asio_channels_setting_key()
+                if legacy_key:
+                    self.db.set_setting(legacy_key, serialized)
+        logger.info("Audio input channels set to %s.", [channel + 1 for channel in selected])
         return True
+
+    def set_asio_input_channels(self, selectors: list[int]) -> bool:
+        """Backward-compatible ASIO setter; generic routing is used internally."""
+        _info, host_api_name = self._query_selected_device_info()
+        if host_api_name.casefold() != "asio":
+            raise ValueError("The selected audio device does not use ASIO.")
+        return self.set_input_channels(selectors)
 
     def start(self) -> None:
         if self.is_running:
@@ -682,69 +695,38 @@ class AudioEngine:
 
             self._dsp_thread = None
 
-        # Inspect the selected device and determine its native audio backend.
-        asio_channel_selectors = None
+        # Resolve the selected physical channels through the active host API.
         try:
             dev_info, host_api_name = self._query_selected_device_info()
             native_sr = int(dev_info.get("default_samplerate", 48000))
-            max_channels = max(1, int(dev_info.get("max_input_channels", 1)))
-
-            if host_api_name.casefold() == "asio":
-                if not self.asio_input_channels:
-                    self.asio_input_channels = self._default_asio_channels(max_channels)
-                asio_channel_selectors = list(self.asio_input_channels)
-                if (
-                    len(asio_channel_selectors) not in (1, 2)
-                    or len(set(asio_channel_selectors)) != len(asio_channel_selectors)
-                    or any(
-                        channel < 0 or channel >= max_channels
-                        for channel in asio_channel_selectors
-                    )
-                ):
-                    raise ValueError(
-                        f"Invalid ASIO channel selection {asio_channel_selectors} "
-                        f"for a device with {max_channels} input channel(s)."
-                    )
-                logger.debug(
-                    "ASIO input routing uses channel(s) %s.",
-                    [channel + 1 for channel in asio_channel_selectors],
-                )
-
+            max_channels = int(dev_info.get("max_input_channels", 0))
+            if not self.input_channels:
+                self.input_channels = self._default_input_channels(max_channels, host_api_name)
+            input_config = AudioInputConfig.from_channels(self.input_channels)
+            input_config.validate_for_device(max_channels)
+            stream_channels, extra_settings, callback_indices, route_strategy = (
+                build_input_stream_configuration(sd, host_api_name, input_config.channels)
+            )
+            channel_configs = [
+                (stream_channels, extra_settings, callback_indices, route_strategy)
+            ]
+            logger.debug(
+                "Audio route: %s; physical input(s) %s; capture width %s.",
+                route_strategy,
+                [channel + 1 for channel in input_config.channels],
+                stream_channels,
+            )
         except Exception as error:
             logger.error(
-                "Could not query the selected audio device: %s",
+                "Could not configure the selected audio input route: %s",
                 error,
                 exc_info=logger.isEnabledFor(logging.DEBUG),
             )
-            native_sr = self.sample_rate
-            max_channels = 1
+            self.stop()
+            return
 
-        # Prefer 48 kHz for consistent capture and DSP timing. If the device
-        # cannot open at 48 kHz, fall back to its reported native sample rate.
+        # Prefer 48 kHz; fall back to the device's reported native sample rate.
         sample_rates = [48000] if native_sr == 48000 else [48000, native_sr]
-
-        # ASIO requires explicit physical channel selectors. Other backends
-        # retain the existing channel-count fallback behavior.
-        if asio_channel_selectors is not None:
-            try:
-                channel_configs = [
-                    (
-                        len(asio_channel_selectors),
-                        sd.AsioSettings(channel_selectors=asio_channel_selectors),
-                    )
-                ]
-            except Exception as error:
-                logger.error(
-                    "Could not configure ASIO input channels %s: %s",
-                    asio_channel_selectors,
-                    error,
-                    exc_info=logger.isEnabledFor(logging.DEBUG),
-                )
-                return
-        else:
-            channel_configs = [
-                (channels, None) for channels in range(1, max_channels + 1)
-            ]
 
         # Prepare the background audio processing thread.
         self._dsp_stop_event.clear()
@@ -772,15 +754,13 @@ class AudioEngine:
         self.is_running = True
 
         for sample_rate in sample_rates:
-            for channels, extra_settings in channel_configs:
+            for channels, extra_settings, callback_indices, route_strategy in channel_configs:
                 self.stream = None
 
                 try:
-                    self._asio_stereo_input = (
-                        asio_channel_selectors is not None
-                        and len(asio_channel_selectors) == 2
-                        and channels == 2
-                    )
+                    self._asio_stereo_input = len(self.input_channels) == 2
+                    self._callback_channel_indices = callback_indices
+                    self._input_route_strategy = route_strategy
                     self.sample_rate = sample_rate
                     self.pitch_tracker.set_sample_rate(sample_rate)
                     self.chroma_analyzer.sample_rate = sample_rate
@@ -866,13 +846,7 @@ class AudioEngine:
             return
 
         try:
-            if self._asio_stereo_input and indata.shape[1] >= 2:
-                # ASIO explicitly selected a stereo pair: downmix both physical
-                # inputs so either side of the pair contributes to analysis.
-                audio_samples = np.mean(indata[:, :2], axis=1, dtype=np.float32)
-            else:
-                # Other backends may expose independent inputs, not a stereo pair.
-                audio_samples = indata[:, 0].copy()
+            audio_samples = route_input_channels(indata, self._callback_channel_indices)
 
             try:
                 self._audio_queue.put_nowait(audio_samples)
