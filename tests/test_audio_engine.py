@@ -321,9 +321,7 @@ class TestAudioDeviceDiscovery:
                 {"name": "DirectSound"},
             ],
         )
-        monkeypatch.setattr(
-            audio_engine, "_get_system_default_input_id", lambda: 0
-        )
+        monkeypatch.setattr(audio_engine, "_get_system_default_input_id", lambda: 0)
         audio_engine.db.set_setting(
             "audio_input_device", "Windows WASAPI|Saved Interface|2ch"
         )
