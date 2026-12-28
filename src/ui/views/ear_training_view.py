@@ -60,6 +60,7 @@ class EarTrainingView(ft.Container):
 
         self.app_state = AppState.get_instance()
         self.session = EarTrainingSession(app_state=self.app_state)
+        self._is_active = False
         self.session.on_playback_state_change = self._dispatch_playback_state_change
 
         self.feedback_message = "Listen carefully, then identify what you hear."
@@ -102,10 +103,16 @@ class EarTrainingView(ft.Container):
 
     def on_enter(self) -> None:
         """Schedule the initial question playback when this view is entered."""
+        self._is_active = True
         self._schedule_auto_play()
 
+    def on_exit(self) -> None:
+        """Invalidate queued playback and delayed auto-play when leaving."""
+        self._is_active = False
+        self.session.cancel_playback()
+
     def _schedule_auto_play(self) -> None:
-        if self.page is None:
+        if self.page is None or not self._is_active:
             return
 
         question_generation = self.session.question_generation
@@ -116,6 +123,7 @@ class EarTrainingView(ft.Container):
 
         if (
             self.page is None
+            or not self._is_active
             or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
             or question_generation != self.session.question_generation
             or self.session.is_answered
@@ -136,7 +144,7 @@ class EarTrainingView(ft.Container):
         """Marshal SamplePlayer worker callbacks onto Flet's event loop."""
 
         page = self.page
-        if page is None:
+        if page is None or not self._is_active:
             return
         try:
             page.session.connection.loop.call_soon_threadsafe(
@@ -151,6 +159,7 @@ class EarTrainingView(ft.Container):
 
         if (
             self.page is not page
+            or not self._is_active
             or self.app_state.current_view != ActiveViewMode.EAR_TRAINING
         ):
             return
