@@ -167,3 +167,35 @@ def test_fretboard_scale_range_keeps_the_upper_root_octave_available(monkeypatch
     view._refresh_study_material(preserve_selected_note=True)
 
     assert view.selected_midi_number == 74
+
+def test_study_size_change_resizes_keyboard_to_available_width(monkeypatch):
+    view = KeyboardView()
+    monkeypatch.setattr(view.app_state, "study_instrument_mode", "Keyboard")
+    resized_widths = []
+    monkeypatch.setattr(
+        view.keyboard,
+        "resize_to_width",
+        lambda width: resized_widths.append(width),
+    )
+
+    view._on_size_change(SimpleNamespace(width=400))
+
+    assert resized_widths == [344.0]
+    assert view._last_display_width == 344.0
+
+
+def test_study_size_change_resizes_fretboard_to_available_width(monkeypatch):
+    view = KeyboardView()
+    monkeypatch.setattr(view.app_state, "study_instrument_mode", "Fretboard")
+    resized_widths = []
+    monkeypatch.setattr(
+        view.fretboard_visualizer,
+        "resize_to_width",
+        lambda width: resized_widths.append(width),
+    )
+
+    view._on_size_change(SimpleNamespace(width=400))
+
+    assert resized_widths == [344]
+    assert view._last_display_width == 344.0
+
