@@ -181,8 +181,9 @@ class HelpModal(ft.AlertDialog):
                 [
                     "Players lets different people keep separate practice progress. Select the active profile before practising; attempts and progress are saved to that player.",
                     "Config controls the Study instrument. Keyboard mode offers 37, 61, 73, and 88 keys. Fretboard mode lets you choose the instrument, string count, fret count, and standard or custom string tuning.",
-                    "Audio Input opens Audio Device & Input Setup. Select the input connected to your instrument, then use the live input level and detected-note feedback to confirm Bragi receives a signal. The system default input is available; ASIO is an option when supported by your audio setup.",
-                    "Show advanced devices to reveal additional distinct inputs. If you select an ASIO device, choose the required mono input channel or stereo channel pair. Use Refresh List after connecting or disconnecting an audio device.",
+                    "Audio Input opens Audio Device & Input Setup. System Default follows the input selected by your operating system whenever Bragi opens or restarts audio capture. Select a specific endpoint if you need a particular audio API; Bragi remembers that choice while it remains available.",
+                    "The recommended list puts System Default first and prioritizes ASIO on Windows without selecting it automatically. Show all available inputs to reveal every detected driver/API route. The same interface can appear through more than one API because those routes may differ in latency, channel support, and compatibility.",
+                    "Show technical details to inspect the selected route, including its audio API, available channels, and native sample rate. If you change your operating system's default input while Bragi is listening, use Refresh List to reopen audio capture on the new default. For ASIO, choose the required mono input channel or stereo channel pair.",
                     "If the note display does not react while you play, check the selected audio input, its level, and the instrument connection.",
                 ],
             ),
