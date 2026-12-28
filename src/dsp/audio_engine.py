@@ -636,7 +636,7 @@ class AudioEngine:
         if self.device_id is None and self.device_key != self.SYSTEM_DEFAULT_DEVICE_KEY:
             raise ValueError("No audio input device is selected.")
         info, host_api_name = self._query_selected_device_info()
-        config = AudioInputConfig.from_channels(int(channel) for channel in selectors)
+        config = AudioInputConfig.from_channels(selectors)
         config.validate_for_device(int(info.get("max_input_channels", 0)))
         selected = list(config.channels)
         if selected == self.input_channels:
@@ -704,8 +704,15 @@ class AudioEngine:
                 self.input_channels = self._default_input_channels(max_channels, host_api_name)
             input_config = AudioInputConfig.from_channels(self.input_channels)
             input_config.validate_for_device(max_channels)
-            stream_channels, extra_settings, callback_indices, route_strategy = (
-                build_input_stream_configuration(sd, host_api_name, input_config.channels)
+            (
+                stream_channels,
+                extra_settings,
+                callback_indices,
+                route_strategy,
+            ) = build_input_stream_configuration(
+                sd,
+                host_api_name,
+                input_config.channels,
             )
             channel_configs = [
                 (stream_channels, extra_settings, callback_indices, route_strategy)
@@ -754,7 +761,12 @@ class AudioEngine:
         self.is_running = True
 
         for sample_rate in sample_rates:
-            for channels, extra_settings, callback_indices, route_strategy in channel_configs:
+            for (
+                channels,
+                extra_settings,
+                callback_indices,
+                route_strategy,
+            ) in channel_configs:
                 self.stream = None
 
                 try:
