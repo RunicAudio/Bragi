@@ -538,9 +538,11 @@ class DatabaseManager:
         )
 
     def get_vocal_best_scores(
-        self, player_id: int | None = None
+        self, level: VocalistLevel, player_id: int | None = None
     ) -> dict[VocalExerciseType, float]:
-        return self._get_vocal_training_repository().get_best_exercise_scores(player_id)
+        return self._get_vocal_training_repository().get_best_exercise_scores(
+            level, player_id
+        )
 
     def record_vocal_assessment(
         self,
