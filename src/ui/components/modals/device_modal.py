@@ -145,6 +145,14 @@ class DeviceModal(ft.AlertDialog):
     def _populate_devices(self) -> None:
         """Render a compact, readable list without changing the active input."""
         self.radio_group.on_change = None
+        self.txt_device_notice.value = (
+            "Recommended routes are shown first. Show all available inputs "
+            "to view every detected driver/API route."
+        )
+        self.txt_device_notice.color = ft.Colors.with_opacity(
+            0.7, ft.Colors.WHITE
+        )
+        self.txt_device_notice.visible = True
 
         devices = self.audio_engine.get_input_devices(
             show_all=bool(self.show_all_devices.value)
