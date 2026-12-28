@@ -631,6 +631,7 @@ class VocalTrainerView(ft.Container):
         self.exercise_workspace.visible = level == VocalistLevel.FRESHMAN
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
+        self._refresh_exercise_scores()
         self._safe_update()
 
     def on_enter(self) -> None:
