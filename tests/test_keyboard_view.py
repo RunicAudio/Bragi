@@ -11,7 +11,8 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from core.app_state import ActiveViewMode
+from core.app_state import ActiveViewMode, AppState
+from domain.instrument_definitions import get_standard_configuration
 from dsp.sample_player import SamplePlayer
 from ui.components.modals.instrument_modal import InstrumentModal
 from ui.views.keyboard_view import KeyboardView
@@ -145,3 +146,23 @@ def test_config_modal_supports_seven_string_guitar(monkeypatch):
     assert modal.string_count == 7
     assert len(modal.string_fields) == 7
     assert modal.tuning_mode.value == "custom"
+
+def test_fretboard_scale_range_keeps_the_upper_root_octave_available(monkeypatch):
+    app_state = AppState.get_instance()
+    monkeypatch.setattr(app_state, "study_instrument_mode", "Fretboard")
+    monkeypatch.setattr(
+        app_state,
+        "instrument_configuration",
+        get_standard_configuration("Guitar"),
+    )
+    monkeypatch.setattr(app_state, "study_material_type", "Scales")
+    monkeypatch.setattr(app_state, "study_root_note", "D")
+    monkeypatch.setattr(app_state, "study_material_quality", "Major")
+    monkeypatch.setattr(app_state, "study_pitch_classes", {2, 4, 6, 7, 9, 11, 1})
+    monkeypatch.setattr(app_state, "study_root_midi_number", 74)
+
+    view = KeyboardView()
+    view.selected_midi_number = 74
+    view._refresh_study_material(preserve_selected_note=True)
+
+    assert view.selected_midi_number == 74
