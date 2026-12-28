@@ -133,3 +133,18 @@ def test_technical_details_are_separate_from_device_selection(monkeypatch):
     assert "Audio API: Windows WASAPI" in modal.txt_technical_details.value
     assert "Native sample rate: 48000 Hz" in modal.txt_technical_details.value
     assert len(modal.radio_group.content.controls) == 3
+
+
+
+def test_audio_input_modal_content_is_viewport_constrained_and_scrollable(
+    monkeypatch,
+):
+    import flet as ft
+
+    modal = _make_modal(monkeypatch)
+
+    assert modal.content.width == 430
+    assert modal.content.height == 520
+    assert modal.content.max_width == 430
+    assert modal.content.max_height == 520
+    assert modal.content.content.scroll == ft.ScrollMode.AUTO
