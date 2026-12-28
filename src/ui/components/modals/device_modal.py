@@ -212,7 +212,7 @@ class DeviceModal(ft.AlertDialog):
             active_name = active_device["name"] if active_device else "the active input"
             self.txt_device_notice.value = (
                 f"Currently active: {active_name}. "
-                "Enable advanced devices to select it."
+                "Turn on Show all available inputs to select it."
             )
             self.txt_device_notice.color = ft.Colors.AMBER_300
             self.txt_device_notice.visible = True
@@ -233,7 +233,7 @@ class DeviceModal(ft.AlertDialog):
         self._refresh_technical_details()
 
     def _on_device_visibility_changed(self, e: ft.ControlEvent) -> None:
-        """Refresh the list when advanced endpoint visibility changes."""
+        """Refresh the list when all-endpoint visibility changes."""
         self._populate_devices()
         if self.page:
             self.update()
