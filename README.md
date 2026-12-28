@@ -269,7 +269,7 @@ Bragi provides two kinds of selection:
 - **System Default** uses the input currently selected by your operating system. Bragi resolves this route whenever it opens or restarts audio capture, so it can follow changes to your OS default. If you change the OS default while Bragi is already listening, select **Refresh List** in Audio Input to reopen the stream.
 - **A specific input** selects one detected device through one audio API. Bragi remembers this choice while that endpoint remains available. The same physical interface may appear more than once when the operating system exposes it through different APIs; those routes remain separate because their latency, channel support, and compatibility can differ.
 
-The recommended list puts **System Default** first, then prioritizes ASIO on Windows without selecting it automatically. **Show all available inputs** reveals every detected driver/API endpoint, including entries normally collapsed as duplicate labels within the same API. Use this when the recommended list does not show the route you need.
+The recommended list puts **System Default** first, then your saved route, then prioritizes ASIO on Windows without selecting it automatically. **Show all available inputs** reveals every detected driver/API endpoint, including entries normally collapsed as duplicate labels within the same API. Use this when the recommended list does not show the route you need.
 
 **Show technical details** displays information about the currently selected route, such as its audio API, available input channels, native sample rate, and PortAudio device index. This is diagnostic information, not another device-selection mode. The developer diagnostics option is separate and controls verbose terminal logging.
 
