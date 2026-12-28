@@ -10,6 +10,8 @@
 
 import flet as ft
 
+from ui.components.modals.modal_layout import scrollable_modal_content
+
 from core.app_state import AppState
 from domain.keyboard_definitions import KeyboardSize
 from domain.instrument_definitions import (
@@ -155,26 +157,23 @@ class InstrumentModal(ft.AlertDialog):
                 ],
                 spacing=8,
             ),
-            content=ft.Container(
+            content=scrollable_modal_content(
+                [
+                    self.study_mode_dropdown,
+                    self.keyboard_size_dropdown,
+                    self.instrument_dropdown,
+                    self.string_count_dropdown,
+                    self.fret_count_field,
+                    self.tuning_divider,
+                    self.tuning_heading,
+                    self.tuning_mode,
+                    self.string_editor,
+                    self.error_text,
+                ],
                 width=440,
-                content=ft.Column(
-                    controls=[
-                        self.study_mode_dropdown,
-                        self.keyboard_size_dropdown,
-                        self.instrument_dropdown,
-                        self.string_count_dropdown,
-                        self.fret_count_field,
-                        self.tuning_divider,
-                        self.tuning_heading,
-                        self.tuning_mode,
-                        self.string_editor,
-                        self.error_text,
-                    ],
-                    spacing=12,
-                    tight=True,
-                    scroll=ft.ScrollMode.AUTO,
-                ),
+                height=560,
                 padding=12,
+                spacing=12,
             ),
             actions=[
                 ft.Button(
