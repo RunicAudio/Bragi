@@ -10,6 +10,7 @@
 
 import flet as ft
 
+from core.app_state import AppState
 from dsp.audio_engine import AudioEngine
 from ui.components.modals.device_modal import DeviceModal
 
@@ -79,22 +80,27 @@ class FakeAudioEngine:
         }
 
 
-def _make_modal():
-    modal = DeviceModal.__new__(DeviceModal)
-    modal.audio_engine = FakeAudioEngine()
-    modal.show_all_devices = ft.Checkbox(value=False)
-    modal.show_technical_details = ft.Checkbox(value=False)
-    modal.txt_technical_details = ft.Text()
-    modal.technical_details_container = ft.Container(visible=False)
-    modal.txt_device_notice = ft.Text()
-    modal.asio_channels_container = ft.Container(visible=False)
-    modal.asio_channels_dropdown = ft.Dropdown(options=[])
-    modal.radio_group = ft.RadioGroup(content=ft.Column(controls=[]))
-    return modal
+class FakeAppState:
+    def subscribe_pitch(self, listener):
+        self.listener = listener
+
+    def unsubscribe_pitch(self, listener):
+        if getattr(self, "listener", None) is listener:
+            self.listener = None
 
 
-def test_recommended_list_includes_dynamic_system_default_and_prioritized_asio():
-    modal = _make_modal()
+def _make_modal(monkeypatch):
+    engine = FakeAudioEngine()
+    app_state = FakeAppState()
+    monkeypatch.setattr(AudioEngine, "get_instance", lambda: engine)
+    monkeypatch.setattr(AppState, "get_instance", lambda: app_state)
+    return DeviceModal()
+
+
+def test_recommended_list_includes_dynamic_system_default_and_prioritized_asio(
+    monkeypatch,
+):
+    modal = _make_modal(monkeypatch)
 
     modal._populate_devices()
 
@@ -106,8 +112,8 @@ def test_recommended_list_includes_dynamic_system_default_and_prioritized_asio()
     assert modal.radio_group.value == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
 
 
-def test_all_inputs_mode_exposes_full_device_names_without_truncation():
-    modal = _make_modal()
+def test_all_inputs_mode_exposes_full_device_names_without_truncation(monkeypatch):
+    modal = _make_modal(monkeypatch)
     modal.show_all_devices.value = True
 
     modal._populate_devices()
@@ -120,8 +126,8 @@ def test_all_inputs_mode_exposes_full_device_names_without_truncation():
     )
 
 
-def test_technical_details_are_separate_from_device_selection():
-    modal = _make_modal()
+def test_technical_details_are_separate_from_device_selection(monkeypatch):
+    modal = _make_modal(monkeypatch)
     modal.show_technical_details.value = True
 
     modal._populate_devices()
