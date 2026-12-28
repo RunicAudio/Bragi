@@ -797,9 +797,13 @@ class TestAudioStreamLifecycle:
         audio_engine.start()
 
         try:
-            assert len(streams) == 2
-            assert streams[0][0]["samplerate"] == 48000
-            assert streams[1][0]["samplerate"] == 44100
+            assert len(streams) == 3
+            assert [item[0]["samplerate"] for item in streams] == [
+                48000,
+                48000,
+                44100,
+            ]
+            assert [item[0]["channels"] for item in streams] == [1, 2, 1]
 
             assert audio_engine.sample_rate == 44100
             assert audio_engine.stream is streams[1][1]
@@ -844,7 +848,7 @@ class TestAudioStreamLifecycle:
             streams[1].start.assert_called_once()
 
             assert audio_engine.stream is streams[1]
-            assert audio_engine.sample_rate == 44100
+            assert audio_engine.sample_rate == 48000
 
         finally:
             audio_engine.stop()
@@ -1156,8 +1160,8 @@ class TestAudioStreamLifecycle:
         assert audio_engine._dsp_thread is None
         assert audio_engine._dsp_stop_event.is_set()
 
-        assert mock_stream.start.call_count == 2
-        assert mock_stream.close.call_count == 2
+        assert mock_stream.start.call_count == 4
+        assert mock_stream.close.call_count == 4
 
 
 class TestAudioCallback:
