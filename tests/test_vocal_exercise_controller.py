@@ -14,7 +14,7 @@ from core.vocal_exercise_controller import (
     VocalExerciseController,
     VocalExerciseState,
 )
-from domain.vocal_training import VocalExerciseType, VocalistLevel
+from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 from dsp.vocal_analysis import VocalPitchAnalysis
 
 
@@ -126,7 +126,7 @@ def test_shared_analysis_is_scored_after_recording_finishes():
     assert score.voiced_frame_count == 20
     assert controller.state == VocalExerciseState.SCORED
     assert audio_engine.listener is None
-    assert controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == 100.0
+    assert controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)] == 100.0
 
 
 def test_analysis_callback_is_dispatched_after_shared_result_is_recorded():
@@ -275,11 +275,11 @@ def test_retry_preserves_previously_completed_exercise_score():
     for _ in range(20):
         audio_engine.emit(make_analysis())
     controller.finish_exercise()
-    previous_score = controller.exercise_scores[VocalExerciseType.PITCH_MATCHING]
+    previous_score = controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)]
 
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
     assert (
-        controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == previous_score
+        controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)] == previous_score
     )
 
 
@@ -298,12 +298,35 @@ def test_lower_scoring_retry_does_not_replace_best_exercise_score():
     retry_score = controller.finish_exercise()
 
     assert retry_score.overall_score == 0.0
-    assert controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] == 100.0
+    assert controller.exercise_scores[(VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)] == 100.0
+
+
+def test_assessment_ignores_scores_from_other_levels():
+    controller = VocalExerciseController(
+        audio_engine=FakeAudioEngine(),
+        reference_player=FakeReferencePlayer(),
+        level=VocalistLevel.SOPHOMORE,
+        unlocked_level=VocalistLevel.SOPHOMORE,
+    )
+    sophomore_exercise = next(
+        iter(get_curriculum(VocalistLevel.SOPHOMORE).required_exercises)
+    )
+    controller.exercise_scores[(VocalistLevel.FRESHMAN, sophomore_exercise)] = 100.0
+
+    result = controller.assess_level()
+
+    assert not result.passed
+    assert result.overall_score == 0.0
+    assert result.missing_exercises == get_curriculum(
+        VocalistLevel.SOPHOMORE
+    ).required_exercises
 
 
 def test_assessment_reports_missing_required_exercises():
     controller, _, _ = make_controller()
-    controller.exercise_scores[VocalExerciseType.PITCH_MATCHING] = 100.0
+    controller.exercise_scores[
+        (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+    ] = 100.0
 
     result = controller.assess_level()
 
