@@ -147,3 +147,16 @@ def test_chord_hint_title_does_not_reveal_the_target_answer(monkeypatch):
 
     assert modal.title.controls[1].value == "Hint & Theory: Chord Challenge"
     assert "C Major" not in modal.title.controls[1].value
+
+
+
+def test_hint_modal_content_is_viewport_constrained_and_scrollable():
+    import flet as ft
+
+    content = HintModal._scrollable(ft.Text("Scrollable hint content"))
+
+    assert content.width == 650
+    assert content.height == 500
+    assert content.max_width == 650
+    assert content.max_height == 500
+    assert content.content.scroll == ft.ScrollMode.AUTO
