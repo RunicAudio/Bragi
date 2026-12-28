@@ -149,7 +149,6 @@ def test_chord_hint_title_does_not_reveal_the_target_answer(monkeypatch):
     assert "C Major" not in modal.title.controls[1].value
 
 
-
 def test_hint_modal_content_is_viewport_constrained_and_scrollable():
     import flet as ft
 
