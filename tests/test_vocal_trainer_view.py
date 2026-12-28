@@ -10,6 +10,8 @@
 
 import flet as ft
 
+from core.app_state import ActiveViewMode
+from core.vocal_exercise_controller import VocalExerciseState
 from domain.vocal_progression import PASSING_SCORE
 from domain.vocal_training import (
     FRESHMAN_EXERCISES,
@@ -40,6 +42,16 @@ class FakeAppState:
     def __init__(self):
         self.db = FakeVocalDatabase()
         self.active_player_id = 1
+        self.current_view = ActiveViewMode.VOCAL_TRAINER
+        self._view_listeners = []
+
+    def subscribe_view(self, listener):
+        if listener not in self._view_listeners:
+            self._view_listeners.append(listener)
+
+    def notify_view_changed(self):
+        for listener in list(self._view_listeners):
+            listener()
 
 
 def make_view(app_state=None):
@@ -183,3 +195,65 @@ def test_selecting_an_unlocked_level_saves_the_player_selection():
     assert app_state.db.saved_levels == [(VocalistLevel.SOPHOMORE, 1)]
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
+
+
+
+def test_active_player_change_refreshes_progress_while_view_is_open():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    exercise = next(iter(FRESHMAN_EXERCISES))
+
+    app_state.active_player_id = 2
+    app_state.db.progress = {"current_level": 2, "unlocked_level": 2}
+    app_state.db.best_scores = {exercise: 91.5}
+    app_state.notify_view_changed()
+
+    assert view.player_id == 2
+    assert view.selected_level == VocalistLevel.SOPHOMORE
+    assert view.unlocked_level == VocalistLevel.SOPHOMORE
+    assert view.controller.level == VocalistLevel.SOPHOMORE
+    assert view.controller.exercise_scores == {exercise: 91.5}
+    assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.5%"
+
+
+def test_progress_reset_refreshes_scores_for_same_active_player():
+    app_state = FakeAppState()
+    exercise = next(iter(FRESHMAN_EXERCISES))
+    app_state.db.progress = {"current_level": 2, "unlocked_level": 2}
+    app_state.db.best_scores = {exercise: 88.0}
+    view = make_view(app_state)
+
+    assert view.controller.exercise_scores == {exercise: 88.0}
+
+    app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
+    app_state.db.best_scores = {}
+    app_state.notify_view_changed()
+
+    assert view.player_id == 1
+    assert view.selected_level == VocalistLevel.FRESHMAN
+    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert view.controller.exercise_scores == {}
+    assert view.exercise_score_labels[exercise].value == "Not completed"
+
+
+def test_player_progress_refresh_waits_until_active_exercise_ends():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    app_state.active_player_id = 2
+    app_state.db.progress = {"current_level": 2, "unlocked_level": 2}
+    app_state.db.best_scores = {}
+
+    view.controller.state = VocalExerciseState.RECORDING
+    app_state.notify_view_changed()
+
+    assert view.player_id == 1
+    assert view.controller.state == VocalExerciseState.RECORDING
+    assert view._progress_refresh_pending is True
+
+    view.controller.state = VocalExerciseState.CANCELLED
+    view._handle_state_change(VocalExerciseState.CANCELLED)
+
+    assert view.player_id == 2
+    assert view.selected_level == VocalistLevel.SOPHOMORE
+    assert view.controller.level == VocalistLevel.SOPHOMORE
+    assert view._progress_refresh_pending is False
