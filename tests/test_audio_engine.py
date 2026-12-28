@@ -524,6 +524,38 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.is_running is True
         assert audio_engine.db.get_setting("audio_input_device") is None
 
+    def test_dynamic_system_default_opens_stream_without_pinning_device_id(
+        self, audio_engine, monkeypatch
+    ):
+        device_info = {
+            "name": "Current OS Default",
+            "hostapi": 1,
+            "default_samplerate": 48000,
+            "max_input_channels": 2,
+        }
+
+        def query_devices(*args, **kwargs):
+            if kwargs.get("kind") == "input":
+                return device_info
+            if args:
+                return device_info
+            return []
+
+        monkeypatch.setattr("dsp.audio_engine.sd.query_devices", query_devices)
+        stream = MagicMock()
+        monkeypatch.setattr(
+            "dsp.audio_engine.sd.InputStream", lambda **kwargs: stream
+        )
+
+        audio_engine.start()
+
+        try:
+            assert audio_engine.is_running is True
+            assert audio_engine.device_id is None
+            assert stream.start.call_count == 1
+        finally:
+            audio_engine.stop()
+
     def test_system_default_route_is_separate_from_direct_endpoints(self, audio_engine):
         devices = audio_engine.get_input_devices()
         default_route = audio_engine.get_system_default_input_route()
@@ -586,7 +618,9 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.device_id is None
         assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
 
-    def test_selecting_system_default_persists_dynamic_route(self, audio_engine, monkeypatch):
+    def test_selecting_system_default_persists_dynamic_route(
+        self, audio_engine, monkeypatch
+    ):
         audio_engine.device_id = 2
         audio_engine.device_key = "Windows WASAPI|Multichannel Audio Interface|6ch"
         audio_engine.is_running = True
