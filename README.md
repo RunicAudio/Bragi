@@ -264,9 +264,16 @@ Trainer and Tuner need to receive your instrument's signal through a microphone 
 4. Play a note and check that the signal indicator responds.
 5. Return to Trainer or Tuner and test the input.
 
-Bragi starts with your computer's default input device. You can select another detected input, and Bragi will remember your choice while that device remains available.
+Bragi provides two kinds of selection:
 
-If you do not see the input you expect, check that the device is connected, powered on, and recognized by your operating system. **Show advanced devices** displays additional driver entries that may help when troubleshooting.
+- **System Default** uses the input currently selected by your operating system. Bragi resolves this route whenever it opens or restarts audio capture, so it can follow changes to your OS default. If you change the OS default while Bragi is already listening, select **Refresh List** in Audio Input to reopen the stream.
+- **A specific input** selects one detected device through one audio API. Bragi remembers this choice while that endpoint remains available. The same physical interface may appear more than once when the operating system exposes it through different APIs; those routes remain separate because their latency, channel support, and compatibility can differ.
+
+The recommended list puts **System Default** first, then prioritizes ASIO on Windows without selecting it automatically. **Show all available inputs** reveals every detected driver/API endpoint, including entries normally collapsed as duplicate labels within the same API. Use this when the recommended list does not show the route you need.
+
+**Show technical details** displays information about the currently selected route, such as its audio API, available input channels, native sample rate, and PortAudio device index. This is diagnostic information, not another device-selection mode. The developer diagnostics option is separate and controls verbose terminal logging.
+
+If you do not see the input you expect, check that the device is connected, powered on, and recognized by your operating system. Then refresh the list. Available devices and APIs depend on the operating system, installed drivers, and hardware.
 
 ### ASIO on Windows
 
