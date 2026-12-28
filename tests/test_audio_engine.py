@@ -734,7 +734,11 @@ class TestAudioStreamLifecycle:
 
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: {"default_samplerate": 44100},
+            lambda *args, **kwargs: {
+                "default_samplerate": 44100,
+                "hostapi": 0,
+                "max_input_channels": 2,
+            },
         )
 
         monkeypatch.setattr(
@@ -771,7 +775,11 @@ class TestAudioStreamLifecycle:
 
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: {"default_samplerate": 44100},
+            lambda *args, **kwargs: {
+                "default_samplerate": 44100,
+                "hostapi": 0,
+                "max_input_channels": 2,
+            },
         )
 
         monkeypatch.setattr(
@@ -806,7 +814,11 @@ class TestAudioStreamLifecycle:
 
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: {"default_samplerate": 44100},
+            lambda *args, **kwargs: {
+                "default_samplerate": 44100,
+                "hostapi": 0,
+                "max_input_channels": 2,
+            },
         )
 
         monkeypatch.setattr(
@@ -1086,7 +1098,11 @@ class TestAudioStreamLifecycle:
 
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: {"default_samplerate": 44100},
+            lambda *args, **kwargs: {
+                "default_samplerate": 44100,
+                "hostapi": 0,
+                "max_input_channels": 2,
+            },
         )
 
         mock_factory = MagicMock(return_value=mock_stream)
@@ -1111,7 +1127,11 @@ class TestAudioStreamLifecycle:
     ):
         monkeypatch.setattr(
             "dsp.audio_engine.sd.query_devices",
-            lambda *args, **kwargs: {"default_samplerate": 44100},
+            lambda *args, **kwargs: {
+                "default_samplerate": 44100,
+                "hostapi": 0,
+                "max_input_channels": 2,
+            },
         )
 
         mock_stream = MagicMock()
@@ -1185,7 +1205,7 @@ class TestAudioCallback:
         audio_engine.is_running = True
 
         class InvalidAudio:
-            def __getitem__(self, key):
+            def __array__(self, dtype=None):
                 raise RuntimeError("Simulated audio error")
 
         audio_engine._audio_callback(InvalidAudio(), 512, None, None)
@@ -1859,6 +1879,14 @@ def test_start_clears_audio_history_from_previous_stream(audio_engine, monkeypat
     audio_engine.chroma_analyzer._history.append(np.ones(12, dtype=np.float32))
 
     mock_stream = MagicMock()
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.query_devices",
+        lambda *args, **kwargs: {
+            "default_samplerate": 48000,
+            "hostapi": 0,
+            "max_input_channels": 2,
+        },
+    )
     monkeypatch.setattr(
         "dsp.audio_engine.sd.InputStream",
         lambda **kwargs: mock_stream,
