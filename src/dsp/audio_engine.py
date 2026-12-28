@@ -132,8 +132,8 @@ class AudioEngine:
         Keep the same physical device selectable through different host APIs
         (for example, WASAPI and ASIO on Windows). Duplicate labels are only
         collapsed within the same host API. The operating-system default is
-        always retained and displayed first; ASIO is prioritized immediately
-        after it without hiding or replacing other devices.
+        always retained and displayed first. The saved route follows it, then
+        ASIO is prioritized without hiding or replacing other devices.
 
         Normal mode collapses duplicate labels within each host API.
         show_all exposes those otherwise-collapsed endpoints in the advanced
