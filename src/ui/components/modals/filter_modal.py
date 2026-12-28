@@ -11,6 +11,7 @@
 import flet as ft
 
 from core.app_state import AppState, TrainerSubMode
+from ui.components.modals.modal_layout import scrollable_modal_content
 
 
 class FilterModal(ft.AlertDialog):
@@ -54,43 +55,41 @@ class FilterModal(ft.AlertDialog):
         )
         super().__init__(
             title=ft.Text("Training Settings", weight=ft.FontWeight.BOLD),
-            content=ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            "Practice Mode",
-                            size=16,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.CYAN_300,
-                        ),
-                        self.radio_mode,
-                        ft.Divider(
-                            height=16,
-                            color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
-                        ),
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.TIMER, color=ft.Colors.GREEN_300),
-                                ft.Text(
-                                    "Auto-Advance Timing",
-                                    size=16,
-                                    weight=ft.FontWeight.BOLD,
-                                ),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(
-                            "In-Tune Hold Duration (Seconds):",
-                            size=14,
-                            color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
-                        ),
-                        self.slider_speed,
-                    ],
-                    tight=True,
-                    spacing=12,
-                ),
+            content=scrollable_modal_content(
+                [
+                    ft.Text(
+                        "Practice Mode",
+                        size=16,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.CYAN_300,
+                    ),
+                    self.radio_mode,
+                    ft.Divider(
+                        height=16,
+                        color=ft.Colors.with_opacity(0.2, ft.Colors.WHITE),
+                    ),
+                    ft.Row(
+                        controls=[
+                            ft.Icon(ft.Icons.TIMER, color=ft.Colors.GREEN_300),
+                            ft.Text(
+                                "Auto-Advance Timing",
+                                size=16,
+                                weight=ft.FontWeight.BOLD,
+                            ),
+                        ],
+                        spacing=8,
+                    ),
+                    ft.Text(
+                        "In-Tune Hold Duration (Seconds):",
+                        size=14,
+                        color=ft.Colors.with_opacity(0.7, ft.Colors.WHITE),
+                    ),
+                    self.slider_speed,
+                ],
                 width=400,
+                height=440,
                 padding=12,
+                spacing=12,
             ),
             actions=[
                 ft.Button(content=ft.Text("Done"), on_click=lambda e: self._close(e)),
