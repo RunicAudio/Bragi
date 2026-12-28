@@ -135,7 +135,6 @@ def test_technical_details_are_separate_from_device_selection(monkeypatch):
     assert len(modal.radio_group.content.controls) == 3
 
 
-
 def test_audio_input_modal_content_is_viewport_constrained_and_scrollable(
     monkeypatch,
 ):
