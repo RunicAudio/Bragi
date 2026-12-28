@@ -89,7 +89,6 @@ def test_help_explains_vocal_trainer_academic_progression():
         assert expected in vocal
 
 
-
 def test_help_modal_content_is_viewport_constrained_and_scrollable():
     import flet as ft
 
