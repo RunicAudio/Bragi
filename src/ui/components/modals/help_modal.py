@@ -10,6 +10,8 @@
 
 import flet as ft
 
+from ui.components.modals.modal_layout import scrollable_modal_content
+
 
 class HelpModal(ft.AlertDialog):
     """Scrollable, beginner-friendly guide to using Bragi."""
@@ -24,16 +26,12 @@ class HelpModal(ft.AlertDialog):
                 ],
                 spacing=8,
             ),
-            content=ft.Container(
-                content=ft.Column(
-                    controls=self._build_sections(),
-                    spacing=14,
-                    scroll=ft.ScrollMode.AUTO,
-                    tight=True,
-                ),
+            content=scrollable_modal_content(
+                self._build_sections(),
                 width=720,
-                height=620,
+                height=520,
                 padding=ft.Padding.only(left=8, right=8, top=4, bottom=8),
+                spacing=14,
             ),
             actions=[
                 ft.Button(
