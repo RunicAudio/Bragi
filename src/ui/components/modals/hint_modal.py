@@ -18,6 +18,7 @@ from domain.music_theory import CHROMATIC_FLATS, CHROMATIC_SHARPS, MusicTheory
 from domain.note_spelling import spell_interval
 from domain.scale_definitions import SCALE_FORMULAS, ScaleType
 from ui.components.fretboard_visualizer import FretboardVisualizer
+from ui.components.modals.modal_layout import scrollable_modal_content
 
 SCALE_DEGREES = {
     ScaleType.MAJOR: ["1", "2", "3", "4", "5", "6", "7"],
@@ -111,16 +112,12 @@ class HintModal(ft.AlertDialog):
 
     @staticmethod
     def _scrollable(content: ft.Control) -> ft.Container:
-        return ft.Container(
-            content=ft.Column(
-                controls=[content],
-                tight=True,
-                spacing=10,
-                scroll=ft.ScrollMode.AUTO,
-            ),
+        return scrollable_modal_content(
+            [content],
             width=650,
-            height=590,
+            height=500,
             padding=14,
+            spacing=10,
         )
 
     @staticmethod
@@ -213,7 +210,7 @@ class HintModal(ft.AlertDialog):
                 target_midi_number=midi_number,
                 target_string_number=string_number,
                 end_fret=min(12, configuration.fret_count),
-                display_width=600,
+                display_width=540,
             ),
         )
         controls += self._section(
@@ -292,7 +289,7 @@ class HintModal(ft.AlertDialog):
                 pitch_classes=scale_pitch_classes,
                 target_midi_number=self.app_state.target_midi_number,
                 end_fret=min(12, self.app_state.instrument_configuration.fret_count),
-                display_width=600,
+                display_width=540,
             ),
         )
         controls += self._section(
@@ -331,7 +328,7 @@ class HintModal(ft.AlertDialog):
                 self.app_state.instrument_configuration,
                 pitch_classes=chord_pitch_classes,
                 end_fret=min(12, self.app_state.instrument_configuration.fret_count),
-                display_width=600,
+                display_width=540,
             ),
         )
 
