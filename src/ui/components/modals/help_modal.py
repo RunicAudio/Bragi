@@ -100,7 +100,8 @@ class HelpModal(ft.AlertDialog):
                 "Home",
                 "Home is your starting point. Use its shortcuts or the top navigation bar to open the learning and practice tools.",
                 [
-                    "Select Trainer to practise notes, chords, and scales with your instrument.",
+                    "Select Trainer to practise notes, chords, arpeggios, and scales with your configured fretted instrument.",
+                    "Select Vocal Trainer to work through guided singing exercises and assess your pitch accuracy.",
                     "Open Study to explore notes on a keyboard or fretboard. Use Config to select the exact instrument setup.",
                     "Select Tuner to check whether your instrument strings are in tune.",
                     "Select Ear Training to practise hearing and naming notes, intervals, and chords.",
@@ -132,11 +133,14 @@ class HelpModal(ft.AlertDialog):
             ),
             self._section(
                 "Vocal Trainer",
-                "Vocal Trainer is a progressive vocal-skills curriculum organized into four academic levels.",
+                "Vocal Trainer develops pitch accuracy, sustained-note control, and vocal flexibility. It analyses your voice through the selected microphone or audio input; you do not need to connect an instrument.",
                 [
-                    "Freshman, Sophomore, Junior, and Senior Vocalist levels build cumulatively. Freshman is the starting level; later levels remain locked until the previous level is passed.",
-                    "Each level requires completion of its listed exercises. Advancement requires an overall assessment score of at least 80%, demonstrating ability rather than accumulating XP.",
-                    "The current view introduces the curriculum and level requirements. Live microphone exercises, performance recording, and saved progression are being implemented in stages.",
+                    "The curriculum has four cumulative levels: Freshman, Sophomore, Junior, and Senior. Later levels remain locked until the previous level is passed.",
+                    "The Freshman exercise workspace is currently playable: Pitch Matching, Sustained Notes, and Scale Singing. The Sophomore, Junior, and Senior curricula and required exercises are visible, but their guided exercise workspaces are not yet available.",
+                    "Choose Start beside a Freshman exercise. Bragi plays a reference first, then begins microphone capture automatically. Sing the target while Live Pitch displays the detected note, cents deviation, confidence, and pitch stability.",
+                    "Choose Finish Exercise to stop capture and calculate the result. The score includes pitch accuracy, duration coverage, stability, and voiced-frame count. Choose Cancel to discard the current attempt; previously saved scores are retained.",
+                    "After all three required Freshman exercises have scores, choose Assess Freshman Level. Passing requires at least 80% overall and completion of every required exercise. Progress and best exercise scores are saved separately for each player.",
+                    "Advancement is based on demonstrated performance, not XP. Select the correct player profile before practising so results are saved to the right person.",
                 ],
             ),
             self._section(
@@ -177,8 +181,8 @@ class HelpModal(ft.AlertDialog):
                 "Players, Instrument & Audio",
                 "These controls are in the top-right area of the header.",
                 [
-                    "Players lets different people keep separate practice progress. Select the active profile before practising; attempts and progress are saved to that player.",
-                    "Config controls the Study instrument. Keyboard mode offers 37, 61, 73, and 88 keys. Fretboard mode lets you choose the instrument, string count, fret count, and standard or custom string tuning.",
+                    "Players lets different people keep separate practice progress. Use it to create, select, rename, reset, or delete a profile. Resetting clears that player's progress but keeps the profile and its instrument configuration. Select the active profile before practising.",
+                    "Config sets the active instrument configuration. Keyboard mode offers 37, 61, 73, and 88 keys for Study exploration. Fretboard mode lets you choose the instrument, 1–12 strings, fret count, and standard or custom string tuning; the selected fretboard setup is shared by Study, Trainer, and Tuner.",
                     "Audio Input opens Audio Device & Input Setup. System Default follows the input selected by your operating system whenever Bragi opens or restarts audio capture. Select a specific endpoint if you need a particular audio API; Bragi remembers that choice while it remains available.",
                     "The recommended list puts System Default first, then your saved route, and prioritizes ASIO on Windows without selecting it automatically. Show all available inputs to reveal every detected driver/API route. The same interface can appear through more than one API because those routes may differ in latency, channel support, and compatibility.",
                     "Show technical details to inspect the selected route, including its audio API, available channels, and native sample rate. If you change your operating system's default input while Bragi is listening, use Refresh List to reopen audio capture on the new default. For ASIO, choose the required mono input channel or stereo channel pair.",
