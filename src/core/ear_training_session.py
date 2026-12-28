@@ -370,9 +370,7 @@ class EarTrainingSession:
                     on_error=failed,
                 )
             else:
-                raise ValueError(
-                    f"Unsupported exercise type: {question.exercise_type}"
-                )
+                raise ValueError(f"Unsupported exercise type: {question.exercise_type}")
         except Exception as error:
             self._finish_playback(request_id, generation, error)
             raise

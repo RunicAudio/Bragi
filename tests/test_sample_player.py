@@ -195,9 +195,7 @@ class TestPlaybackAPI:
 
         enqueue.assert_called_once()
 
-    def test_play_melodic_interval_forwards_error_callback(
-        self, player, monkeypatch
-    ):
+    def test_play_melodic_interval_forwards_error_callback(self, player, monkeypatch):
         play_sequence = MagicMock(return_value=object())
         monkeypatch.setattr(player, "play_midi_sequence", play_sequence)
         on_error = MagicMock()

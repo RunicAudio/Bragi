@@ -62,9 +62,7 @@ class PlaybackOptions(dict):
 
     def __eq__(self, other):
         callbacks = {"on_complete", "on_error"}
-        filtered = {
-            key: value for key, value in self.items() if key not in callbacks
-        }
+        filtered = {key: value for key, value in self.items() if key not in callbacks}
         return filtered == other
 
 
@@ -84,9 +82,7 @@ class FakeSamplePlayer:
         second_note,
         **kwargs,
     ):
-        self.calls.append(
-            ("melodic", first_note, second_note, PlaybackOptions(kwargs))
-        )
+        self.calls.append(("melodic", first_note, second_note, PlaybackOptions(kwargs)))
 
     def play_midi_sequence(self, midi_numbers, **kwargs):
         self.calls.append(("sequence", list(midi_numbers), PlaybackOptions(kwargs)))
