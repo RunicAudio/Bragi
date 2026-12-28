@@ -87,3 +87,16 @@ def test_help_explains_vocal_trainer_academic_progression():
         "Live microphone exercises",
     ):
         assert expected in vocal
+
+
+
+def test_help_modal_content_is_viewport_constrained_and_scrollable():
+    import flet as ft
+
+    modal = HelpModal()
+
+    assert modal.content.width == 720
+    assert modal.content.height == 520
+    assert modal.content.max_width == 720
+    assert modal.content.max_height == 520
+    assert modal.content.content.scroll == ft.ScrollMode.AUTO
