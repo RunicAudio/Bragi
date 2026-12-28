@@ -6,7 +6,7 @@
 #define AppName "Bragi"
 #define AppExe "bragi.exe"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.3"
 #endif
 
 [Setup]
@@ -14,7 +14,7 @@ AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=RunicAudio
-AppComments=Guitar training, fretboard learning, tuning, and ear training.
+AppComments=Instrument learning, pitch detection, ear training, and vocal training.
 DefaultDirName={autopf}\Bragi
 DefaultGroupName=Bragi
 DisableProgramGroupPage=yes
