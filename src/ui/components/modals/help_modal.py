@@ -113,8 +113,8 @@ class HelpModal(ft.AlertDialog):
                 "Trainer listens to your instrument through the microphone or audio input you select. "
                 "Choose a practice mode with Change Training Mode.",
                 [
-                    "Single Note: play the note shown on screen. Bragi checks the detected pitch against the target note and assigned string.",
-                    "Strummed Chord: play all the notes of the displayed chord together in one strum.",
+                    "Single Note: play the note shown on screen and assigned string. Bragi accepts the detected pitch within ±12 cents of the target for the configured in-tune hold duration.",
+                    "Strummed Chord: strum the displayed chord. Bragi checks whether its chord tones are present; it does not grade your exact fingering or voicing. Supported qualities include Major, Minor, Dominant 7th, Major 7th, Minor 7th, Sus4, Sus2, and Diminished.",
                     "Arpeggio Chord: play the notes of the displayed chord one at a time, letting them ring.",
                     "Scale Recognition: play each note Bragi asks for, one after another, to complete the scale.",
                     "Watch Live Detected to see the pitch Bragi is hearing. Use Skip Target for a new challenge or Hint & Theory for note, scale, or chord theory and fretboard guidance. "
