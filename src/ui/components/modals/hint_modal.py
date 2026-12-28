@@ -313,7 +313,7 @@ class HintModal(ft.AlertDialog):
         return ft.Column(controls=controls, tight=True, spacing=8)
 
     def _build_chord_fretboard_section(self) -> list[ft.Control]:
-        """Show every chord tone across the configured instrument fretboard."""
+        """Show chord tones within the fret range displayed by the map."""
         root, quality = self._parse_chord_name(self.app_state.target_chord_name)
         chord_pitch_classes = set(get_chord_pitch_classes(root, quality))
         map_title = "Arpeggio notes" if self.is_arpeggio else "Chord notes"
@@ -321,7 +321,7 @@ class HintModal(ft.AlertDialog):
         return self._section(
             "Fretboard map",
             self._body(
-                f"{map_title} are highlighted in cyan across the configured fretboard. "
+                f"{map_title} are highlighted in cyan across the displayed fret range. "
                 "The map displays up to fret 12; zoom and drag to inspect positions."
             ),
             FretboardVisualizer(
