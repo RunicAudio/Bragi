@@ -114,8 +114,9 @@ class HelpModal(ft.AlertDialog):
                 "Choose a practice mode with Change Training Mode.",
                 [
                     "Single Note: play the note shown on screen and assigned string. Bragi accepts the detected pitch within ±12 cents of the target for the configured in-tune hold duration.",
-                    "Strummed Chord: strum the displayed chord. Bragi checks whether its chord tones are present; it does not grade your exact fingering or voicing. Supported qualities include Major, Minor, Dominant 7th, Major 7th, Minor 7th, Sus4, Sus2, and Diminished.",
+                    "Strummed Chord: strum the displayed chord. Bragi checks whether its chord tones are present; it does not grade your exact fingering or voicing.",
                     "Arpeggio Chord: play the notes of the displayed chord one at a time, letting them ring.",
+                    "Both chord modes use these supported qualities: Major, Minor, Dominant 7th, Major 7th, Minor 7th, Sus4, Sus2, and Diminished.",
                     "Scale Recognition: play each note Bragi asks for, one after another, to complete the scale.",
                     "Watch Live Detected to see the pitch Bragi is hearing. Use Skip Target for a new challenge or Hint & Theory for note, scale, or chord theory and fretboard guidance. "
                     "Open Training Settings to change Auto-Advance Timing. This sets how long a detected note must remain in tune before Bragi advances; the hold can be adjusted from 0.2 to 3.0 seconds.",
