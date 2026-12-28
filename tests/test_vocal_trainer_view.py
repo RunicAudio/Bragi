@@ -25,13 +25,14 @@ class FakeVocalDatabase:
     def __init__(self):
         self.progress = {"current_level": 1, "unlocked_level": 1}
         self.best_scores = {}
+        self.best_scores_by_level = {}
         self.saved_levels = []
 
     def get_vocal_training_progress(self, player_id=None):
         return dict(self.progress)
 
-    def get_vocal_best_scores(self, player_id=None):
-        return dict(self.best_scores)
+    def get_vocal_best_scores(self, level, player_id=None):
+        return dict(self.best_scores_by_level.get(level, self.best_scores))
 
     def set_vocal_training_level(self, level, player_id=None):
         self.saved_levels.append((level, player_id))
@@ -163,7 +164,7 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     assert view.controller.level == VocalistLevel.SOPHOMORE
     assert view.controller.unlocked_level == VocalistLevel.JUNIOR
     exercise = next(iter(FRESHMAN_EXERCISES))
-    assert view.controller.exercise_scores[exercise] == 87.5
+    assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 87.5
     assert view.exercise_score_labels[exercise].value == "Best recorded score: 87.5%"
     assert view.exercise_workspace.visible is False
 
@@ -182,7 +183,28 @@ def test_on_enter_reloads_progress_for_the_current_active_player():
     assert view.unlocked_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
     exercise = next(iter(FRESHMAN_EXERCISES))
-    assert view.controller.exercise_scores[exercise] == 92.0
+    assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 92.0
+
+
+def test_selecting_level_loads_only_that_levels_best_scores():
+    app_state = FakeAppState()
+    app_state.db.progress = {"current_level": 1, "unlocked_level": 2}
+    freshman_exercise = next(iter(FRESHMAN_EXERCISES))
+    app_state.db.best_scores_by_level = {
+        VocalistLevel.FRESHMAN: {freshman_exercise: 61.0},
+        VocalistLevel.SOPHOMORE: {freshman_exercise: 94.0},
+    }
+    view = make_view(app_state)
+
+    assert view.controller.exercise_scores == {
+        (VocalistLevel.FRESHMAN, freshman_exercise): 61.0
+    }
+    view._select_level(VocalistLevel.SOPHOMORE)
+
+    assert view.controller.exercise_scores == {
+        (VocalistLevel.SOPHOMORE, freshman_exercise): 94.0
+    }
+    assert view.exercise_score_labels[freshman_exercise].value == "Best recorded score: 94.0%"
 
 
 def test_selecting_an_unlocked_level_saves_the_player_selection():
@@ -211,7 +233,7 @@ def test_active_player_change_refreshes_progress_while_view_is_open():
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert view.unlocked_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
-    assert view.controller.exercise_scores == {exercise: 91.5}
+    assert view.controller.exercise_scores == {(VocalistLevel.SOPHOMORE, exercise): 91.5}
     assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.5%"
 
 
@@ -222,7 +244,7 @@ def test_progress_reset_refreshes_scores_for_same_active_player():
     app_state.db.best_scores = {exercise: 88.0}
     view = make_view(app_state)
 
-    assert view.controller.exercise_scores == {exercise: 88.0}
+    assert view.controller.exercise_scores == {(VocalistLevel.SOPHOMORE, exercise): 88.0}
 
     app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
     app_state.db.best_scores = {}
