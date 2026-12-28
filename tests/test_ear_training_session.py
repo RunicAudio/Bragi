@@ -1063,3 +1063,24 @@ def test_player_switch_blocks_replay_of_previous_question(session_context):
 
     assert sample_player.calls == []
     assert session._loaded_player_id == new_player_id
+
+
+
+def test_cancel_playback_invalidates_queued_question_callbacks(session_context):
+    session = session_context["session"]
+    sample_player = session_context["sample_player"]
+    notifications = []
+    session.on_playback_state_change = lambda: notifications.append(True)
+
+    session.play_question()
+    assert session.is_playback_pending is True
+    completion = sample_player.calls[-1][-1]["on_complete"]
+    notifications.clear()
+
+    session.cancel_playback()
+    completion()
+
+    assert session.is_playback_pending is False
+    assert session.is_playback_ready is False
+    assert session.playback_error is None
+    assert notifications == []
