@@ -27,6 +27,7 @@ class FakeSamplePlayer:
     def __init__(self):
         self.calls = []
 
+
 class FixedIntervalRandom(random.Random):
     def choice(self, sequence):
         if sequence == (2, 3, 4, 5, 7, 8, 9, 12):
