@@ -40,7 +40,7 @@ def make_plan(
     if exercise_type == VocalExerciseType.SCALE_SINGING:
         return VocalExercisePlan(
             exercise_type,
-            (69,),
+            (69, 71),
             target_duration_seconds=1.5,
             note_duration_seconds=0.55,
             gap_seconds=0.12,
