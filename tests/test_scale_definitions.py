@@ -160,3 +160,26 @@ class TestScaleMidiSequence:
 
         with pytest.raises(ValueError, match="does not match"):
             scale.get_midi_sequence(49)
+
+
+
+@pytest.mark.parametrize("root", ["", "H", "C##"])
+def test_scale_definition_rejects_invalid_roots(root):
+    with pytest.raises(ValueError, match="Invalid scale root"):
+        ScaleDefinition(root, ScaleType.MAJOR)
+
+
+def test_scale_definition_rejects_non_string_root():
+    with pytest.raises(TypeError, match="root_note"):
+        ScaleDefinition(None, ScaleType.MAJOR)
+
+
+@pytest.mark.parametrize("scale_type", ["Dorian", None, 99])
+def test_scale_definition_rejects_unsupported_scale_types(scale_type):
+    with pytest.raises(ValueError, match="Unsupported scale type"):
+        ScaleDefinition("C", scale_type)
+
+
+def test_scale_definition_accepts_supported_string_scale_type():
+    scale = ScaleDefinition("C", "Major")
+    assert scale.scale_type is ScaleType.MAJOR
