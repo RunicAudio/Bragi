@@ -465,7 +465,7 @@ class TestAudioDeviceDiscovery:
             "_get_system_default_input_id",
             lambda: 1,
         )
-        audio_engine.db.set_setting(
+        audio_engine.settings.set_setting(
             "audio_input_device",
             "Core Audio|Shared Input (Saved Alias)|2ch",
         )
@@ -579,7 +579,7 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.device_id == previous["id"]
         assert audio_engine.device_key == previous["key"]
         assert audio_engine.is_running is True
-        assert audio_engine.db.get_setting("audio_input_device") is None
+        assert audio_engine.settings.get_setting("audio_input_device") is None
 
     def test_dynamic_system_default_opens_stream_without_pinning_device_id(
         self, audio_engine, monkeypatch
@@ -640,7 +640,7 @@ class TestAudioDeviceDiscovery:
         )
 
         devices = audio_engine.get_input_devices()
-        audio_engine.db.settings.clear()
+        audio_engine.settings.settings.clear()
         audio_engine._initialize_input_device()
 
         assert devices
@@ -650,7 +650,7 @@ class TestAudioDeviceDiscovery:
         devices = audio_engine.get_input_devices()
         saved_device = next(device for device in devices if device["id"] == 2)
 
-        audio_engine.db.set_setting(
+        audio_engine.settings.set_setting(
             "audio_input_device",
             saved_device["key"],
         )
@@ -663,7 +663,7 @@ class TestAudioDeviceDiscovery:
     def test_falls_back_to_system_default_when_saved_device_is_missing(
         self, audio_engine
     ):
-        audio_engine.db.set_setting(
+        audio_engine.settings.set_setting(
             "audio_input_device",
             "Missing API|Disconnected Device|2ch",
         )
@@ -691,12 +691,12 @@ class TestAudioDeviceDiscovery:
         assert audio_engine.device_id is None
         assert audio_engine.device_key == AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
         assert audio_engine.is_running is True
-        assert audio_engine.db.get_setting("audio_input_device") == (
+        assert audio_engine.settings.get_setting("audio_input_device") == (
             AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
         )
 
     def test_restores_saved_dynamic_system_default_route(self, audio_engine):
-        audio_engine.db.set_setting(
+        audio_engine.settings.set_setting(
             "audio_input_device", AudioEngine.SYSTEM_DEFAULT_DEVICE_KEY
         )
 
@@ -719,7 +719,7 @@ class TestAudioDeviceDiscovery:
         audio_engine.set_device(selected_device["key"])
 
         assert (
-            audio_engine.db.get_setting("audio_input_device") == selected_device["key"]
+            audio_engine.settings.get_setting("audio_input_device") == selected_device["key"]
         )
 
         assert audio_engine.device_id == selected_device["id"]
@@ -950,7 +950,7 @@ class TestAudioStreamLifecycle:
         assert audio_engine.set_asio_input_channels([2, 5]) is True
         assert audio_engine.asio_input_channels == [2, 5]
         assert (
-            audio_engine.db.get_setting(
+            audio_engine.settings.get_setting(
                 "asio_input_channels:ASIO|Generic ASIO Interface|8ch"
             )
             == "2,5"
@@ -2017,7 +2017,7 @@ class TestGenericChannelSelectionRegressionCoverage:
         restart.assert_called_once()
         assert audio_engine.input_channels == [2, 4]
         assert (
-            audio_engine.db.get_setting(
+            audio_engine.settings.get_setting(
                 "audio_input_channels:Windows WASAPI|Generic Multichannel Interface|6ch"
             )
             == "2,4"
@@ -2128,7 +2128,7 @@ class TestASIOConfigurationRegressionCoverage:
         assert audio_engine.is_running is True
         assert audio_engine.asio_input_channels == [2, 3]
         assert (
-            audio_engine.db.get_setting(
+            audio_engine.settings.get_setting(
                 "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
             )
             == "2,3"
@@ -2176,7 +2176,7 @@ class TestASIOConfigurationRegressionCoverage:
         assert audio_engine.asio_input_channels == [0, 1]
         assert audio_engine.is_running is True
         assert (
-            audio_engine.db.get_setting(
+            audio_engine.settings.get_setting(
                 "asio_input_channels:ASIO|Generic ASIO Interface|4ch"
             )
             is None
