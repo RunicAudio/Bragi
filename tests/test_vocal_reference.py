@@ -27,18 +27,18 @@ class FakeSamplePlayer:
     def __init__(self):
         self.calls = []
 
+    def play_midi_note(self, midi_number, **kwargs):
+        self.calls.append(("note", midi_number, kwargs))
+
+    def play_midi_sequence(self, midi_numbers, **kwargs):
+        self.calls.append(("sequence", midi_numbers, kwargs))
+
 
 class FixedIntervalRandom(random.Random):
     def choice(self, sequence):
         if sequence == (2, 3, 4, 5, 7, 8, 9, 12):
             return 12
         return super().choice(sequence)
-
-    def play_midi_note(self, midi_number, **kwargs):
-        self.calls.append(("note", midi_number, kwargs))
-
-    def play_midi_sequence(self, midi_numbers, **kwargs):
-        self.calls.append(("sequence", midi_numbers, kwargs))
 
 
 def test_default_range_is_configurable_and_not_a_voice_type():
