@@ -77,15 +77,6 @@ def audio_engine(monkeypatch):
         },
     ]
 
-    monkeypatch.setattr(
-        "dsp.audio_engine.AppState.get_instance",
-        lambda: fake_state,
-    )
-
-    monkeypatch.setattr(
-        "dsp.audio_engine.DatabaseManager.get_instance",
-        lambda: fake_db,
-    )
 
     def query_devices(device=None, kind=None):
         if kind == "input":
