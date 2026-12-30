@@ -386,6 +386,31 @@ def test_rejects_invalid_frequency_limits(min_freq, max_freq):
         PitchTracker(min_freq=min_freq, max_freq=max_freq)
 
 
+@pytest.mark.parametrize("frequency", [100.0, 500.0])
+def test_pitch_detection_includes_exact_configured_frequency_boundaries(frequency):
+    sample_rate = 48000
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+    tracker = PitchTracker(sample_rate=sample_rate, min_freq=100.0, max_freq=500.0)
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+
+@pytest.mark.parametrize("frequency", [90.0, 510.0])
+def test_pitch_detection_rejects_frequencies_outside_configured_boundaries(frequency):
+    sample_rate = 48000
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+    tracker = PitchTracker(sample_rate=sample_rate, min_freq=100.0, max_freq=500.0)
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert result.is_silent
+
+
 def test_rejects_frequency_limit_at_or_above_nyquist():
     with pytest.raises(ValueError, match="Nyquist"):
         PitchTracker(sample_rate=48000, max_freq=24000)
