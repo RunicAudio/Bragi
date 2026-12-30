@@ -17,7 +17,7 @@ from domain.gamification_policy import HeroBossProgress
 from core.progression_service import ProgressionService
 from domain.instrument_definitions import InstrumentConfiguration
 from domain.pitch_data import LivePitch
-from storage.db_manager import DatabaseManager, HeroBossData, UserProfileData
+from storage.db_manager import DatabaseManager, UserProfileData
 
 
 class ActiveViewMode(str, Enum):
