@@ -200,6 +200,17 @@ class InstrumentConfiguration:
                 f"from 1 through {self.string_count}, without duplicates."
             )
 
+        invalid_start_frets = [
+            string.string_number
+            for string in normalized_strings
+            if string.start_fret > self.fret_count
+        ]
+        if invalid_start_frets:
+            raise ValueError(
+                "String starting fret cannot exceed the instrument fret count; "
+                f"invalid string numbers: {invalid_start_frets}."
+            )
+
         # Keep strings in physical order, starting with the highest string number.
         normalized_strings = tuple(
             sorted(
