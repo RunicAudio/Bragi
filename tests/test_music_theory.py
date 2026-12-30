@@ -35,7 +35,39 @@ class TestNoteToPitchClass:
             ("B", 11),
         ],
     )
-    def test_all_chromatic_notes(self, note, expected):
+    @pytest.mark.parametrize(
+    "midi_position,expected_midi",
+    [
+        (69.5, 70),  # Halfway between A4 (69) and A#4 (70): even upper note.
+        (70.5, 70),  # Halfway between A#4 (70) and B4 (71): even lower note.
+    ],
+)
+def test_frequency_to_midi_uses_ties_to_even_at_semitone_midpoints(
+    midi_position, expected_midi
+):
+    frequency = 440.0 * (2 ** ((midi_position - 69) / 12))
+
+    assert MusicTheory.frequency_to_midi_number(frequency) == expected_midi
+
+
+@pytest.mark.parametrize(
+    "midi_position,expected_note",
+    [
+        (69.5, "A#"),
+        (70.5, "A#"),
+    ],
+)
+def test_frequency_to_note_info_uses_ties_to_even_at_semitone_midpoints(
+    midi_position, expected_note
+):
+    frequency = 440.0 * (2 ** ((midi_position - 69) / 12))
+
+    note_name, _, _ = MusicTheory.frequency_to_note_info(frequency)
+
+    assert note_name == expected_note
+
+
+def test_all_chromatic_notes(self, note, expected):
         assert MusicTheory.note_to_pitch_class(note) == expected
 
     def test_note_names_are_case_insensitive(self):
