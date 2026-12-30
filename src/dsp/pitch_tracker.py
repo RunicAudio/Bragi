@@ -10,7 +10,7 @@
 
 import numpy as np
 
-from core.app_state import LivePitch
+from domain.pitch_data import LivePitch
 from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 
 A440_HZ = 440.0

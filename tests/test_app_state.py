@@ -11,10 +11,10 @@ import pytest
 from core.app_state import (
     ActiveViewMode,
     AppState,
-    LivePitch,
     TrainerSubMode,
 )
 from domain.gamification_policy import HeroBossProgress
+from domain.pitch_data import LivePitch
 from domain.instrument_definitions import (
     InstrumentConfiguration,
     InstrumentType,

@@ -27,7 +27,8 @@ if sys.platform == "win32":
 
 import sounddevice as sd
 
-from core.app_state import AppState, LivePitch
+from core.app_state import AppState
+from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
 from dsp.audio.audio_config import AudioInputConfig

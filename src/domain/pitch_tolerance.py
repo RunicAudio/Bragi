@@ -8,7 +8,7 @@
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
 """Decide whether a played note is close enough to the Trainer target."""
 
-from core.app_state import LivePitch
+from domain.pitch_data import LivePitch
 
 TRAINER_PITCH_TOLERANCE_CENTS = 12.0
 

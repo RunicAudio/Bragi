@@ -13,14 +13,13 @@ from collections.abc import Callable
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel
-
 from domain.gamification_policy import (
     SYSTEM_BADGES,
     GamificationPolicy,
     HeroBossProgress,
 )
 from domain.instrument_definitions import InstrumentConfiguration
+from domain.pitch_data import LivePitch
 from storage.db_manager import DatabaseManager, HeroBossData, UserProfileData
 
 
@@ -40,19 +39,6 @@ class TrainerSubMode(str, Enum):
     STRUMMED_CHORD = "STRUMMED_CHORD"
     ARPEGGIO_CHORD = "ARPEGGIO_CHORD"
     SCALE_RECOGNITION = "SCALE_RECOGNITION"
-
-
-class LivePitch(BaseModel):
-    """Container model for real-time DSP pitch detection results."""
-
-    frequency: float = 0.0
-    note_name: str = "--"
-    pitch_class: int = -1
-    midi_number: int = -1
-    cents_deviation: float = 0.0
-    is_in_tune: bool = False
-    is_silent: bool = True
-    rms_level: float = 0.0
 
 
 class AppState:
