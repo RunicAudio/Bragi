@@ -51,12 +51,12 @@ def attempt(
         analysis_timestamps=tuple(timestamps),
         note_duration_seconds=(
             reference.note_duration_seconds
-            if reference.exercise_type == VocalExerciseType.SCALE_SINGING
+            if len(reference.target_midi_notes) > 1
             else None
         ),
         gap_seconds=(
             reference.gap_seconds
-            if reference.exercise_type == VocalExerciseType.SCALE_SINGING
+            if len(reference.target_midi_notes) > 1
             else 0.0
         ),
     )
@@ -149,6 +149,22 @@ def test_sustained_note_natural_vibrato_is_not_penalized_when_residual_is_stable
     ]
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.stability_score == 100.0
+
+
+def test_interval_scoring_assigns_frames_to_both_timed_note_windows():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.INTERVAL_SINGING,
+        root_midi=60,
+    )
+    cycle = reference.note_duration_seconds + reference.gap_seconds
+    timestamps = [10.1, 10.0 + cycle + 0.1]
+    analyses = [analysis(note) for note in reference.target_midi_notes]
+
+    result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
+
+    assert result.overall_score == 100.0
+    assert result.completion_score == 100.0
+    assert result.note_scores == (100.0, 100.0)
 
 
 def test_scale_scoring_assigns_frames_to_their_timed_note_windows():
