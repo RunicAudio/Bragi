@@ -20,7 +20,7 @@ from core.vocal_exercise_controller import (
     VocalExerciseController,
     VocalExerciseState,
 )
-from domain.vocal_progression import PASSING_SCORE
+from domain.vocal_progression import PASSING_SCORE, TESTING_ACCESS_ENABLED
 from domain.vocal_training import (
     EXERCISE_CATALOGUE,
     VocalExerciseType,
@@ -48,7 +48,9 @@ class VocalTrainerView(ft.Container):
         self.persistence = persistence_port or self.app_state.db
         self.player_id = self.app_state.active_player_id
         self.selected_level = VocalistLevel.FRESHMAN
-        self.unlocked_level = VocalistLevel.FRESHMAN
+        self.unlocked_level = (
+            VocalistLevel.SENIOR if TESTING_ACCESS_ENABLED else VocalistLevel.FRESHMAN
+        )
         self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
         self._last_live_update = 0.0
         self._progress_refresh_pending = False
@@ -88,7 +90,7 @@ class VocalTrainerView(ft.Container):
             spacing=12,
         )
         self.exercise_workspace = self._build_exercise_workspace()
-        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+        self.exercise_workspace.visible = True
 
         self.controller = VocalExerciseController(
             audio_engine=AudioEngine.get_instance(),
@@ -143,7 +145,9 @@ class VocalTrainerView(ft.Container):
             selected = VocalistLevel(progress["current_level"])
             if selected > unlocked:
                 selected = unlocked
-            self.unlocked_level = unlocked
+            self.unlocked_level = (
+                VocalistLevel.SENIOR if TESTING_ACCESS_ENABLED else unlocked
+            )
             self.selected_level = selected
             self._saved_exercise_scores = self.persistence.get_vocal_best_scores(
                 level=selected,
@@ -178,7 +182,8 @@ class VocalTrainerView(ft.Container):
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
-        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+        self.exercise_workspace = self._build_exercise_workspace()
+        self.content.controls[-1] = self.exercise_workspace
         self._refresh_exercise_scores()
         self.status_text.value = "Progress refreshed for the active player."
         self.target_text.value = "Target MIDI notes: —"
@@ -230,7 +235,7 @@ class VocalTrainerView(ft.Container):
         callback()
 
     def _build_level_cards(self) -> list[ft.Control]:
-        """Build selectable cards while keeping unearned levels locked."""
+        """Build level cards using earned progression or temporary test access."""
         cards = []
         for level in VocalistLevel:
             curriculum = get_curriculum(level)
@@ -341,24 +346,16 @@ class VocalTrainerView(ft.Container):
                 color=ft.Colors.WHITE,
             ),
             *exercises,
-            *(
-                [
-                    ft.Text(
-                        "This level's guided exercises will become available in a "
-                        "later implementation stage.",
-                        italic=True,
-                        color=ft.Colors.AMBER_300,
-                    )
-                ]
-                if self.selected_level != VocalistLevel.FRESHMAN
-                else []
-            ),
+            *[],
         ]
 
     def _build_exercise_workspace(self) -> ft.Container:
-        """Build the Freshman exercise controls and live feedback panel."""
+        """Build exercise controls for the currently selected curriculum."""
+        self.exercise_buttons = {}
+        self.exercise_score_labels = {}
+        curriculum = get_curriculum(self.selected_level)
         exercise_controls = []
-        for exercise in get_curriculum(VocalistLevel.FRESHMAN).required_exercises:
+        for exercise in curriculum.required_exercises:
             definition = EXERCISE_CATALOGUE[exercise]
             score_label = ft.Text("Not completed", color=ft.Colors.WHITE_54)
             button = ft.Button(
@@ -405,7 +402,7 @@ class VocalTrainerView(ft.Container):
             on_click=lambda _: self._cancel_exercise(),
         )
         self.assess_button = ft.Button(
-            content=ft.Text("Assess Freshman Level"),
+            content=ft.Text(f"Assess {curriculum.title}"),
             on_click=lambda _: self._assess_level(),
         )
 
@@ -417,7 +414,7 @@ class VocalTrainerView(ft.Container):
             content=ft.Column(
                 controls=[
                     ft.Text(
-                        "Freshman Exercise Workspace",
+                        f"{curriculum.title} Exercise Workspace",
                         size=21,
                         weight=ft.FontWeight.BOLD,
                         color=ft.Colors.WHITE,
@@ -633,9 +630,10 @@ class VocalTrainerView(ft.Container):
         self.controller.unlocked_level = self.unlocked_level
         self.controller.session.level = level
         self.controller.session.unlocked_level = self.unlocked_level
-        self.exercise_workspace.visible = level == VocalistLevel.FRESHMAN
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
+        self.exercise_workspace = self._build_exercise_workspace()
+        self.content.controls[-1] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
@@ -652,7 +650,8 @@ class VocalTrainerView(ft.Container):
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
-        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+        self.exercise_workspace = self._build_exercise_workspace()
+        self.content.controls[-1] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 

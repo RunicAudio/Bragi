@@ -62,7 +62,7 @@ def make_view(app_state=None):
 def test_vocal_trainer_starts_at_freshman_level():
     view = make_view()
     assert view.selected_level == VocalistLevel.FRESHMAN
-    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert view.unlocked_level == VocalistLevel.SENIOR
 
 
 def test_vocal_trainer_displays_all_four_level_cards():
@@ -77,12 +77,12 @@ def test_vocal_trainer_displays_all_four_level_cards():
     ]
 
 
-def test_only_freshman_is_available_initially():
+def test_all_levels_are_available_during_student_testing():
     view = make_view()
     cards = view.level_selector.controls
     buttons = [card.content.controls[2] for card in cards]
-    assert buttons[0].disabled is False
-    assert all(button.disabled for button in buttons[1:])
+    assert all(button.disabled is False for button in buttons)
+    assert all(card.content.controls[1].value == "AVAILABLE" for card in cards)
 
 
 def test_freshman_curriculum_lists_all_required_exercises():
@@ -127,10 +127,13 @@ def test_exercise_controls_follow_playback_and_recording_states():
     assert view.cancel_button.disabled
 
 
-def test_locked_level_cannot_be_selected():
+def test_senior_level_can_be_selected_during_student_testing():
     view = make_view()
     view._select_level(VocalistLevel.SENIOR)
-    assert view.selected_level == VocalistLevel.FRESHMAN
+    assert view.selected_level == VocalistLevel.SENIOR
+    assert set(view.exercise_buttons) == set(
+        get_curriculum(VocalistLevel.SENIOR).required_exercises
+    )
 
 
 def test_available_level_can_be_selected():
@@ -139,9 +142,12 @@ def test_available_level_can_be_selected():
     view._select_level(VocalistLevel.SOPHOMORE)
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert len(view.curriculum_content.controls) > 0
-    assert view.exercise_workspace.visible is False
-    view._select_level(VocalistLevel.FRESHMAN)
     assert view.exercise_workspace.visible is True
+    assert set(view.exercise_buttons) == set(
+        get_curriculum(VocalistLevel.SOPHOMORE).required_exercises
+    )
+    view._select_level(VocalistLevel.FRESHMAN)
+    assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
 
 
 def test_view_uses_the_progression_passing_threshold():
@@ -160,13 +166,13 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     view = make_view(app_state)
 
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert view.unlocked_level == VocalistLevel.JUNIOR
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.level == VocalistLevel.SOPHOMORE
-    assert view.controller.unlocked_level == VocalistLevel.JUNIOR
+    assert view.controller.unlocked_level == VocalistLevel.SENIOR
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 87.5
     assert view.exercise_score_labels[exercise].value == "Best recorded score: 87.5%"
-    assert view.exercise_workspace.visible is False
+    assert view.exercise_workspace.visible is True
 
 
 def test_on_enter_reloads_progress_for_the_current_active_player():
@@ -180,7 +186,7 @@ def test_on_enter_reloads_progress_for_the_current_active_player():
 
     assert view.player_id == 2
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert view.unlocked_level == VocalistLevel.SOPHOMORE
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.level == VocalistLevel.SOPHOMORE
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 92.0
@@ -248,7 +254,7 @@ def test_active_player_change_refreshes_progress_while_view_is_open():
 
     assert view.player_id == 2
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert view.unlocked_level == VocalistLevel.SOPHOMORE
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.level == VocalistLevel.SOPHOMORE
     assert view.controller.exercise_scores == {
         (VocalistLevel.SOPHOMORE, exercise): 91.5
@@ -273,7 +279,7 @@ def test_progress_reset_refreshes_scores_for_same_active_player():
 
     assert view.player_id == 1
     assert view.selected_level == VocalistLevel.FRESHMAN
-    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.exercise_scores == {}
     assert view.exercise_score_labels[exercise].value == "Not completed"
 
