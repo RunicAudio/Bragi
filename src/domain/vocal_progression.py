@@ -21,6 +21,11 @@ from domain.vocal_training import (
 
 PASSING_SCORE = 80.0
 
+# Keep all Vocal Trainer levels accessible while the curriculum is being tested.
+# Set this to False when student testing is complete to restore earned unlocks.
+TESTING_ACCESS_ENABLED = True
+
+
 
 @dataclass(frozen=True)
 class VocalAssessmentResult:
