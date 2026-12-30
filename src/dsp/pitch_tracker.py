@@ -136,10 +136,19 @@ class PitchTracker:
 
         freq = float(self.sample_rate) / refined_lag
 
-        # Autocorrelation can report a harmonic or subharmonic inside the
-        # search interval for a signal whose fundamental is outside it.
-        if freq < self.min_freq or freq > self.max_freq:
-            return LivePitch(is_silent=True, rms_level=rms)
+        # Finite-frame autocorrelation can shift a boundary estimate by a
+        # fraction of a period. Accept that small estimation error and clamp
+        # it to the configured endpoint; larger out-of-range pitches remain
+        # rejected (including their in-range subharmonics).
+        boundary_tolerance = 0.01
+        if freq < self.min_freq:
+            if freq < self.min_freq * (1.0 - boundary_tolerance):
+                return LivePitch(is_silent=True, rms_level=rms)
+            freq = self.min_freq
+        elif freq > self.max_freq:
+            if freq > self.max_freq * (1.0 + boundary_tolerance):
+                return LivePitch(is_silent=True, rms_level=rms)
+            freq = self.max_freq
 
         note_name, pitch_class, cents = MusicTheory.frequency_to_note_info(freq)
         midi_number = MusicTheory.frequency_to_midi_number(freq)
