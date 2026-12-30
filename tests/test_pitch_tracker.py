@@ -436,5 +436,6 @@ def test_pitch_tracker_detects_c_sharp_6():
     )
 
     assert not result.is_silent
-    assert result.note_name == "C#6"
+    assert result.note_name == "C#"
+    assert result.midi_number == 85
     assert result.frequency == pytest.approx(frequency, rel=0.01)
