@@ -47,7 +47,10 @@ class EarTrainingView(ft.Container):
         ExerciseType.COMPOUND_INTERVAL: "Compound Intervals",
     }
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        persistence_port: EarTrainingPersistencePort | None = None,
+    ) -> None:
         super().__init__()
 
         self.expand = True
@@ -59,7 +62,10 @@ class EarTrainingView(ft.Container):
         self._available_width = 850.0
 
         self.app_state = AppState.get_instance()
-        self.session = EarTrainingSession(app_state=self.app_state)
+        self.session = EarTrainingSession(
+            app_state=self.app_state,
+            persistence_port=persistence_port,
+        )
         self._is_active = False
         self.session.on_playback_state_change = self._dispatch_playback_state_change
 
