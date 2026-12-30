@@ -62,7 +62,7 @@ def make_view(app_state=None):
 def test_vocal_trainer_starts_at_freshman_level():
     view = make_view()
     assert view.selected_level == VocalistLevel.FRESHMAN
-    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert view.unlocked_level == VocalistLevel.SENIOR
 
 
 def test_vocal_trainer_displays_all_four_level_cards():
@@ -77,12 +77,12 @@ def test_vocal_trainer_displays_all_four_level_cards():
     ]
 
 
-def test_only_freshman_is_available_initially():
+def test_all_levels_are_available_during_student_testing():
     view = make_view()
     cards = view.level_selector.controls
     buttons = [card.content.controls[2] for card in cards]
-    assert buttons[0].disabled is False
-    assert all(button.disabled for button in buttons[1:])
+    assert all(button.disabled is False for button in buttons)
+    assert all(card.content.controls[1].value == "AVAILABLE" for card in cards)
 
 
 def test_freshman_curriculum_lists_all_required_exercises():
@@ -139,9 +139,12 @@ def test_available_level_can_be_selected():
     view._select_level(VocalistLevel.SOPHOMORE)
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert len(view.curriculum_content.controls) > 0
-    assert view.exercise_workspace.visible is False
-    view._select_level(VocalistLevel.FRESHMAN)
     assert view.exercise_workspace.visible is True
+    assert set(view.exercise_buttons) == set(
+        get_curriculum(VocalistLevel.SOPHOMORE).required_exercises
+    )
+    view._select_level(VocalistLevel.FRESHMAN)
+    assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
 
 
 def test_view_uses_the_progression_passing_threshold():
@@ -166,7 +169,7 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 87.5
     assert view.exercise_score_labels[exercise].value == "Best recorded score: 87.5%"
-    assert view.exercise_workspace.visible is False
+    assert view.exercise_workspace.visible is True
 
 
 def test_on_enter_reloads_progress_for_the_current_active_player():
