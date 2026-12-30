@@ -14,6 +14,7 @@ import time
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
+from core.persistence_ports import VocalTrainingPersistencePort
 
 from core.vocal_exercise_controller import (
     VocalExerciseController,
