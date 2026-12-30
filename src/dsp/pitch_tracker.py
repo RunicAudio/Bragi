@@ -18,6 +18,10 @@ from domain.music_theory import CHROMATIC_SHARPS, MusicTheory
 A440_HZ = 440.0
 NOTE_NAMES_12 = CHROMATIC_SHARPS
 
+# Stricter general tuning-status indicator; Trainer target matching separately
+# allows ±12 cents to accommodate small live-performance/detection variation.
+IN_TUNE_TOLERANCE_CENTS = 10.0
+
 
 class PitchTracker:
     """Monophonic pitch tracker calculating real-time frequency and cents offset."""
@@ -152,7 +156,7 @@ class PitchTracker:
 
         note_name, pitch_class, cents = MusicTheory.frequency_to_note_info(freq)
         midi_number = MusicTheory.frequency_to_midi_number(freq)
-        is_in_tune = abs(cents) <= 10.0
+        is_in_tune = abs(cents) <= IN_TUNE_TOLERANCE_CENTS
 
         return LivePitch(
             frequency=float(freq),
