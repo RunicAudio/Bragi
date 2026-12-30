@@ -95,14 +95,14 @@ def score_vocal_attempt(
     duration_coverage = 0.0
     stability_score = 0.0
 
-    if attempt.exercise_type == VocalExerciseType.SCALE_SINGING:
+    if len(reference.target_midi_notes) > 1:
         if attempt.note_duration_seconds is None:
-            raise ValueError("Scale attempt is missing note timing information.")
+            raise ValueError("Multi-note attempt is missing note timing information.")
         if (
             attempt.note_duration_seconds != reference.note_duration_seconds
             or attempt.gap_seconds != reference.gap_seconds
         ):
-            raise ValueError("Scale attempt timing must match its reference.")
+            raise ValueError("Attempt timing must match its reference.")
         slots: list[list[float]] = [[] for _ in reference.target_midi_notes]
         cycle = reference.note_duration_seconds + reference.gap_seconds
         for analysis, timestamp in voiced:
@@ -124,8 +124,6 @@ def score_vocal_attempt(
         pitch_accuracy = sum(note_scores) / len(note_scores)
         overall = pitch_accuracy
     else:
-        if len(reference.target_midi_notes) != 1:
-            raise ValueError("Single-note exercises require exactly one target note.")
         note_scores = (
             sum(
                 accuracy_for(analysis, reference.target_midi_notes[0])
