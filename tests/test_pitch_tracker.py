@@ -170,6 +170,9 @@ def test_tracks_consecutive_frequency_changes():
         80.0,
         1000.0,
         1050.0,
+        1108.73,  # C#6
+        1318.51,  # E6, the highest standard guitar open-string octave note
+        1500.0,  # New configured upper boundary
     ],
 )
 def test_pitch_detection_near_frequency_boundaries(frequency):
@@ -420,3 +423,18 @@ def test_sample_rate_update_rejects_max_frequency_at_nyquist():
     tracker = PitchTracker(sample_rate=48000, max_freq=1050)
     with pytest.raises(ValueError, match="Nyquist"):
         tracker.set_sample_rate(2100)
+
+
+def test_pitch_tracker_detects_c_sharp_6():
+    sample_rate = 48000
+    frequency = 1108.73
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+
+    result = PitchTracker(sample_rate=sample_rate).process_frame(
+        signal.astype(np.float32)
+    )
+
+    assert not result.is_silent
+    assert result.note_name == "C#6"
+    assert result.frequency == pytest.approx(frequency, rel=0.01)
