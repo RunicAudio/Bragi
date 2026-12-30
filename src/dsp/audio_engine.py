@@ -30,13 +30,12 @@ import sounddevice as sd
 from core.persistence_ports import AudioSettingsPort
 from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
-from dsp.chromagram import ChromagramAnalyzer
+from domain.vocal_analysis_data import VocalPitchAnalysis
 from dsp.audio.audio_config import AudioInputConfig
 from dsp.audio.backend_capabilities import build_input_stream_configuration
 from dsp.audio.channel_router import route_input_channels
+from dsp.chromagram import ChromagramAnalyzer
 from dsp.pitch_tracker import PitchTracker
-from domain.vocal_analysis_data import VocalPitchAnalysis
-from core.persistence_ports import AudioSettingsPort
 from dsp.vocal_analysis import VocalPitchAnalyzer
 
 logger = logging.getLogger("bragi.audio")
