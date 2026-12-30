@@ -48,7 +48,9 @@ class VocalTrainerView(ft.Container):
         self.persistence = persistence_port or self.app_state.db
         self.player_id = self.app_state.active_player_id
         self.selected_level = VocalistLevel.FRESHMAN
-        self.unlocked_level = VocalistLevel.FRESHMAN
+        self.unlocked_level = (
+            VocalistLevel.SENIOR if TESTING_ACCESS_ENABLED else VocalistLevel.FRESHMAN
+        )
         self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
         self._last_live_update = 0.0
         self._progress_refresh_pending = False
@@ -88,7 +90,7 @@ class VocalTrainerView(ft.Container):
             spacing=12,
         )
         self.exercise_workspace = self._build_exercise_workspace()
-        self.exercise_workspace.visible = self.selected_level == VocalistLevel.FRESHMAN
+        self.exercise_workspace.visible = True
 
         self.controller = VocalExerciseController(
             audio_engine=AudioEngine.get_instance(),
