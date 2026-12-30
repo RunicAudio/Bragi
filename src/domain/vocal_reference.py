@@ -6,7 +6,7 @@
 # It is not open-source software. Do not sell, reuse, or redistribute it
 # without written permission from Arthur Belanger, the creator and owner.
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
-"""Generate configurable reference material for introductory vocal exercises."""
+"""Generate range-aware reference material for the complete vocal curriculum."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -68,14 +68,6 @@ class VocalReference:
     def __post_init__(self) -> None:
         if not isinstance(self.exercise_type, VocalExerciseType):
             raise TypeError("exercise_type must be a VocalExerciseType.")
-        if self.exercise_type not in (
-            VocalExerciseType.PITCH_MATCHING,
-            VocalExerciseType.SUSTAINED_NOTE,
-            VocalExerciseType.SCALE_SINGING,
-        ):
-            raise ValueError(
-                "Reference generation is not implemented for this exercise."
-            )
         if not self.target_midi_notes:
             raise ValueError("A vocal reference must contain at least one target note.")
         if any(
@@ -107,11 +99,11 @@ class VocalReference:
             if not isinstance(self.scale_type, VocalScaleType):
                 raise TypeError("Scale references require a VocalScaleType.")
             if len(self.target_midi_notes) != 15:
-                raise ValueError(
-                    "A basic scale reference must contain 15 target notes."
-                )
+                raise ValueError("A basic scale reference must contain 15 target notes.")
         elif self.scale_type is not None:
             raise ValueError("Only scale references can specify a scale type.")
+        if self.exercise_type in (VocalExerciseType.PITCH_MATCHING, VocalExerciseType.SUSTAINED_NOTE) and len(self.target_midi_notes) != 1:
+            raise ValueError("Single-note references require exactly one target note.")
 
     def to_session_plan(self) -> "VocalExercisePlan":
         """Convert generated targets and timing into a session plan."""
@@ -177,56 +169,27 @@ class VocalReferenceGenerator:
         scale_type: VocalScaleType | None = None,
         target_duration_seconds: float | None = None,
     ) -> VocalReference:
-        """Generate a target for pitch matching, sustained note, or basic scale."""
+        """Generate an exercise-specific pitch pattern inside the singer's range."""
         if not isinstance(exercise_type, VocalExerciseType):
             raise TypeError("exercise_type must be a VocalExerciseType.")
-        supported = (
-            VocalExerciseType.PITCH_MATCHING,
-            VocalExerciseType.SUSTAINED_NOTE,
-            VocalExerciseType.SCALE_SINGING,
-        )
-        if exercise_type not in supported:
-            raise ValueError(
-                "Reference generation is not implemented for this exercise."
-            )
-
-        selected_scale = None
         if exercise_type == VocalExerciseType.SCALE_SINGING:
             selected_scale = scale_type or VocalScaleType.MAJOR
             if not isinstance(selected_scale, VocalScaleType):
                 raise TypeError("scale_type must be a VocalScaleType.")
             highest_root = self.vocal_range.maximum_midi - 12
             if highest_root < self.vocal_range.minimum_midi:
-                raise ValueError(
-                    "Vocal range must span at least one octave for scales."
-                )
+                raise ValueError("Vocal range must span at least one octave for scales.")
             root = self._select_root(root_midi, highest_root)
-            notes = tuple(
-                root + interval for interval in self._SCALE_INTERVALS[selected_scale]
-            )
-            note_duration = 0.55
-            gap_duration = 0.12
-            default_target_duration = (
-                len(notes) * note_duration + (len(notes) - 1) * gap_duration
-            )
+            notes = tuple(root + i for i in self._SCALE_INTERVALS[selected_scale])
+            note_duration, gap_duration = 0.55, 0.12
         else:
             if scale_type is not None:
                 raise ValueError("scale_type is only valid for scale singing.")
+            selected_scale = None
             root = self._select_root(root_midi, self.vocal_range.maximum_midi)
-            notes = (root,)
-            gap_duration = 0.0
-            if exercise_type == VocalExerciseType.SUSTAINED_NOTE:
-                note_duration = 1.2
-                default_target_duration = 4.0
-            else:
-                note_duration = 0.9
-                default_target_duration = 1.5
-
-        duration = (
-            default_target_duration
-            if target_duration_seconds is None
-            else target_duration_seconds
-        )
+            notes, note_duration, gap_duration = self._exercise_pattern(exercise_type, root)
+        default_duration = note_duration if len(notes) == 1 else len(notes) * note_duration + (len(notes) - 1) * gap_duration
+        duration = default_duration if target_duration_seconds is None else target_duration_seconds
         return VocalReference(
             exercise_type=exercise_type,
             target_midi_notes=notes,
@@ -235,6 +198,55 @@ class VocalReferenceGenerator:
             gap_seconds=gap_duration,
             scale_type=selected_scale,
         )
+
+    def _exercise_pattern(
+        self, exercise_type: VocalExerciseType, root: int
+    ) -> tuple[tuple[int, ...], float, float]:
+        """Build a musically meaningful note pattern for one exercise category."""
+        low, high = self.vocal_range.minimum_midi, self.vocal_range.maximum_midi
+
+        def fit(intervals: tuple[int, ...]) -> tuple[int, ...]:
+            if root + max(intervals) <= high:
+                return tuple(root + interval for interval in intervals)
+            if root - max(intervals) >= low:
+                return tuple(root - interval for interval in intervals)
+            raise ValueError("Configured vocal range is too narrow for this exercise.")
+
+        if exercise_type == VocalExerciseType.PITCH_MATCHING:
+            return (root,), 0.9, 0.0
+        if exercise_type == VocalExerciseType.SUSTAINED_NOTE:
+            return (root,), 4.0, 0.0
+        if exercise_type == VocalExerciseType.INTERVAL_SINGING:
+            semitones = self._rng.choice((2, 3, 4, 5, 7, 8, 9, 12))
+            direction = self._rng.choice((-1, 1))
+            notes = (root, root + direction * semitones)
+            if min(notes) < low or max(notes) > high:
+                notes = (root, root - direction * semitones)
+            return notes, 0.85, 0.25
+        if exercise_type in (VocalExerciseType.ARPEGGIO_SINGING, VocalExerciseType.EXTENDED_ARPEGGIOS):
+            intervals = (0, 4, 7, 12, 7, 4, 0) if exercise_type == VocalExerciseType.ARPEGGIO_SINGING else (0, 4, 7, 10, 14, 12, 10, 7, 4, 0)
+            return fit(intervals), 0.65, 0.12
+        if exercise_type == VocalExerciseType.PITCH_SLIDES:
+            return fit((0, 7, 0)), 1.0, 0.0
+        if exercise_type == VocalExerciseType.CHROMATIC_SCALES:
+            return fit(tuple(range(13))), 0.42, 0.08
+        if exercise_type == VocalExerciseType.MELODIC_REPRODUCTION:
+            intervals = self._rng.choice(((0, 2, 4, 2, 0), (0, 3, 5, 4, 2, 0), (0, 5, 3, 7, 5, 0)))
+            return fit(intervals), 0.65, 0.15
+        if exercise_type == VocalExerciseType.VIBRATO_CONTROL:
+            return (root,), 5.0, 0.0
+        if exercise_type == VocalExerciseType.REGISTER_TRANSITIONS:
+            span = min(12, high - low)
+            if span < 7:
+                raise ValueError("Configured vocal range is too narrow for register transitions.")
+            start = min(max(root, low), high - span)
+            return (start, start + span, start + span - 2, start + span), 1.1, 0.2
+        if exercise_type == VocalExerciseType.ADVANCED_MELODIC_REPRODUCTION:
+            intervals = self._rng.choice(((0, 4, 2, 7, 5, 9, 7, 4, 0), (0, 3, 7, 5, 2, 6, 4, 0)))
+            return fit(intervals), 0.58, 0.12
+        if exercise_type == VocalExerciseType.EXPRESSIVE_PITCH_CONTROL:
+            return fit((0, 2, 5, 7, 5, 2, 0)), 0.9, 0.1
+        raise ValueError(f"No reference pattern is defined for {exercise_type.value}.")
 
     def _select_root(self, root_midi: int | None, maximum_root: int) -> int:
         if root_midi is None:
