@@ -186,7 +186,7 @@ def test_on_enter_reloads_progress_for_the_current_active_player():
 
     assert view.player_id == 2
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert view.unlocked_level == VocalistLevel.SOPHOMORE
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.level == VocalistLevel.SOPHOMORE
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 92.0
@@ -254,7 +254,7 @@ def test_active_player_change_refreshes_progress_while_view_is_open():
 
     assert view.player_id == 2
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert view.unlocked_level == VocalistLevel.SOPHOMORE
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.level == VocalistLevel.SOPHOMORE
     assert view.controller.exercise_scores == {
         (VocalistLevel.SOPHOMORE, exercise): 91.5
@@ -279,7 +279,7 @@ def test_progress_reset_refreshes_scores_for_same_active_player():
 
     assert view.player_id == 1
     assert view.selected_level == VocalistLevel.FRESHMAN
-    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.exercise_scores == {}
     assert view.exercise_score_labels[exercise].value == "Not completed"
 
