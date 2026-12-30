@@ -133,3 +133,29 @@ def test_visualizer_rejects_invalid_highlight_pitch_classes():
 
     with pytest.raises(ValueError, match="from 0 to 11"):
         visualizer.set_highlighted_pitch_classes({12}, 0)
+
+
+def test_visualizer_keeps_leading_black_key_inside_custom_keyboard_bounds():
+    from domain.keyboard_definitions import KeyboardConfiguration
+
+    configuration = KeyboardConfiguration(
+        key_count=12,
+        lowest_midi_number=25,
+        highest_midi_number=36,
+        name="Custom C-sharp to C range",
+    )
+    visualizer = KeyboardVisualizer(configuration, display_width=600)
+
+    first_key = visualizer.keys[0]
+    first_white_key = next(key for key in visualizer.keys if not key.is_black)
+
+    assert first_key.is_black is True
+    assert visualizer.key_positions[first_key.midi_number] == pytest.approx(0.0)
+    assert visualizer.key_positions[first_white_key.midi_number] == pytest.approx(
+        visualizer.left_key_offset
+    )
+    assert visualizer.left_key_offset > 0
+    assert visualizer.keyboard_width == pytest.approx(
+        visualizer.white_key_count * visualizer.white_key_width
+        + visualizer.left_key_offset
+    )
