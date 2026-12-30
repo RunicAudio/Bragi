@@ -30,7 +30,7 @@ class PitchTracker:
         self,
         sample_rate: int = 48000,
         min_freq: float = 27.0,
-        max_freq: float = 1050.0,
+        max_freq: float = 1500.0,
     ) -> None:
         for name, value in (("min_freq", min_freq), ("max_freq", max_freq)):
             if (
