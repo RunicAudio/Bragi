@@ -188,7 +188,14 @@ class VocalReferenceGenerator:
             selected_scale = None
             root = self._select_root(root_midi, self.vocal_range.maximum_midi)
             notes, note_duration, gap_duration = self._exercise_pattern(exercise_type, root)
-        default_duration = note_duration if len(notes) == 1 else len(notes) * note_duration + (len(notes) - 1) * gap_duration
+        if exercise_type == VocalExerciseType.PITCH_MATCHING:
+            default_duration = 1.5
+        elif exercise_type == VocalExerciseType.SUSTAINED_NOTE:
+            default_duration = 4.0
+        else:
+            default_duration = (
+                len(notes) * note_duration + (len(notes) - 1) * gap_duration
+            )
         duration = default_duration if target_duration_seconds is None else target_duration_seconds
         return VocalReference(
             exercise_type=exercise_type,
@@ -215,7 +222,7 @@ class VocalReferenceGenerator:
         if exercise_type == VocalExerciseType.PITCH_MATCHING:
             return (root,), 0.9, 0.0
         if exercise_type == VocalExerciseType.SUSTAINED_NOTE:
-            return (root,), 4.0, 0.0
+            return (root,), 1.2, 0.0
         if exercise_type == VocalExerciseType.INTERVAL_SINGING:
             semitones = self._rng.choice((2, 3, 4, 5, 7, 8, 9, 12))
             direction = self._rng.choice((-1, 1))
