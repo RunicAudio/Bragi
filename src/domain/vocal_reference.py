@@ -120,15 +120,9 @@ class VocalReference:
             target_midi_notes=self.target_midi_notes,
             target_duration_seconds=self.target_duration_seconds,
             note_duration_seconds=(
-                self.note_duration_seconds
-                if len(self.target_midi_notes) > 1
-                else None
+                self.note_duration_seconds if len(self.target_midi_notes) > 1 else None
             ),
-            gap_seconds=(
-                self.gap_seconds
-                if len(self.target_midi_notes) > 1
-                else 0.0
-            ),
+            gap_seconds=(self.gap_seconds if len(self.target_midi_notes) > 1 else 0.0),
         )
 
 
