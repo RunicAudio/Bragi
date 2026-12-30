@@ -103,6 +103,8 @@ def get_chord_pitch_classes(root_note: str, quality_str: str) -> list[int]:
         raise ValueError(f"Unsupported chord quality: {quality_str}")
 
     root_pc = MusicTheory.note_to_pitch_class(root_note)
+    if root_pc < 0:
+        raise ValueError(f"Invalid chord root note: {root_note!r}")
     offsets = CHORD_INTERVAL_OFFSETS[quality_str]
 
     return [(root_pc + offset) % 12 for offset in offsets]
