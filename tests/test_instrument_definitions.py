@@ -553,3 +553,26 @@ def test_serialization_preserves_start_fret():
 def test_tuning_string_rejects_invalid_start_fret(invalid_start_fret):
     with pytest.raises(ValueError):
         TuningString(1, "E", 4, start_fret=invalid_start_fret)
+
+
+def test_configuration_rejects_string_starting_beyond_fret_count():
+    with pytest.raises(ValueError, match="starting fret cannot exceed"):
+        InstrumentConfiguration(
+            instrument_type=InstrumentType.BANJO,
+            string_count=1,
+            tuning_name="Custom",
+            strings=(TuningString(1, "G", 4, is_short=True, start_fret=6),),
+            fret_count=5,
+        )
+
+
+def test_configuration_allows_string_starting_at_last_fret():
+    config = InstrumentConfiguration(
+        instrument_type=InstrumentType.BANJO,
+        string_count=1,
+        tuning_name="Custom",
+        strings=(TuningString(1, "G", 4, is_short=True, start_fret=5),),
+        fret_count=5,
+    )
+
+    assert config.strings[0].start_fret == config.fret_count
