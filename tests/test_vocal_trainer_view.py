@@ -127,10 +127,13 @@ def test_exercise_controls_follow_playback_and_recording_states():
     assert view.cancel_button.disabled
 
 
-def test_locked_level_cannot_be_selected():
+def test_senior_level_can_be_selected_during_student_testing():
     view = make_view()
     view._select_level(VocalistLevel.SENIOR)
-    assert view.selected_level == VocalistLevel.FRESHMAN
+    assert view.selected_level == VocalistLevel.SENIOR
+    assert set(view.exercise_buttons) == set(
+        get_curriculum(VocalistLevel.SENIOR).required_exercises
+    )
 
 
 def test_available_level_can_be_selected():
@@ -163,9 +166,9 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     view = make_view(app_state)
 
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert view.unlocked_level == VocalistLevel.JUNIOR
+    assert view.unlocked_level == VocalistLevel.SENIOR
     assert view.controller.level == VocalistLevel.SOPHOMORE
-    assert view.controller.unlocked_level == VocalistLevel.JUNIOR
+    assert view.controller.unlocked_level == VocalistLevel.SENIOR
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 87.5
     assert view.exercise_score_labels[exercise].value == "Best recorded score: 87.5%"
