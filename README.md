@@ -149,7 +149,7 @@ Study currently provides visual exploration and a handoff to Trainer. Direct MID
 
 ### Tuner
 
-Tuner is a chromatic tuner. It listens to your selected audio input and shows the nearest note, its pitch, and how far it is from the correct pitch.
+Tuner is a chromatic tuner. It listens to your selected audio input and shows the nearest note, its pitch, and how far it is from the correct pitch. Its shared single-note pitch tracker supports pitches through E6.
 
 1. Open Tuner.
 2. Play one open string at a time.
