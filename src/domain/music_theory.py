@@ -79,8 +79,11 @@ class MusicTheory:
         """
         Convert a frequency into its nearest MIDI note number.
 
-        Exact semitone midpoints use Python's ties-to-even rounding convention.
-        Returns None for invalid or non-positive frequencies.
+        The computed MIDI position is rounded to the nearest integer. At an
+        exact x.5 semitone midpoint, Python's ties-to-even rule selects the
+        even MIDI number: 69.5 rounds to 70, and 70.5 also rounds to 70.
+        This avoids directional bias at exact midpoints. Returns None for
+        invalid or non-positive frequencies.
         """
         if (
             isinstance(freq, bool)
@@ -148,8 +151,10 @@ class MusicTheory:
         """
         Convert frequency into note name, pitch class, and cents deviation.
 
-        Sharp notation remains the default. Exact semitone midpoints use Python's
-        ties-to-even rounding convention, matching frequency_to_midi_number().
+        Sharp notation remains the default. The computed MIDI position is
+        rounded to the nearest integer using Python's ties-to-even convention:
+        at an exact x.5 midpoint, the even MIDI number wins. This matches
+        frequency_to_midi_number().
         """
 
         if (
