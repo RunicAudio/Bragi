@@ -55,9 +55,7 @@ def attempt(
             else None
         ),
         gap_seconds=(
-            reference.gap_seconds
-            if len(reference.target_midi_notes) > 1
-            else 0.0
+            reference.gap_seconds if len(reference.target_midi_notes) > 1 else 0.0
         ),
     )
 
