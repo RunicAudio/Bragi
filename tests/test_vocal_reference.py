@@ -160,9 +160,31 @@ def test_rejects_invalid_root_type():
         )
 
 
-def test_rejects_unsupported_exercise_type():
-    with pytest.raises(ValueError, match="not implemented"):
-        VocalReferenceGenerator().generate(VocalExerciseType.VIBRATO_CONTROL)
+@pytest.mark.parametrize(
+    "exercise_type",
+    [
+        VocalExerciseType.INTERVAL_SINGING,
+        VocalExerciseType.ARPEGGIO_SINGING,
+        VocalExerciseType.PITCH_SLIDES,
+        VocalExerciseType.CHROMATIC_SCALES,
+        VocalExerciseType.MELODIC_REPRODUCTION,
+        VocalExerciseType.VIBRATO_CONTROL,
+        VocalExerciseType.REGISTER_TRANSITIONS,
+        VocalExerciseType.ADVANCED_MELODIC_REPRODUCTION,
+        VocalExerciseType.EXTENDED_ARPEGGIOS,
+        VocalExerciseType.EXPRESSIVE_PITCH_CONTROL,
+    ],
+)
+def test_generates_reference_for_every_upper_level_exercise(exercise_type):
+    reference = VocalReferenceGenerator(rng=random.Random(23)).generate(
+        exercise_type, root_midi=60
+    )
+
+    assert reference.exercise_type == exercise_type
+    assert len(reference.target_midi_notes) >= 1
+    assert all(48 <= note <= 84 for note in reference.target_midi_notes)
+    assert reference.target_duration_seconds > 0
+    assert reference.note_duration_seconds > 0
 
 
 def test_rejects_invalid_scale_type():
