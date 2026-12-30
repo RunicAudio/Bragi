@@ -27,6 +27,12 @@ class FakeSamplePlayer:
     def __init__(self):
         self.calls = []
 
+class FixedIntervalRandom(random.Random):
+    def choice(self, sequence):
+        if sequence == (2, 3, 4, 5, 7, 8, 9, 12):
+            return 12
+        return super().choice(sequence)
+
     def play_midi_note(self, midi_number, **kwargs):
         self.calls.append(("note", midi_number, kwargs))
 
@@ -175,6 +181,30 @@ def test_rejects_invalid_root_type():
         VocalExerciseType.EXPRESSIVE_PITCH_CONTROL,
     ],
 )
+def test_interval_generation_rejects_ranges_that_cannot_fit_selected_interval():
+    generator = VocalReferenceGenerator(
+        VocalRange(60, 70),
+        rng=FixedIntervalRandom(23),
+    )
+
+    with pytest.raises(ValueError, match="too narrow for the selected interval"):
+        generator.generate(VocalExerciseType.INTERVAL_SINGING, root_midi=65)
+
+
+def test_interval_generation_chooses_the_only_valid_direction():
+    generator = VocalReferenceGenerator(
+        VocalRange(60, 72),
+        rng=FixedIntervalRandom(23),
+    )
+
+    reference = generator.generate(
+        VocalExerciseType.INTERVAL_SINGING,
+        root_midi=60,
+    )
+
+    assert reference.target_midi_notes == (60, 72)
+
+
 def test_generates_reference_for_every_upper_level_exercise(exercise_type):
     reference = VocalReferenceGenerator(rng=random.Random(23)).generate(
         exercise_type, root_midi=60
