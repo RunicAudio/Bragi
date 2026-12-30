@@ -9,29 +9,13 @@
 """Analyze vocal fundamentals and temporal pitch behavior independently of capture."""
 
 from collections import deque
-from dataclasses import dataclass
 import math
 import time
 
 import numpy as np
 
 from domain.music_theory import MusicTheory
-
-
-@dataclass(frozen=True)
-class VocalPitchAnalysis:
-    """One vocal analysis frame and its recent temporal measurements."""
-
-    frequency: float = 0.0
-    midi_number: int = -1
-    note_name: str = "--"
-    cents_deviation: float = 0.0
-    confidence: float = 0.0
-    rms_level: float = 0.0
-    is_voiced: bool = False
-    pitch_stability_cents: float = 0.0
-    vibrato_rate_hz: float = 0.0
-    vibrato_extent_cents: float = 0.0
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 
 class VocalPitchAnalyzer:
