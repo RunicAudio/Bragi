@@ -2,15 +2,15 @@
 
 **Learn your fretboard, improve your pitch, and train your musical ear.**
 
-Bragi is a desktop music-learning app for guitar, bass, ukulele, banjo, and piano-style keyboards. It brings together tools for learning notes across the fretboard and keyboard, checking your tuning, practising chords and scales, and recognizing musical sounds by ear.
+Bragi is a desktop music-learning app for fretted instruments, piano-style keyboards and vocals. It brings together tools for learning notes across the fretboard and keyboard, checking your tuning, practicing chords and scales, and recognizing musical sounds by ear.
 
 Bragi includes:
 
-- **Trainer** — practise notes, chords, arpeggios, and scales with your fretted instrument.
+- **Trainer** — practice notes, chords, arpeggios, and scales with your fretted instrument.
 - **Vocal Trainer** — develop pitch accuracy and vocal control through guided singing exercises and performance assessment.
 - **Study** — explore note names on a keyboard or configured fretboard.
 - **Tuner** — check the tuning of any string.
-- **Ear Training** — practise identifying notes, intervals, and chords by listening.
+- **Ear Training** — practice identifying notes, intervals, and chords by listening.
 - **Hint & Theory** — understand notes, scales, chords, and arpeggios with musical explanations and visual fretboard maps.
 - **Analytics** — review your practice results and progress.
 - **Player profiles** — keep practice records separate for different players.
@@ -51,7 +51,7 @@ When you first open Bragi:
 3. **Connect your instrument.** Open **Audio Input** and select the input your instrument is connected to.
 4. **Check your tuning.** Open Tuner and play one string at a time.
 5. **Study musical material.** Open Study, choose Keyboard or Fretboard, then explore notes, scales, chords, or arpeggios. Use Config to set the exact instrument configuration.
-6. **Practise your voice.** Open Vocal Trainer, choose an available exercise, listen to its reference, then sing when recording begins.
+6. **Practice your voice.** Open Vocal Trainer, choose an available exercise, listen to its reference, then sing when recording begins.
 7. **Start instrument or ear practice.** Open Trainer or Ear Training and choose an exercise.
 8. **Review your progress.** Visit Analytics to see your results.
 
@@ -270,10 +270,10 @@ To change your setup:
 1. Open **Config**.
 2. Choose **Keyboard** or **Fretboard**.
 3. For a keyboard, select 37, 61, 73, or 88 keys.
-4. For a fretboard, choose the instrument family and string count.
+4. For a fretboard, choose the instrument family and string count (Max of 12).
 5. Select **Standard** or **Custom** tuning.
 6. For a custom setup, enter the note and octave for each string.
-7. Set the fret count if needed, then save the configuration.
+7. Set the fret count if needed (Max of 27), then save the configuration.
 
 Custom configurations support 1 to 12 strings. The selected instrument and tuning affect the string targets shown in Trainer and the notes used by the Tuner.
 
