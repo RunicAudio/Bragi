@@ -46,7 +46,10 @@ class AnalyticsView(ft.Container):
         "compound_interval": "Compound Intervals",
     }
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        persistence_port: AnalyticsQueryPort | None = None,
+    ) -> None:
         super().__init__()
         self.expand = True
         self.bgcolor = "#101827"
@@ -55,6 +58,7 @@ class AnalyticsView(ft.Container):
         self.on_size_change = self._on_size_change
         self._last_layout_size = (0.0, 0.0)
         self.app_state = AppState.get_instance()
+        self.persistence = persistence_port or self.app_state.db
         self.app_state.subscribe_gamification(self._on_gamification_changed)
         self.app_state.subscribe_view(self._on_view_changed)
         self.content = self._build_content()
@@ -269,8 +273,8 @@ class AnalyticsView(ft.Container):
         profile = self.app_state.user_profile
         boss = self.app_state.hero_boss
         player_id = self.app_state.active_player_id
-        summary = self.app_state.db.get_analytics_summary(player_id=player_id)
-        ear = self.app_state.db.get_ear_training_analytics(player_id=player_id)
+        summary = self.persistence.get_analytics_summary(player_id=player_id)
+        ear = self.persistence.get_ear_training_analytics(player_id=player_id)
 
         trainer_breakdown = summary.get("trainer_mode_breakdown", {})
         view_breakdown = summary.get("view_breakdown", {})
