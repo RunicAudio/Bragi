@@ -35,7 +35,8 @@ from dsp.audio.audio_config import AudioInputConfig
 from dsp.audio.backend_capabilities import build_input_stream_configuration
 from dsp.audio.channel_router import route_input_channels
 from dsp.pitch_tracker import PitchTracker
-from dsp.vocal_analysis import VocalPitchAnalysis, VocalPitchAnalyzer
+from domain.vocal_analysis_data import VocalPitchAnalysis
+from dsp.vocal_analysis import VocalPitchAnalyzer
 from storage.db_manager import DatabaseManager
 
 logger = logging.getLogger("bragi.audio")
