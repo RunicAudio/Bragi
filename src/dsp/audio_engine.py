@@ -27,7 +27,6 @@ if sys.platform == "win32":
 
 import sounddevice as sd
 
-from core.app_state import AppState
 from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
@@ -36,10 +35,23 @@ from dsp.audio.backend_capabilities import build_input_stream_configuration
 from dsp.audio.channel_router import route_input_channels
 from dsp.pitch_tracker import PitchTracker
 from domain.vocal_analysis_data import VocalPitchAnalysis
+from core.persistence_ports import AudioSettingsPort
 from dsp.vocal_analysis import VocalPitchAnalyzer
-from storage.db_manager import DatabaseManager
 
 logger = logging.getLogger("bragi.audio")
+
+
+class _InMemoryAudioSettings:
+    """Fallback settings store for isolated engine use and tests."""
+
+    def __init__(self) -> None:
+        self._values: dict[str, str] = {}
+
+    def get_setting(self, key: str, default: str | None = None) -> str | None:
+        return self._values.get(key, default)
+
+    def set_setting(self, key: str, value: str) -> None:
+        self._values[key] = value
 
 
 class AudioEngine:
@@ -48,11 +60,17 @@ class AudioEngine:
     _instance: Optional["AudioEngine"] = None
     SYSTEM_DEFAULT_DEVICE_KEY = "__system_default__"
 
-    def __init__(self, sample_rate: int = 48000, block_size: int = 2048) -> None:
+    def __init__(
+        self,
+        sample_rate: int = 48000,
+        block_size: int = 2048,
+        settings_port: AudioSettingsPort | None = None,
+        live_pitch_publisher: Callable[[LivePitch], None] | None = None,
+    ) -> None:
         self.sample_rate = sample_rate
         self.block_size = block_size
 
-        self.app_state = AppState.get_instance()
+        self._live_pitch_publisher = live_pitch_publisher or (lambda _pitch: None)
         self.pitch_tracker = PitchTracker(sample_rate=sample_rate)
         self.chroma_analyzer = ChromagramAnalyzer(sample_rate=sample_rate)
         self.vocal_analyzer = VocalPitchAnalyzer(sample_rate=sample_rate)
@@ -70,7 +88,7 @@ class AudioEngine:
         self._input_route_strategy = "software-channel-extraction"
 
         # Persistent, backend-independent audio input preferences.
-        self.db = DatabaseManager.get_instance()
+        self.settings = settings_port or _InMemoryAudioSettings()
         self.input_channels: list[int] = []
 
         # Runtime device index and persistent device identity.
@@ -97,9 +115,20 @@ class AudioEngine:
         self._last_error_log_times: dict[str, float] = {}
 
     @classmethod
-    def get_instance(cls) -> "AudioEngine":
+    def get_instance(
+        cls,
+        settings_port: AudioSettingsPort | None = None,
+        live_pitch_publisher: Callable[[LivePitch], None] | None = None,
+    ) -> "AudioEngine":
         if cls._instance is None:
-            cls._instance = cls()
+            cls._instance = cls(
+                settings_port=settings_port,
+                live_pitch_publisher=live_pitch_publisher,
+            )
+        elif settings_port is not None or live_pitch_publisher is not None:
+            raise RuntimeError(
+                "AudioEngine has already been created; dependencies cannot be replaced."
+            )
         return cls._instance
 
     def _get_system_default_input_id(self) -> int | None:
@@ -154,7 +183,7 @@ class AudioEngine:
             devices = sd.query_devices()
             host_apis = sd.query_hostapis()
             system_default_id = self._get_system_default_input_id()
-            saved_key = self.db.get_setting("audio_input_device")
+            saved_key = self.settings.get_setting("audio_input_device")
 
             for device_id, device in enumerate(devices):
                 channels = int(device.get("max_input_channels", 0))
@@ -511,7 +540,7 @@ class AudioEngine:
                     self.start()
                 return
 
-        self.db.set_setting("audio_input_device", self.device_key)
+        self.settings.set_setting("audio_input_device", self.device_key)
 
     @property
     def asio_input_channels(self) -> list[int]:
@@ -985,7 +1014,7 @@ class AudioEngine:
 
     async def _publish_live_pitch(self, live_pitch: LivePitch) -> None:
         """Publish pitch changes through Flet's event loop."""
-        self.app_state.update_live_pitch(live_pitch)
+        self._live_pitch_publisher(live_pitch)
 
     def get_active_strum_pcs(self) -> set[int]:
         with self._analysis_lock:
