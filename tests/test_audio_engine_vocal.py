@@ -58,7 +58,7 @@ class TestVocalAnalysisIntegration:
     def test_vocal_listener_receives_shared_pcm_from_dsp_worker(
         self, audio_engine, monkeypatch
     ):
-        from dsp.vocal_analysis import VocalPitchAnalysis
+        from domain.vocal_analysis_data import VocalPitchAnalysis
 
         monkeypatch.setattr(
             audio_engine.pitch_tracker,
