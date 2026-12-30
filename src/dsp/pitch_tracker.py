@@ -54,8 +54,10 @@ class PitchTracker:
             raise ValueError("max_freq must be below the sample rate's Nyquist frequency.")
 
         self.sample_rate = sample_rate
-        self.min_period = int(self.sample_rate / self.max_freq)
-        self.max_period = int(self.sample_rate / self.min_freq)
+        # Include every integer lag whose reciprocal frequency is within the
+        # configured range. The upper slice bound is inclusive (see process_frame).
+        self.min_period = math.ceil(self.sample_rate / self.max_freq)
+        self.max_period = math.floor(self.sample_rate / self.min_freq)
 
     def process_frame(self, signal: np.ndarray) -> LivePitch:
         """Processes a PCM audio buffer frame and computes pitch parameters."""
@@ -78,7 +80,7 @@ class PitchTracker:
         r_norm = r / (n - lags)
         r_norm /= r_norm[0]
 
-        search_region = r_norm[self.min_period : self.max_period]
+        search_region = r_norm[self.min_period : self.max_period + 1]
 
         if len(search_region) < 3:
             return LivePitch(is_silent=True, rms_level=rms)
