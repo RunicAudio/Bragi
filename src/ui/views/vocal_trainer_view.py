@@ -143,7 +143,7 @@ class VocalTrainerView(ft.Container):
             )
             unlocked = VocalistLevel(progress["unlocked_level"])
             selected = VocalistLevel(progress["current_level"])
-            if selected > unlocked:
+            if selected > unlocked and not TESTING_ACCESS_ENABLED:
                 selected = unlocked
             self.unlocked_level = (
                 VocalistLevel.SENIOR if TESTING_ACCESS_ENABLED else unlocked
