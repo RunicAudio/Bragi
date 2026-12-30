@@ -126,3 +126,43 @@ def test_player_reset_confirmation_is_viewport_constrained(monkeypatch):
     modal._show_reset_confirmation(1, "Test Player", SimpleNamespace(page=page))
 
     _assert_scrollable_content(page.dialog, 460, 320)
+
+
+def test_player_reset_confirmation_lists_all_progress_categories(monkeypatch):
+    app_state = FakeAppState()
+    monkeypatch.setattr(
+        AppState,
+        "get_instance",
+        classmethod(lambda cls: app_state),
+    )
+    modal = PlayerModal()
+    page = FakePage()
+
+    modal._show_reset_confirmation(1, "Test Player", SimpleNamespace(page=page))
+
+    message = page.dialog.content.content.controls[0].value
+    for expected in (
+        "Trainer practice history",
+        "Ear Training history and level progression",
+        "Vocal Trainer exercise history, best scores, assessments",
+        "The player profile and instrument configuration will be preserved.",
+    ):
+        assert expected in message
+
+
+def test_player_delete_confirmation_lists_all_progress_categories(monkeypatch):
+    app_state = FakeAppState()
+    monkeypatch.setattr(
+        AppState,
+        "get_instance",
+        classmethod(lambda cls: app_state),
+    )
+    modal = PlayerModal()
+    page = FakePage()
+
+    modal._show_delete_confirmation(1, "Test Player", SimpleNamespace(page=page))
+
+    message = page.dialog.content.content.controls[0].value
+    assert "Trainer, Ear Training, and Vocal Trainer history and results" in message
+    assert "Ear Training and Vocal Trainer level progression" in message
+    assert "Instrument and tuning configuration" in message
