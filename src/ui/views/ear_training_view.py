@@ -13,6 +13,7 @@ import asyncio
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
+from core.persistence_ports import EarTrainingPersistencePort
 from core.ear_training_session import EarTrainingSession
 from domain.ear_training_engine import (
     LEVEL_EXERCISES,
