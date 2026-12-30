@@ -109,7 +109,10 @@ def audio_engine(monkeypatch):
         [1, -1],
     )
 
-    engine = AudioEngine()
+    engine = AudioEngine(
+        settings_port=fake_db,
+        live_pitch_publisher=fake_state.update_live_pitch,
+    )
 
     yield engine
 
@@ -329,7 +332,7 @@ class TestAudioDeviceDiscovery:
             ],
         )
         monkeypatch.setattr(audio_engine, "_get_system_default_input_id", lambda: 0)
-        audio_engine.db.set_setting(
+        audio_engine.settings.set_setting(
             "audio_input_device", "Windows WASAPI|Saved Interface|2ch"
         )
 
@@ -1812,7 +1815,7 @@ class TestDSPWorkerProcessing:
 
         assert audio_engine._ui_page is None
 
-    def test_publish_live_pitch_updates_app_state(self, audio_engine):
+    def test_publish_live_pitch_uses_injected_publisher(self, audio_engine):
         import asyncio
         from unittest.mock import MagicMock
 
@@ -1824,11 +1827,12 @@ class TestDSPWorkerProcessing:
             is_in_tune=True,
         )
 
-        audio_engine.app_state.update_live_pitch = MagicMock()
+        publisher = MagicMock()
+        audio_engine._live_pitch_publisher = publisher
 
         asyncio.run(audio_engine._publish_live_pitch(mock_pitch))
 
-        audio_engine.app_state.update_live_pitch.assert_called_once_with(mock_pitch)
+        publisher.assert_called_once_with(mock_pitch)
 
     def test_get_active_strum_pcs_returns_copy(self, audio_engine):
         audio_engine._active_strum_pcs = {0, 4, 7}
