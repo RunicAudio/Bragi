@@ -397,3 +397,10 @@ class TestChordTheoryCrossValidation:
                     f"Expected {expected_pitch_classes}, "
                     f"got {actual_pitch_classes}."
                 )
+
+
+
+@pytest.mark.parametrize("root", ["", "H", "C##", None, 4])
+def test_chord_pitch_class_generation_rejects_invalid_roots(root):
+    with pytest.raises(ValueError, match="Invalid chord root"):
+        get_chord_pitch_classes(root, "Major")
