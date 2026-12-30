@@ -246,7 +246,7 @@ Your streak counts consecutive correct answers; it is not a daily streak. Some b
 
 ### Player profiles
 
-Bragi supports multiple player profiles on one installation. Each profile has its own practice history and progress, including Trainer results, Ear Training results, XP, streaks, badges, and instrument settings.
+Bragi supports multiple player profiles on one installation. Each profile has its own practice history and progress, including Trainer results, Ear Training results, Vocal Trainer exercise scores and level progression, XP, streaks, badges, and instrument settings.
 
 Use **Players** to create, select, rename, reset, or delete a profile. Resetting a profile clears its practice progress while keeping the profile and its instrument configuration.
 
