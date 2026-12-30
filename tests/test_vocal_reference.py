@@ -78,6 +78,19 @@ def test_scale_session_plan_preserves_reference_timing():
     assert plan.target_midi_notes == reference.target_midi_notes
 
 
+def test_multi_note_reference_preserves_timing_in_session_plan():
+    reference = VocalReferenceGenerator(rng=random.Random(9)).generate(
+        VocalExerciseType.INTERVAL_SINGING,
+        root_midi=60,
+    )
+
+    plan = reference.to_session_plan()
+
+    assert len(plan.target_midi_notes) == 2
+    assert plan.note_duration_seconds == reference.note_duration_seconds
+    assert plan.gap_seconds == reference.gap_seconds
+
+
 def test_sustained_note_uses_longer_vocal_target_duration():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE,
