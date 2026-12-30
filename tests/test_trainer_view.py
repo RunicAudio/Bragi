@@ -11,7 +11,8 @@ from unittest.mock import Mock
 
 import flet as ft
 
-from core.app_state import ActiveViewMode, LivePitch, TrainerSubMode
+from core.app_state import ActiveViewMode, TrainerSubMode
+from domain.pitch_data import LivePitch
 from ui.views.trainer_view import TrainerView
 
 

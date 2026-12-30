@@ -31,7 +31,7 @@ from domain.vocal_training import (
     get_curriculum,
 )
 from dsp.audio_engine import AudioEngine
-from dsp.vocal_analysis import VocalPitchAnalysis
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 logger = logging.getLogger("bragi.vocal")
 

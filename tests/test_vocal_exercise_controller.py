@@ -15,7 +15,7 @@ from core.vocal_exercise_controller import (
     VocalExerciseState,
 )
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
-from dsp.vocal_analysis import VocalPitchAnalysis
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 
 class FakeAudioEngine:

@@ -14,7 +14,7 @@ from domain.vocal_reference import VocalReferenceGenerator, VocalScaleType
 from domain.vocal_session import VocalExerciseAttempt
 from domain.vocal_scoring import score_vocal_attempt
 from domain.vocal_training import VocalExerciseType, VocalistLevel
-from dsp.vocal_analysis import VocalPitchAnalysis
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 
 def analysis(
@@ -245,3 +245,18 @@ def test_rejects_attempt_timestamp_alignment_errors():
     )
     with pytest.raises(ValueError, match="equal lengths"):
         score_vocal_attempt(malformed, reference)
+
+
+def test_sustained_note_duration_uses_voiced_capture_intervals_and_gaps():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE, root_midi=60
+    )
+    timestamps = [10.0 + index * 0.1 for index in range(40)]
+    analyses = [analysis(60, voiced=index % 2 == 0) for index in range(40)]
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+    )
+
+    assert result.duration_coverage_score == pytest.approx(50.0, abs=0.01)

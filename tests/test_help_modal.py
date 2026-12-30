@@ -73,6 +73,8 @@ def test_help_covers_player_profiles_and_audio_input_testing():
         in utilities
     )
     assert "Show technical details" in utilities
+    assert "Audio Input opens the Audio Input dialog" in utilities
+    assert "averages a selected stereo pair to mono for pitch detection" in utilities
 
 
 def test_help_explains_vocal_trainer_academic_progression():

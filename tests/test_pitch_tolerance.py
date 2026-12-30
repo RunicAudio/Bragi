@@ -8,7 +8,7 @@
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
 import pytest
 
-from core.app_state import LivePitch
+from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import is_trainer_note_acceptable
 
 

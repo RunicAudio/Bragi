@@ -8,7 +8,6 @@
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
 """Test the Vocal Trainer exercise session controller."""
 
-import numpy as np
 import pytest
 
 from domain.vocal_session import (
@@ -17,17 +16,22 @@ from domain.vocal_session import (
     VocalTrainingSession,
 )
 from domain.vocal_training import VocalExerciseType, VocalistLevel
-from dsp.vocal_analysis import VocalPitchAnalysis, VocalPitchAnalyzer
-
-
-def make_tone(frequency: float = 440.0) -> np.ndarray:
-    sample_rate = 48000
-    times = np.arange(4096) / sample_rate
-    return 0.5 * np.sin(2 * np.pi * frequency * times)
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 
 def make_session() -> VocalTrainingSession:
-    return VocalTrainingSession(analyzer=VocalPitchAnalyzer())
+    return VocalTrainingSession()
+
+
+def make_analysis(*, voiced: bool = True) -> VocalPitchAnalysis:
+    return VocalPitchAnalysis(
+        frequency=440.0 if voiced else 0.0,
+        midi_number=69 if voiced else -1,
+        note_name="A4" if voiced else "--",
+        confidence=0.99 if voiced else 0.0,
+        rms_level=0.2 if voiced else 0.0,
+        is_voiced=voiced,
+    )
 
 
 def make_plan(
@@ -65,9 +69,10 @@ def test_rejects_invalid_level_types():
         VocalTrainingSession(level=1)
 
 
-def test_rejects_non_analyzer_dependency():
-    with pytest.raises(TypeError, match="VocalPitchAnalyzer"):
-        VocalTrainingSession(analyzer=object())
+def test_session_does_not_own_or_construct_a_dsp_analyzer():
+    session = VocalTrainingSession()
+
+    assert not hasattr(session, "analyzer")
 
 
 @pytest.mark.parametrize(
@@ -130,27 +135,29 @@ def test_rejects_invalid_target_duration(duration):
         )
 
 
-def test_cannot_process_frame_without_active_exercise():
+def test_cannot_record_analysis_without_active_exercise():
     with pytest.raises(RuntimeError, match="No active"):
-        make_session().process_frame(make_tone())
+        make_session().record_analysis(make_analysis(), timestamp=10.1)
 
 
-def test_processes_pcm_and_records_analysis():
+def test_records_analysis_results_without_processing_pcm():
     session = make_session()
     session.begin_exercise(make_plan(), started_at=10.0)
+    result = make_analysis()
 
-    result = session.process_frame(make_tone(), timestamp=10.1)
+    session.record_analysis(result, timestamp=10.1)
+    attempt = session.finish_exercise(completed_at=10.2)
 
-    assert isinstance(result, VocalPitchAnalysis)
-    assert result.is_voiced
-    assert result.midi_number == 69
+    assert attempt.analyses == (result,)
+    assert attempt.analysis_timestamps == (10.1,)
+    assert attempt.voiced_frame_count == 1
 
 
 def test_finish_returns_immutable_attempt_with_timing_and_frames():
     session = make_session()
     session.begin_exercise(make_plan(), started_at=10.0)
-    session.process_frame(make_tone(), timestamp=10.1)
-    session.process_frame(np.zeros(4096), timestamp=10.2)
+    session.record_analysis(make_analysis(), timestamp=10.1)
+    session.record_analysis(make_analysis(voiced=False), timestamp=10.2)
 
     attempt = session.finish_exercise(completed_at=11.0)
 
@@ -197,16 +204,16 @@ def test_rejects_non_finite_start_timestamp():
 def test_rejects_backwards_frame_timestamps():
     session = make_session()
     session.begin_exercise(make_plan(), started_at=10.0)
-    session.process_frame(make_tone(), timestamp=10.2)
+    session.record_analysis(make_analysis(), timestamp=10.2)
 
     with pytest.raises(ValueError, match="move backwards"):
-        session.process_frame(make_tone(), timestamp=10.1)
+        session.record_analysis(make_analysis(), timestamp=10.1)
 
 
 def test_rejects_completion_before_last_frame():
     session = make_session()
     session.begin_exercise(make_plan(), started_at=10.0)
-    session.process_frame(make_tone(), timestamp=10.2)
+    session.record_analysis(make_analysis(), timestamp=10.2)
 
     with pytest.raises(ValueError, match="precede"):
         session.finish_exercise(completed_at=10.1)
@@ -215,7 +222,7 @@ def test_rejects_completion_before_last_frame():
 def test_cancel_discards_attempt_and_resets_state():
     session = make_session()
     session.begin_exercise(make_plan(), started_at=10.0)
-    session.process_frame(make_tone(), timestamp=10.1)
+    session.record_analysis(make_analysis(), timestamp=10.1)
     session.cancel_exercise()
 
     assert session.state == VocalSessionState.CANCELLED

@@ -129,3 +129,30 @@ def test_non_increasing_timestamps_reset_temporal_history():
     assert result.is_voiced
     assert result.pitch_stability_cents == 0.0
     assert result.vibrato_rate_hz == 0.0
+
+
+def test_unvoiced_frame_breaks_stability_history():
+    analyzer = VocalPitchAnalyzer()
+    for index in range(15):
+        analyzer.analyze_frame(make_tone(220.0), timestamp=index * 0.05)
+
+    analyzer.analyze_frame(np.zeros(4096), timestamp=0.75)
+    result = analyzer.analyze_frame(make_tone(220.0), timestamp=0.80)
+
+    assert result.is_voiced
+    assert result.pitch_stability_cents == 0.0
+    assert result.vibrato_rate_hz == 0.0
+
+
+def test_irregular_capture_intervals_produce_finite_stability_measurements():
+    analyzer = VocalPitchAnalyzer()
+    timestamp = 0.0
+    results = []
+    for index in range(30):
+        results.append(analyzer.analyze_frame(make_tone(220.0), timestamp=timestamp))
+        timestamp += 0.04 if index % 2 == 0 else 0.06
+
+    assert results[-1].is_voiced
+    assert np.isfinite(results[-1].pitch_stability_cents)
+    assert np.isfinite(results[-1].vibrato_rate_hz)
+    assert np.isfinite(results[-1].vibrato_extent_cents)

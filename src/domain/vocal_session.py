@@ -14,10 +14,9 @@ import math
 import threading
 import time
 
-import numpy as np
 
+from domain.vocal_analysis_data import VocalPitchAnalysis
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
-from dsp.vocal_analysis import VocalPitchAnalysis, VocalPitchAnalyzer
 
 
 class VocalSessionState(str, Enum):
@@ -104,18 +103,16 @@ class VocalExerciseAttempt:
 
 
 class VocalTrainingSession:
-    """Manage exercise state and route PCM frames through a vocal analyzer.
+    """Manage exercise lifecycle and record externally computed analysis results.
 
-    The session does not own microphone capture or decide academic progression.
-    Callers supply PCM frames from the shared AudioEngine and explicitly finish
-    or cancel each attempt.
+    Audio capture and signal processing are owned by the shared audio/DSP
+    services. The session stores analysis results and manages exercise timing.
     """
 
     def __init__(
         self,
         level: VocalistLevel = VocalistLevel.FRESHMAN,
         unlocked_level: VocalistLevel = VocalistLevel.FRESHMAN,
-        analyzer: VocalPitchAnalyzer | None = None,
     ) -> None:
         if not isinstance(level, VocalistLevel):
             raise TypeError("level must be a VocalistLevel")
@@ -123,12 +120,8 @@ class VocalTrainingSession:
             raise TypeError("unlocked_level must be a VocalistLevel")
         if level > unlocked_level:
             raise ValueError("Cannot start a session for a level that is still locked.")
-        if analyzer is not None and not isinstance(analyzer, VocalPitchAnalyzer):
-            raise TypeError("analyzer must be a VocalPitchAnalyzer or None")
-
         self.level = level
         self.unlocked_level = unlocked_level
-        self.analyzer = analyzer or VocalPitchAnalyzer()
         self.state = VocalSessionState.IDLE
         self.active_plan: VocalExercisePlan | None = None
         self._started_at: float | None = None
@@ -156,7 +149,6 @@ class VocalTrainingSession:
         with self._lock:
             if self.state == VocalSessionState.ACTIVE:
                 raise RuntimeError("An exercise is already active.")
-            self.analyzer.reset()
             self.active_plan = plan
             self._started_at = now
             self._last_timestamp = now
@@ -187,26 +179,6 @@ class VocalTrainingSession:
             self._analyses.append(result)
             self._analysis_timestamps.append(now)
             self._last_timestamp = now
-
-    def process_frame(
-        self,
-        pcm_frame: np.ndarray,
-        timestamp: float | None = None,
-    ) -> VocalPitchAnalysis:
-        """Analyze one PCM frame while an exercise is active."""
-        with self._lock:
-            if self.state != VocalSessionState.ACTIVE:
-                raise RuntimeError("No active vocal exercise.")
-            now = time.monotonic() if timestamp is None else float(timestamp)
-            if not math.isfinite(now):
-                raise ValueError("timestamp must be finite.")
-            if self._last_timestamp is not None and now < self._last_timestamp:
-                raise ValueError("Frame timestamps must not move backwards.")
-            result = self.analyzer.analyze_frame(pcm_frame, timestamp=now)
-            self._analyses.append(result)
-            self._analysis_timestamps.append(now)
-            self._last_timestamp = now
-            return result
 
     def finish_exercise(
         self, completed_at: float | None = None
@@ -242,7 +214,6 @@ class VocalTrainingSession:
         with self._lock:
             if self.state != VocalSessionState.ACTIVE:
                 raise RuntimeError("No active vocal exercise.")
-            self.analyzer.reset()
             self.active_plan = None
             self._started_at = None
             self._last_timestamp = None
@@ -255,7 +226,6 @@ class VocalTrainingSession:
         with self._lock:
             if self.state == VocalSessionState.ACTIVE:
                 raise RuntimeError("Finish or cancel the active exercise before reset.")
-            self.analyzer.reset()
             self.active_plan = None
             self._started_at = None
             self._last_timestamp = None

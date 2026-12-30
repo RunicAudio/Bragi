@@ -14,6 +14,7 @@ import time
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
+from core.persistence_ports import VocalTrainingPersistencePort
 
 from core.vocal_exercise_controller import (
     VocalExerciseController,
@@ -27,7 +28,7 @@ from domain.vocal_training import (
     get_curriculum,
 )
 from dsp.audio_engine import AudioEngine
-from dsp.vocal_analysis import VocalPitchAnalysis
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 logger = logging.getLogger("bragi.ui")
 
@@ -35,12 +36,16 @@ logger = logging.getLogger("bragi.ui")
 class VocalTrainerView(ft.Container):
     """Show the vocalist curriculum and run Freshman exercises on shared audio."""
 
-    def __init__(self, app_state: AppState | None = None) -> None:
+    def __init__(
+        self,
+        app_state: AppState | None = None,
+        persistence_port: VocalTrainingPersistencePort | None = None,
+    ) -> None:
         super().__init__()
         self.expand = True
         self.padding = 20
         self.app_state = app_state or AppState.get_instance()
-        self.db_manager = self.app_state.db
+        self.persistence = persistence_port or self.app_state.db
         self.player_id = self.app_state.active_player_id
         self.selected_level = VocalistLevel.FRESHMAN
         self.unlocked_level = VocalistLevel.FRESHMAN
@@ -131,7 +136,7 @@ class VocalTrainerView(ft.Container):
         self.unlocked_level = VocalistLevel.FRESHMAN
         self._saved_exercise_scores = {}
         try:
-            progress = self.db_manager.get_vocal_training_progress(
+            progress = self.persistence.get_vocal_training_progress(
                 player_id=self.player_id
             )
             unlocked = VocalistLevel(progress["unlocked_level"])
@@ -140,7 +145,7 @@ class VocalTrainerView(ft.Container):
                 selected = unlocked
             self.unlocked_level = unlocked
             self.selected_level = selected
-            self._saved_exercise_scores = self.db_manager.get_vocal_best_scores(
+            self._saved_exercise_scores = self.persistence.get_vocal_best_scores(
                 level=selected,
                 player_id=self.player_id,
             )
@@ -606,11 +611,11 @@ class VocalTrainerView(ft.Container):
             self._safe_update()
             return
         try:
-            saved_scores = self.db_manager.get_vocal_best_scores(
+            saved_scores = self.persistence.get_vocal_best_scores(
                 level=level,
                 player_id=self.player_id,
             )
-            self.db_manager.set_vocal_training_level(
+            self.persistence.set_vocal_training_level(
                 level,
                 player_id=self.player_id,
             )

@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from core.app_state import ActiveViewMode, AppState
+from core.persistence_ports import EarTrainingPersistencePort
 from domain.ear_training_engine import (
     LEVEL_EXERCISES,
     EarTrainingAnswerValidator,
@@ -46,9 +47,10 @@ class EarTrainingSession:
         app_state: AppState | None = None,
         sample_player: SamplePlayer | None = None,
         question_generator: EarTrainingQuestionGenerator | None = None,
+        persistence_port: EarTrainingPersistencePort | None = None,
     ) -> None:
         self.app_state = app_state or AppState.get_instance()
-        self.db = self.app_state.db
+        self.persistence = persistence_port or self.app_state.db
 
         self.sample_player = (
             sample_player
@@ -79,7 +81,9 @@ class EarTrainingSession:
     # Load and update player progress.
 
     def _load_progress(self) -> None:
-        progress = self.db.get_ear_training_progress(player_id=self._loaded_player_id)
+        progress = self.persistence.get_ear_training_progress(
+            player_id=self._loaded_player_id
+        )
 
         self.current_level = EarTrainingLevel(progress["current_level"])
         self.unlocked_level = progress["unlocked_level"]
@@ -126,7 +130,7 @@ class EarTrainingSession:
         self.current_level = selected_level
         self.selected_exercise = None
 
-        self.db.update_ear_training_progress(
+        self.persistence.update_ear_training_progress(
             current_level=self.current_level.value,
             unlocked_level=self.unlocked_level,
             player_id=self._loaded_player_id,
@@ -177,7 +181,7 @@ class EarTrainingSession:
             self.current_level == EarTrainingLevel.FOUNDATIONS
             and question.exercise_type in introductory_exercises
         ):
-            attempts = self.db.get_ear_training_attempts(
+            attempts = self.persistence.get_ear_training_attempts(
                 player_id=self._loaded_player_id,
                 level=self.current_level.value,
                 exercise_type=question.exercise_type.value,
@@ -471,7 +475,7 @@ class EarTrainingSession:
         if level >= 4:
             return
 
-        attempts = self.db.get_ear_training_attempts(
+        attempts = self.persistence.get_ear_training_attempts(
             player_id=self._loaded_player_id,
             limit=20,
             level=level,
@@ -488,7 +492,7 @@ class EarTrainingSession:
                 level + 1,
             )
 
-        self.db.update_ear_training_progress(
+        self.persistence.update_ear_training_progress(
             current_level=self.current_level.value,
             unlocked_level=self.unlocked_level,
             player_id=self._loaded_player_id,

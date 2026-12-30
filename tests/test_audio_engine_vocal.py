@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from core.app_state import LivePitch
+from domain.pitch_data import LivePitch
 from dsp.audio_engine import AudioEngine
 
 
@@ -32,14 +32,6 @@ def audio_engine(monkeypatch):
         }
     ]
     monkeypatch.setattr(
-        "dsp.audio_engine.AppState.get_instance",
-        lambda: fake_state,
-    )
-    monkeypatch.setattr(
-        "dsp.audio_engine.DatabaseManager.get_instance",
-        lambda: fake_db,
-    )
-    monkeypatch.setattr(
         "dsp.audio_engine.sd.query_devices",
         lambda *args, **kwargs: devices if not args else devices[args[0]],
     )
@@ -49,7 +41,10 @@ def audio_engine(monkeypatch):
     )
     monkeypatch.setattr("dsp.audio_engine.sd.default.device", [0, -1])
 
-    engine = AudioEngine()
+    engine = AudioEngine(
+        settings_port=fake_db,
+        live_pitch_publisher=fake_state.update_live_pitch,
+    )
     yield engine
     engine.stop()
 
@@ -58,7 +53,7 @@ class TestVocalAnalysisIntegration:
     def test_vocal_listener_receives_shared_pcm_from_dsp_worker(
         self, audio_engine, monkeypatch
     ):
-        from dsp.vocal_analysis import VocalPitchAnalysis
+        from domain.vocal_analysis_data import VocalPitchAnalysis
 
         monkeypatch.setattr(
             audio_engine.pitch_tracker,

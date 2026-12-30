@@ -183,9 +183,12 @@ class TestFrequencyToNoteInfo:
         assert pitch_class == 9
         assert cents == pytest.approx(cents_offset, abs=0.001)
 
-    def test_invalid_nonpositive_frequencies(self):
-        assert MusicTheory.frequency_to_note_info(0) == ("--", -1, 0.0)
-        assert MusicTheory.frequency_to_note_info(-100) == ("--", -1, 0.0)
+    @pytest.mark.parametrize(
+        "frequency", [0, -100, float("nan"), float("inf"), -float("inf"), True, "440"]
+    )
+    def test_invalid_frequencies_return_sentinel(self, frequency):
+        assert MusicTheory.frequency_to_note_info(frequency) == ("--", -1, 0.0)
+        assert MusicTheory.frequency_to_midi_number(frequency) is None
 
 
 def test_frequency_conversion_supports_flat_notation():
@@ -231,3 +234,35 @@ class TestPianoMidiFoundation:
     def test_midi_to_frequency_rejects_invalid_input(self, invalid):
         with pytest.raises(ValueError):
             MusicTheory.midi_number_to_frequency(invalid)
+
+
+@pytest.mark.parametrize(
+    "midi_position,expected_midi",
+    [
+        (69.5, 70),  # Halfway between A4 (69) and A#4 (70): even upper note.
+        (70.5, 70),  # Halfway between A#4 (70) and B4 (71): even lower note.
+    ],
+)
+def test_frequency_to_midi_uses_ties_to_even_at_semitone_midpoints(
+    midi_position, expected_midi
+):
+    frequency = 440.0 * (2 ** ((midi_position - 69) / 12))
+
+    assert MusicTheory.frequency_to_midi_number(frequency) == expected_midi
+
+
+@pytest.mark.parametrize(
+    "midi_position,expected_note",
+    [
+        (69.5, "A#"),
+        (70.5, "A#"),
+    ],
+)
+def test_frequency_to_note_info_uses_ties_to_even_at_semitone_midpoints(
+    midi_position, expected_note
+):
+    frequency = 440.0 * (2 ** ((midi_position - 69) / 12))
+
+    note_name, _, _ = MusicTheory.frequency_to_note_info(frequency)
+
+    assert note_name == expected_note

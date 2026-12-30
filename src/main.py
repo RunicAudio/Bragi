@@ -50,6 +50,11 @@ async def main(page: ft.Page) -> None:
 
     # Create the shared application state and the main page layout.
     app_state = AppState.get_instance()
+    # Establish injected audio dependencies before views request the singleton.
+    audio_engine = AudioEngine.get_instance(
+        settings_port=app_state.db,
+        live_pitch_publisher=app_state.update_live_pitch,
+    )
     shell = AppShell(page)
     page.add(shell)
 
@@ -58,9 +63,9 @@ async def main(page: ft.Page) -> None:
     trainer_view = TrainerView()
     keyboard_view = KeyboardView()
     tuner_view = TunerView()
-    ear_view = EarTrainingView()
-    analytics_view = AnalyticsView()
-    vocal_trainer_view = VocalTrainerView()
+    ear_view = EarTrainingView(persistence_port=app_state.db)
+    analytics_view = AnalyticsView(persistence_port=app_state.db)
+    vocal_trainer_view = VocalTrainerView(persistence_port=app_state.db)
 
     last_routed_view = None
 
@@ -106,7 +111,6 @@ async def main(page: ft.Page) -> None:
     route_view()
 
     # Start audio input after the page and its views are ready.
-    audio_engine = AudioEngine.get_instance()
     audio_engine.set_ui_page(page)
     audio_engine.start()
 

@@ -9,29 +9,13 @@
 """Analyze vocal fundamentals and temporal pitch behavior independently of capture."""
 
 from collections import deque
-from dataclasses import dataclass
 import math
 import time
 
 import numpy as np
 
 from domain.music_theory import MusicTheory
-
-
-@dataclass(frozen=True)
-class VocalPitchAnalysis:
-    """One vocal analysis frame and its recent temporal measurements."""
-
-    frequency: float = 0.0
-    midi_number: int = -1
-    note_name: str = "--"
-    cents_deviation: float = 0.0
-    confidence: float = 0.0
-    rms_level: float = 0.0
-    is_voiced: bool = False
-    pitch_stability_cents: float = 0.0
-    vibrato_rate_hz: float = 0.0
-    vibrato_extent_cents: float = 0.0
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 
 class VocalPitchAnalyzer:
@@ -80,7 +64,7 @@ class VocalPitchAnalyzer:
         self.rms_threshold = float(rms_threshold)
         self.confidence_threshold = float(confidence_threshold)
         self.history_seconds = float(history_seconds)
-        self._history: deque[tuple[float, float]] = deque()
+        self._history: deque[tuple[float, float | None]] = deque()
 
     def reset(self) -> None:
         """Clear temporal measurements, for example after changing exercises."""
@@ -100,13 +84,21 @@ class VocalPitchAnalyzer:
         if not np.all(np.isfinite(samples)):
             raise ValueError("Audio frame must contain only finite samples.")
 
+        now = time.monotonic() if timestamp is None else float(timestamp)
+        if not math.isfinite(now):
+            raise ValueError("timestamp must be finite.")
+        if self._history and now <= self._history[-1][0]:
+            self._history.clear()
+
         centered = samples - np.mean(samples)
         rms = float(np.sqrt(np.mean(centered * centered)))
         if rms < self.rms_threshold:
+            self._append_history(now, None)
             return VocalPitchAnalysis(rms_level=rms)
 
         frequency, confidence = self._estimate_fundamental(centered)
         if frequency <= 0 or confidence < self.confidence_threshold:
+            self._append_history(now, None)
             return VocalPitchAnalysis(
                 confidence=confidence,
                 rms_level=rms,
@@ -120,17 +112,7 @@ class VocalPitchAnalyzer:
                 rms_level=rms,
             )
 
-        now = time.monotonic() if timestamp is None else float(timestamp)
-        if not math.isfinite(now):
-            raise ValueError("timestamp must be finite.")
-        if self._history and now <= self._history[-1][0]:
-            self._history.clear()
-
-        self._history.append((now, float(midi_number * 100 + cents)))
-        cutoff = now - self.history_seconds
-        while self._history and self._history[0][0] < cutoff:
-            self._history.popleft()
-
+        self._append_history(now, float(midi_number * 100 + cents))
         stability, vibrato_rate, vibrato_extent = self._measure_pitch_behavior()
         return VocalPitchAnalysis(
             frequency=float(frequency),
@@ -208,25 +190,67 @@ class VocalPitchAnalyzer:
         confidence = float(np.clip(1.0 - normalized[lag], 0.0, 1.0))
         return float(frequency), confidence
 
+    def _append_history(self, timestamp: float, pitch_cents: float | None) -> None:
+        """Record voiced and unvoiced frames so gaps remain visible."""
+        self._history.append((timestamp, pitch_cents))
+        cutoff = timestamp - self.history_seconds
+        while self._history and self._history[0][0] < cutoff:
+            self._history.popleft()
+
     def _measure_pitch_behavior(self) -> tuple[float, float, float]:
-        """Estimate detrended stability and intentional-rate pitch modulation."""
+        """Measure the latest continuous voiced segment on a uniform time grid."""
         if len(self._history) < 12:
             return 0.0, 0.0, 0.0
 
-        times = np.asarray([item[0] for item in self._history], dtype=np.float64)
-        pitches = np.asarray([item[1] for item in self._history], dtype=np.float64)
-        intervals = np.diff(times)
-        interval = float(np.median(intervals))
+        all_times = np.asarray([item[0] for item in self._history], dtype=np.float64)
+        intervals = np.diff(all_times)
+        positive_intervals = intervals[intervals > 0]
+        if positive_intervals.size == 0:
+            return 0.0, 0.0, 0.0
+        nominal_interval = float(np.median(positive_intervals))
+        if nominal_interval <= 0:
+            return 0.0, 0.0, 0.0
+
+        segments: list[list[tuple[float, float]]] = []
+        current: list[tuple[float, float]] = []
+        previous_time: float | None = None
+        for frame_time, pitch in self._history:
+            gap = (
+                previous_time is not None
+                and frame_time - previous_time > 1.5 * nominal_interval
+            )
+            if pitch is None or gap:
+                if current:
+                    segments.append(current)
+                    current = []
+            if pitch is not None:
+                current.append((frame_time, pitch))
+            previous_time = frame_time
+        if current:
+            segments.append(current)
+
+        if not segments or len(segments[-1]) < 12:
+            return 0.0, 0.0, 0.0
+
+        segment = segments[-1]
+        times = np.asarray([item[0] for item in segment], dtype=np.float64)
+        pitches = np.asarray([item[1] for item in segment], dtype=np.float64)
+        sample_count = max(
+            12, int(round((times[-1] - times[0]) / nominal_interval)) + 1
+        )
+        uniform_times = np.linspace(times[0], times[-1], sample_count)
+        pitches = np.interp(uniform_times, times, pitches)
+        interval = float(np.median(np.diff(uniform_times)))
         if interval <= 0:
             return 0.0, 0.0, 0.0
 
-        sample_rate = 1.0 / interval
-        if sample_rate < 18.0:
-            return float(np.std(pitches)), 0.0, 0.0
-
-        relative_times = times - times[0]
+        relative_times = uniform_times - uniform_times[0]
         trend = np.polyval(np.polyfit(relative_times, pitches, 1), relative_times)
         detrended = pitches - trend
+        sample_rate = 1.0 / interval
+        if sample_rate < 18.0:
+            return float(np.std(detrended)), 0.0, 0.0
+
         window = np.hanning(len(detrended))
         spectrum = np.abs(np.fft.rfft(detrended * window))
         frequencies = np.fft.rfftfreq(len(detrended), d=interval)

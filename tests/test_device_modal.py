@@ -18,7 +18,7 @@ class FakeAudioEngine:
 
     def __init__(self):
         self.device_key = self.SYSTEM_DEFAULT_DEVICE_KEY
-        self.asio_input_channels = []
+        self.input_channels = [0]
         self.recommended = [
             {
                 "id": 1,
@@ -63,8 +63,17 @@ class FakeAudioEngine:
             "is_system_default": True,
         }
 
-    def get_asio_input_channel_options(self):
-        return []
+    def get_input_channel_options(self):
+        return [
+            ("0", "Mono — Input 1"),
+            ("1", "Mono — Input 2"),
+            ("0,1", "Stereo — Inputs 1 + 2"),
+            ("2,3", "Stereo — Inputs 3 + 4"),
+        ]
+
+    def set_input_channels(self, selectors):
+        self.input_channels = list(selectors)
+        return True
 
     def get_selected_device_details(self):
         return {
@@ -147,3 +156,66 @@ def test_audio_input_modal_content_is_viewport_constrained_and_scrollable(
     assert modal.content.max_width == 430
     assert modal.content.max_height == 520
     assert modal.content.content.scroll == ft.ScrollMode.AUTO
+
+
+def test_generic_channel_selector_is_available_for_non_asio_devices(monkeypatch):
+    modal = _make_modal(monkeypatch)
+
+    modal._populate_devices()
+
+    assert modal.input_channels_container.visible is True
+    assert modal.input_channels_dropdown.label == "Input channel routing"
+    assert modal.input_channels_dropdown.value == "0"
+    assert [option.key for option in modal.input_channels_dropdown.options] == [
+        "0",
+        "1",
+        "0,1",
+        "2,3",
+    ]
+
+
+def test_generic_channel_selection_uses_engine_api(monkeypatch):
+    from types import SimpleNamespace
+
+    modal = _make_modal(monkeypatch)
+    modal.input_channels_dropdown.value = "2,3"
+
+    modal._on_input_channels_changed(
+        SimpleNamespace(control=modal.input_channels_dropdown)
+    )
+
+    assert modal.audio_engine.input_channels == [2, 3]
+    assert modal.input_channels_dropdown.value == "2,3"
+
+
+def test_channel_selector_hides_when_device_has_no_selectable_inputs(monkeypatch):
+    modal = _make_modal(monkeypatch)
+    modal.audio_engine.get_input_channel_options = lambda: []
+
+    modal._populate_devices()
+
+    assert modal.input_channels_container.visible is False
+
+
+def test_asio_devices_use_the_same_generic_channel_selector(monkeypatch):
+    modal = _make_modal(monkeypatch)
+    modal.audio_engine.device_key = "ASIO|Studio Interface|4ch"
+    modal.audio_engine.input_channels = [0, 1]
+
+    modal._populate_devices()
+
+    assert modal.input_channels_container.visible is True
+    assert modal.input_channels_dropdown.value == "0,1"
+
+
+def test_failed_generic_channel_change_restores_current_selection(monkeypatch):
+    from types import SimpleNamespace
+
+    modal = _make_modal(monkeypatch)
+    modal.audio_engine.set_input_channels = lambda _selectors: False
+
+    modal._on_input_channels_changed(
+        SimpleNamespace(control=SimpleNamespace(value="2,3"))
+    )
+
+    assert modal.input_channels_dropdown.value == "0"

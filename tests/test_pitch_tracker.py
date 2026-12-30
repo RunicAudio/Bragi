@@ -170,6 +170,9 @@ def test_tracks_consecutive_frequency_changes():
         80.0,
         1000.0,
         1050.0,
+        1108.73,  # C#6
+        1318.51,  # E6, the highest standard guitar open-string octave note
+        1318.51,  # E6, the standard 24-fret guitar ceiling
     ],
 )
 def test_pitch_detection_near_frequency_boundaries(frequency):
@@ -359,3 +362,92 @@ def test_default_tracker_detects_low_bass_strings(frequency):
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+
+@pytest.mark.parametrize("sample_rate", [0, -1, 48000.0, True, "48000", float("inf")])
+def test_rejects_invalid_sample_rate(sample_rate):
+    with pytest.raises(ValueError):
+        PitchTracker(sample_rate=sample_rate)
+
+
+@pytest.mark.parametrize(
+    "min_freq,max_freq",
+    [
+        (0, 1000),
+        (-1, 1000),
+        (100, 100),
+        (200, 100),
+        (float("nan"), 1000),
+        (27, float("inf")),
+        (True, 1000),
+        ("27", 1000),
+    ],
+)
+def test_rejects_invalid_frequency_limits(min_freq, max_freq):
+    with pytest.raises(ValueError):
+        PitchTracker(min_freq=min_freq, max_freq=max_freq)
+
+
+@pytest.mark.parametrize("frequency", [100.0, 500.0])
+def test_pitch_detection_includes_exact_configured_frequency_boundaries(frequency):
+    sample_rate = 48000
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+    tracker = PitchTracker(sample_rate=sample_rate, min_freq=100.0, max_freq=500.0)
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert not result.is_silent
+    assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+
+@pytest.mark.parametrize("frequency", [90.0, 510.0])
+def test_pitch_detection_rejects_frequencies_outside_configured_boundaries(frequency):
+    sample_rate = 48000
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+    tracker = PitchTracker(sample_rate=sample_rate, min_freq=100.0, max_freq=500.0)
+
+    result = tracker.process_frame(signal.astype(np.float32))
+
+    assert result.is_silent
+
+
+def test_rejects_frequency_limit_at_or_above_nyquist():
+    with pytest.raises(ValueError, match="Nyquist"):
+        PitchTracker(sample_rate=48000, max_freq=24000)
+
+
+def test_sample_rate_update_rejects_max_frequency_at_nyquist():
+    tracker = PitchTracker(sample_rate=48000, max_freq=1050)
+    with pytest.raises(ValueError, match="Nyquist"):
+        tracker.set_sample_rate(2100)
+
+
+@pytest.mark.parametrize("frequency", [1396.91, 1500.0])  # F6 and above
+def test_default_pitch_tracker_rejects_notes_above_e6(frequency):
+    sample_rate = 48000
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+
+    result = PitchTracker(sample_rate=sample_rate).process_frame(
+        signal.astype(np.float32)
+    )
+
+    assert result.is_silent
+
+
+def test_pitch_tracker_detects_c_sharp_6():
+    sample_rate = 48000
+    frequency = 1108.73
+    time = np.arange(4096) / sample_rate
+    signal = 0.5 * np.sin(2 * np.pi * frequency * time)
+
+    result = PitchTracker(sample_rate=sample_rate).process_frame(
+        signal.astype(np.float32)
+    )
+
+    assert not result.is_silent
+    assert result.note_name == "C#"
+    assert result.midi_number == 85
+    assert result.frequency == pytest.approx(frequency, rel=0.01)

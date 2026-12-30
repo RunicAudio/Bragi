@@ -43,6 +43,7 @@ class KeyboardVisualizer(ft.Container):
         self.display_width = 0.0
         self.white_key_width = 0.0
         self.black_key_width = 0.0
+        self.left_key_offset = 0.0
         self.keyboard_width = 0.0
         self.keyboard_height = float(self.KEYBOARD_HEIGHT)
         self.black_key_height = float(self.BLACK_KEY_HEIGHT)
@@ -72,7 +73,12 @@ class KeyboardVisualizer(ft.Container):
         self.white_key_width = white_key_width
         scale = white_key_width / self.MAX_WHITE_KEY_WIDTH
         self.black_key_width = white_key_width * 0.62
-        self.keyboard_width = self.white_key_count * white_key_width
+        self.left_key_offset = (
+            self.black_key_width / 2 if self.keys and self.keys[0].is_black else 0.0
+        )
+        self.keyboard_width = (
+            self.white_key_count * white_key_width + self.left_key_offset
+        )
         self.keyboard_height = self.KEYBOARD_HEIGHT * scale
         self.black_key_height = self.BLACK_KEY_HEIGHT * scale
         self.width = self.keyboard_width
@@ -157,7 +163,7 @@ class KeyboardVisualizer(ft.Container):
             if key.is_black:
                 continue
 
-            left = key.white_key_index * self.white_key_width
+            left = key.white_key_index * self.white_key_width + self.left_key_offset
             self.key_positions[key.midi_number] = left
             selected = key.midi_number == self.selected_midi_number
             is_root = key.midi_number % 12 == self.root_pitch_class
@@ -201,8 +207,10 @@ class KeyboardVisualizer(ft.Container):
                 continue
 
             left = (
-                key.white_key_index + 1
-            ) * self.white_key_width - self.black_key_width / 2
+                (key.white_key_index + 1) * self.white_key_width
+                - self.black_key_width / 2
+                + self.left_key_offset
+            )
             self.key_positions[key.midi_number] = left
             selected = key.midi_number == self.selected_midi_number
             is_root = key.midi_number % 12 == self.root_pitch_class
