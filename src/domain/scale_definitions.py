@@ -32,11 +32,19 @@ class ScaleDefinition:
     def __init__(self, root_note: str, scale_type: ScaleType):
         from domain.music_theory import MusicTheory
 
+        if not isinstance(root_note, str):
+            raise TypeError("root_note must be a string.")
         self.root_note = root_note.strip().upper()
-        self.scale_type = scale_type
         self.root_pitch_class = MusicTheory.note_to_pitch_class(self.root_note)
+        if self.root_pitch_class < 0:
+            raise ValueError(f"Invalid scale root note: {root_note!r}")
 
-        offsets = SCALE_FORMULAS.get(scale_type, [0, 2, 4, 5, 7, 9, 11])
+        try:
+            self.scale_type = ScaleType(scale_type)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Unsupported scale type: {scale_type!r}") from exc
+
+        offsets = SCALE_FORMULAS[self.scale_type]
         self.pitch_classes: set[int] = {
             (self.root_pitch_class + offset) % 12 for offset in offsets
         }
