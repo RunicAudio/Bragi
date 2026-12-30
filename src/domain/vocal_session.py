@@ -71,7 +71,9 @@ class VocalExercisePlan:
             raise ValueError("Gap duration must be a finite non-negative number.")
         if len(self.target_midi_notes) > 1:
             if self.note_duration_seconds is None:
-                raise ValueError("Multi-note exercises require note timing information.")
+                raise ValueError(
+                    "Multi-note exercises require note timing information."
+                )
         elif self.note_duration_seconds is not None or self.gap_seconds != 0:
             raise ValueError("Single-note exercises cannot define per-note timing.")
 
