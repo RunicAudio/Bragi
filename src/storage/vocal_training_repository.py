@@ -16,6 +16,7 @@ import time
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
+from domain import vocal_progression
 from domain.vocal_progression import VocalAssessmentResult
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 
@@ -113,7 +114,10 @@ class VocalTrainingRepository:
             ).fetchone()
             if row is None:
                 raise ValueError("Vocal Training progress not found.")
-            if int(level) > row["unlocked_level"]:
+            if (
+                not vocal_progression.TESTING_ACCESS_ENABLED
+                and int(level) > row["unlocked_level"]
+            ):
                 raise ValueError("Cannot select a locked Vocal Trainer level.")
             conn.execute(
                 """
@@ -225,7 +229,10 @@ class VocalTrainingRepository:
             ).fetchone()
             if progress is None:
                 raise ValueError("Vocal Training progress not found.")
-            if int(level) > progress["unlocked_level"]:
+            if (
+                not vocal_progression.TESTING_ACCESS_ENABLED
+                and int(level) > progress["unlocked_level"]
+            ):
                 raise ValueError(
                     "Cannot record an attempt for a locked Vocal Trainer level."
                 )
