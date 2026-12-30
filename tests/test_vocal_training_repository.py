@@ -19,6 +19,7 @@ from domain.vocal_training import (
     FRESHMAN_EXERCISES,
     VocalExerciseType,
     VocalistLevel,
+    get_curriculum,
 )
 from storage.db_manager import DatabaseManager
 
@@ -257,10 +258,15 @@ def test_vocal_progress_and_scores_survive_database_reinitialization(
     assert reopened.get_vocal_assessments()[0]["passed"] is True
 
 
-def test_testing_access_records_higher_level_assessment_without_persisting_unlock(db):
+def test_testing_access_records_higher_level_assessment_without_persisting_unlock(
+    db,
+):
     result = evaluate_vocal_assessment(
         VocalistLevel.SENIOR,
-        {exercise: 90.0 for exercise in get_curriculum(VocalistLevel.SENIOR).required_exercises},
+        {
+            exercise: 90.0
+            for exercise in get_curriculum(VocalistLevel.SENIOR).required_exercises
+        },
         unlocked_level=VocalistLevel.SENIOR,
     )
 
@@ -271,6 +277,7 @@ def test_testing_access_records_higher_level_assessment_without_persisting_unloc
     assert saved["passed"] is True
     assert saved["unlocked_level"] == VocalistLevel.FRESHMAN
     assert db.get_vocal_training_progress()["unlocked_level"] == 1
+
 
 def test_incomplete_assessment_is_recorded_as_failed(db):
     result = evaluate_vocal_assessment(
