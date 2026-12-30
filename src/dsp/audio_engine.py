@@ -15,7 +15,7 @@ import queue
 import sys
 import threading
 import time
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Protocol
 
 import numpy as np
 
@@ -27,7 +27,6 @@ if sys.platform == "win32":
 
 import sounddevice as sd
 
-from core.persistence_ports import AudioSettingsPort
 from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from domain.vocal_analysis_data import VocalPitchAnalysis
@@ -39,6 +38,14 @@ from dsp.pitch_tracker import PitchTracker
 from dsp.vocal_analysis import VocalPitchAnalyzer
 
 logger = logging.getLogger("bragi.audio")
+
+
+class AudioSettingsPort(Protocol):
+    """Settings capability consumed by the audio engine."""
+
+    def get_setting(self, key: str, default: str | None = None) -> str | None: ...
+
+    def set_setting(self, key: str, value: str) -> None: ...
 
 
 class _InMemoryAudioSettings:
