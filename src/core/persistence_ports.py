@@ -51,14 +51,6 @@ class HeroBossProgress(Protocol):
     consecutive_arpeggios: int
 
 
-class AudioSettingsPort(Protocol):
-    """Persistence required by audio-device configuration."""
-
-    def get_setting(self, key: str, default: str | None = None) -> str | None: ...
-
-    def set_setting(self, key: str, value: str) -> None: ...
-
-
 class PlayerManagementPort(Protocol):
     """Player selection and account lifecycle persistence."""
 
