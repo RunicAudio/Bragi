@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from core.app_state import LivePitch
+from domain.pitch_data import LivePitch
 from dsp.audio_engine import AudioEngine
 
 
