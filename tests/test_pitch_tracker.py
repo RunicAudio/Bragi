@@ -359,3 +359,39 @@ def test_default_tracker_detects_low_bass_strings(frequency):
 
     assert not result.is_silent
     assert result.frequency == pytest.approx(frequency, rel=0.03)
+
+
+
+@pytest.mark.parametrize("sample_rate", [0, -1, 48000.0, True, "48000", float("inf")])
+def test_rejects_invalid_sample_rate(sample_rate):
+    with pytest.raises(ValueError):
+        PitchTracker(sample_rate=sample_rate)
+
+
+@pytest.mark.parametrize(
+    "min_freq,max_freq",
+    [
+        (0, 1000),
+        (-1, 1000),
+        (100, 100),
+        (200, 100),
+        (float("nan"), 1000),
+        (27, float("inf")),
+        (True, 1000),
+        ("27", 1000),
+    ],
+)
+def test_rejects_invalid_frequency_limits(min_freq, max_freq):
+    with pytest.raises(ValueError):
+        PitchTracker(min_freq=min_freq, max_freq=max_freq)
+
+
+def test_rejects_frequency_limit_at_or_above_nyquist():
+    with pytest.raises(ValueError, match="Nyquist"):
+        PitchTracker(sample_rate=48000, max_freq=24000)
+
+
+def test_sample_rate_update_rejects_max_frequency_at_nyquist():
+    tracker = PitchTracker(sample_rate=48000, max_freq=1050)
+    with pytest.raises(ValueError, match="Nyquist"):
+        tracker.set_sample_rate(2100)
