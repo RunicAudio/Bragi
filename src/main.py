@@ -63,9 +63,9 @@ async def main(page: ft.Page) -> None:
     trainer_view = TrainerView()
     keyboard_view = KeyboardView()
     tuner_view = TunerView()
-    ear_view = EarTrainingView()
-    analytics_view = AnalyticsView()
-    vocal_trainer_view = VocalTrainerView()
+    ear_view = EarTrainingView(persistence_port=app_state.db)
+    analytics_view = AnalyticsView(persistence_port=app_state.db)
+    vocal_trainer_view = VocalTrainerView(persistence_port=app_state.db)
 
     last_routed_view = None
 
