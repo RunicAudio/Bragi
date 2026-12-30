@@ -32,10 +32,6 @@ def audio_engine(monkeypatch):
         }
     ]
     monkeypatch.setattr(
-        "dsp.audio_engine.AppState.get_instance",
-        lambda: fake_state,
-    )
-    monkeypatch.setattr(
         "dsp.audio_engine.sd.query_devices",
         lambda *args, **kwargs: devices if not args else devices[args[0]],
     )
@@ -45,7 +41,10 @@ def audio_engine(monkeypatch):
     )
     monkeypatch.setattr("dsp.audio_engine.sd.default.device", [0, -1])
 
-    engine = AudioEngine(settings_port=fake_db, live_pitch_publisher=fake_state.update_live_pitch)
+    engine = AudioEngine(
+        settings_port=fake_db,
+        live_pitch_publisher=fake_state.update_live_pitch,
+    )
     yield engine
     engine.stop()
 
