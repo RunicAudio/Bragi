@@ -17,9 +17,9 @@ Bragi includes:
 
 Trainer and Tuner currently focus on configured fretted-string instruments. Vocal Trainer uses a microphone or selected audio input to assess singing. Its Freshman exercise workspace is currently playable; higher-level curricula are visible, but their guided exercises are not yet available. Study supports keyboard and configured fretboard exploration. Direct keyboard MIDI input and keyboard-specific exercise tracking are planned for a later stage. Ear Training can be used without an instrument connected.
 
-**Current version: 1.0.2**
+**Current version: 1.0.3**
 
-## What's New in v1.0.2
+## Previous Release Highlights (v1.0.2)
 
 Since v1.0.0, Bragi has received improvements to audio setup, device compatibility, and the user interface.
 
@@ -309,7 +309,7 @@ Bragi supports compatible ASIO audio interfaces on Windows. You must have the in
 When you select an ASIO device, you can choose which input channels Bragi uses:
 
 - **Mono:** choose one input channel.
-- **Stereo:** choose two different input channels.
+- **Stereo:** choose two different input channels. Bragi averages the selected pair to mono for pitch detection.
 
 The available channels depend on the selected interface and its driver. Bragi remembers the channel selection separately for each ASIO device.
 
