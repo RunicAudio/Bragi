@@ -15,8 +15,8 @@ import threading
 import time
 
 
-from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 from domain.vocal_analysis_data import VocalPitchAnalysis
+from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 
 
 class VocalSessionState(str, Enum):
@@ -214,7 +214,6 @@ class VocalTrainingSession:
         with self._lock:
             if self.state != VocalSessionState.ACTIVE:
                 raise RuntimeError("No active vocal exercise.")
-            self.analyzer.reset()
             self.active_plan = None
             self._started_at = None
             self._last_timestamp = None
@@ -227,7 +226,6 @@ class VocalTrainingSession:
         with self._lock:
             if self.state == VocalSessionState.ACTIVE:
                 raise RuntimeError("Finish or cancel the active exercise before reset.")
-            self.analyzer.reset()
             self.active_plan = None
             self._started_at = None
             self._last_timestamp = None
