@@ -27,6 +27,7 @@ if sys.platform == "win32":
 
 import sounddevice as sd
 
+from core.persistence_ports import AudioSettingsPort
 from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from dsp.chromagram import ChromagramAnalyzer
@@ -308,7 +309,7 @@ class AudioEngine:
             logger.warning("No input devices are currently available.")
             return
 
-        saved_key = self.db.get_setting("audio_input_device")
+        saved_key = self.settings.get_setting("audio_input_device")
 
         selected_device = None
 
@@ -612,10 +613,10 @@ class AudioEngine:
             if max_channels < 1:
                 return
             setting_key = self._input_channels_setting_key()
-            saved_value = self.db.get_setting(setting_key) if setting_key else None
+            saved_value = self.settings.get_setting(setting_key) if setting_key else None
             if not saved_value and host_api_name.casefold() == "asio":
                 legacy_key = self._asio_channels_setting_key()
-                saved_value = self.db.get_setting(legacy_key) if legacy_key else None
+                saved_value = self.settings.get_setting(legacy_key) if legacy_key else None
 
             config = AudioInputConfig.parse(saved_value)
             if config is not None:
@@ -696,11 +697,11 @@ class AudioEngine:
         setting_key = self._input_channels_setting_key()
         if setting_key:
             serialized = config.serialize()
-            self.db.set_setting(setting_key, serialized)
+            self.settings.set_setting(setting_key, serialized)
             if host_api_name.casefold() == "asio":
                 legacy_key = self._asio_channels_setting_key()
                 if legacy_key:
-                    self.db.set_setting(legacy_key, serialized)
+                    self.settings.set_setting(legacy_key, serialized)
         logger.info(
             "Audio input channels set to %s.", [channel + 1 for channel in selected]
         )
