@@ -180,21 +180,6 @@ def test_rejects_invalid_root_type():
         )
 
 
-@pytest.mark.parametrize(
-    "exercise_type",
-    [
-        VocalExerciseType.INTERVAL_SINGING,
-        VocalExerciseType.ARPEGGIO_SINGING,
-        VocalExerciseType.PITCH_SLIDES,
-        VocalExerciseType.CHROMATIC_SCALES,
-        VocalExerciseType.MELODIC_REPRODUCTION,
-        VocalExerciseType.VIBRATO_CONTROL,
-        VocalExerciseType.REGISTER_TRANSITIONS,
-        VocalExerciseType.ADVANCED_MELODIC_REPRODUCTION,
-        VocalExerciseType.EXTENDED_ARPEGGIOS,
-        VocalExerciseType.EXPRESSIVE_PITCH_CONTROL,
-    ],
-)
 def test_interval_generation_rejects_ranges_that_cannot_fit_selected_interval():
     generator = VocalReferenceGenerator(
         VocalRange(60, 70),
@@ -219,6 +204,21 @@ def test_interval_generation_chooses_the_only_valid_direction():
     assert reference.target_midi_notes == (60, 72)
 
 
+@pytest.mark.parametrize(
+    "exercise_type",
+    [
+        VocalExerciseType.INTERVAL_SINGING,
+        VocalExerciseType.ARPEGGIO_SINGING,
+        VocalExerciseType.PITCH_SLIDES,
+        VocalExerciseType.CHROMATIC_SCALES,
+        VocalExerciseType.MELODIC_REPRODUCTION,
+        VocalExerciseType.VIBRATO_CONTROL,
+        VocalExerciseType.REGISTER_TRANSITIONS,
+        VocalExerciseType.ADVANCED_MELODIC_REPRODUCTION,
+        VocalExerciseType.EXTENDED_ARPEGGIOS,
+        VocalExerciseType.EXPRESSIVE_PITCH_CONTROL,
+    ],
+)
 def test_generates_reference_for_every_upper_level_exercise(exercise_type):
     reference = VocalReferenceGenerator(rng=random.Random(23)).generate(
         exercise_type, root_midi=60
