@@ -178,9 +178,10 @@ def test_generic_channel_selection_uses_engine_api(monkeypatch):
     from types import SimpleNamespace
 
     modal = _make_modal(monkeypatch)
+    modal.input_channels_dropdown.value = "2,3"
 
     modal._on_input_channels_changed(
-        SimpleNamespace(control=SimpleNamespace(value="2,3"))
+        SimpleNamespace(control=modal.input_channels_dropdown)
     )
 
     assert modal.audio_engine.input_channels == [2, 3]
