@@ -43,9 +43,9 @@ def score_vocal_attempt(
     the configured tolerance earn 100; errors at or beyond twice the tolerance
     earn zero. Scale frames are assigned to timed note windows.
 
-    Sustained-note coverage estimates voiced time from the median capture-frame
-    interval. Stability uses the analyzer's detrended residual, which removes
-    detected natural vibrato before measuring residual pitch movement.
+    Sustained-note coverage integrates voiced capture intervals using their
+    actual timestamps. Stability uses the analyzer's detrended residual, which
+    removes detected natural vibrato before measuring residual pitch movement.
     """
     if not isinstance(attempt, VocalExerciseAttempt):
         raise TypeError("attempt must be a VocalExerciseAttempt")
@@ -146,10 +146,26 @@ def score_vocal_attempt(
                 )
                 if later > earlier
             ]
-            frame_interval = min(median(intervals), 0.25) if intervals else 0.0
+            final_frame_interval = min(median(intervals), 0.25) if intervals else 0.0
+            estimated_voiced_seconds = 0.0
+            for index, (analysis, timestamp) in enumerate(
+                zip(attempt.analyses, attempt.analysis_timestamps)
+            ):
+                if not analysis.is_voiced or analysis.midi_number < 0:
+                    continue
+                if index + 1 < total_count:
+                    frame_end = attempt.analysis_timestamps[index + 1]
+                else:
+                    frame_end = timestamp + final_frame_interval
+                frame_start = max(timestamp, attempt.started_at)
+                frame_end = min(
+                    frame_end,
+                    attempt.started_at + attempt.target_duration_seconds,
+                )
+                estimated_voiced_seconds += max(0.0, frame_end - frame_start)
             estimated_voiced_seconds = min(
                 attempt.target_duration_seconds,
-                voiced_count * frame_interval,
+                estimated_voiced_seconds,
             )
             duration_coverage = (
                 100.0 * estimated_voiced_seconds / attempt.target_duration_seconds
