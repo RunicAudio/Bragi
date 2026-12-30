@@ -15,6 +15,7 @@ from typing import Optional
 
 from domain.gamification_policy import HeroBossProgress
 from core.progression_service import ProgressionService
+from core.player_management_service import PlayerManagementService
 from domain.instrument_definitions import InstrumentConfiguration
 from domain.pitch_data import LivePitch
 from storage.db_manager import DatabaseManager, UserProfileData
@@ -71,7 +72,8 @@ class AppState:
         # Database and progress data.
         self.db = DatabaseManager.get_instance()
         self.progression = ProgressionService(self.db)
-        self.active_player_id: int = self.db.get_active_player_id()
+        self.player_management = PlayerManagementService(self.db)
+        self.active_player_id: int = self.player_management.get_active_player_id()
 
         self._view_listeners: list[Callable[[], None]] = []
         self._pitch_listeners: list[Callable[[], None]] = []
@@ -80,27 +82,12 @@ class AppState:
         self._load_player_data()
 
     def _load_player_data(self) -> None:
-        """Load profile and progression data for the active player."""
-        player_id = self.active_player_id
-
-        self.instrument_configuration: InstrumentConfiguration = (
-            self.db.get_instrument_configuration(player_id=player_id)
-        )
-
-        self.user_profile: UserProfileData = self.db.get_user_profile(
-            player_id=player_id
-        )
-        self.unlocked_badge_ids: set[str] = self.db.get_unlocked_badge_ids(
-            player_id=player_id
-        )
-
-        boss_data = self.db.get_hero_boss_progress(player_id=player_id)
-
-        self.hero_boss = HeroBossProgress(
-            consecutive_notes_under_2s=boss_data.consecutive_notes,
-            consecutive_chords_under_2s=boss_data.consecutive_chords,
-            consecutive_arpeggios_under_2s=boss_data.consecutive_arpeggios,
-        )
+        """Apply the active player's persisted data to observable state."""
+        snapshot = self.player_management.load_player_data(self.active_player_id)
+        self.instrument_configuration = snapshot.instrument_configuration
+        self.user_profile = snapshot.user_profile
+        self.unlocked_badge_ids = set(snapshot.unlocked_badge_ids)
+        self.hero_boss = snapshot.hero_boss
 
     def set_study_instrument_mode(self, mode: str) -> None:
         """Select the instrument family shown in the Study view."""
@@ -226,30 +213,26 @@ class AppState:
         Returns True when the active player changes, otherwise False.
         Raises ValueError if the requested player does not exist.
         """
-        if player_id == self.active_player_id:
+        if not self.player_management.switch_player(
+            player_id,
+            current_player_id=self.active_player_id,
+        ):
             return False
-
-        # Validate and persist the selection before changing application state.
-        self.db.set_active_player_id(player_id)
 
         self.active_player_id = player_id
         self._load_player_data()
-
         self.reset_target_timer()
         self.notify_gamification_changed()
         self.notify_view_changed()
-
         return True
 
     def reset_player_progress(self, player_id: int | None = None) -> None:
         """Reset one player's progress and refresh state if they are active."""
-
         target_player_id = self.active_player_id if player_id is None else player_id
+        self.player_management.reset_player_progress(target_player_id)
 
-        self.db.reset_player_progress(player_id=target_player_id)
-
-        # Do not disturb the currently active player's state when
-        # resetting another player.
+        # Do not disturb the currently active player's state when resetting
+        # another player.
         if target_player_id != self.active_player_id:
             return
 
@@ -260,12 +243,9 @@ class AppState:
 
     def rename_player(self, player_id: int, name: str) -> None:
         """Rename a player without affecting their progression."""
-        self.db.rename_player(player_id, name)
-
-        # Refresh in-memory state if the active player was renamed.
+        self.player_management.rename_player(player_id, name)
         if player_id == self.active_player_id:
             self._load_player_data()
-
         self.notify_view_changed()
 
     def delete_player(self, player_id: int) -> int:
@@ -275,8 +255,7 @@ class AppState:
         Returns the resulting active player ID.
         """
         previous_active_id = self.active_player_id
-
-        new_active_id = self.db.delete_player(player_id)
+        new_active_id = self.player_management.delete_player(player_id)
 
         if player_id == previous_active_id:
             self.active_player_id = new_active_id
@@ -285,7 +264,6 @@ class AppState:
             self.notify_gamification_changed()
 
         self.notify_view_changed()
-
         return new_active_id
 
     @classmethod
