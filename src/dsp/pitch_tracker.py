@@ -54,10 +54,11 @@ class PitchTracker:
             raise ValueError("max_freq must be below the sample rate's Nyquist frequency.")
 
         self.sample_rate = sample_rate
-        # Include every integer lag whose reciprocal frequency is within the
-        # configured range. The upper slice bound is inclusive (see process_frame).
-        self.min_period = math.ceil(self.sample_rate / self.max_freq)
-        self.max_period = math.floor(self.sample_rate / self.min_freq)
+        # Search slightly beyond the nominal lag limits so peaks at exact
+        # frequency boundaries retain neighboring samples for peak detection.
+        # The refined frequency is checked against the configured limits below.
+        self.min_period = max(2, math.floor(self.sample_rate / self.max_freq) - 2)
+        self.max_period = math.ceil(self.sample_rate / self.min_freq) + 2
 
     def process_frame(self, signal: np.ndarray) -> LivePitch:
         """Processes a PCM audio buffer frame and computes pitch parameters."""
@@ -134,6 +135,11 @@ class PitchTracker:
             return LivePitch(is_silent=True, rms_level=rms)
 
         freq = float(self.sample_rate) / refined_lag
+
+        # Autocorrelation can report a harmonic or subharmonic inside the
+        # search interval for a signal whose fundamental is outside it.
+        if freq < self.min_freq or freq > self.max_freq:
+            return LivePitch(is_silent=True, rms_level=rms)
 
         note_name, pitch_class, cents = MusicTheory.frequency_to_note_info(freq)
         midi_number = MusicTheory.frequency_to_midi_number(freq)
