@@ -230,11 +230,7 @@ class ProgressionService:
     ) -> bool:
         """Persist one manually requested badge unlock."""
         badge = next((item for item in SYSTEM_BADGES if item.id == badge_id), None)
-        if (
-            badge is None
-            or not badge.available
-            or badge_id in unlocked_badge_ids
-        ):
+        if badge is None or not badge.available or badge_id in unlocked_badge_ids:
             return False
         return self._persistence.unlock_badge(badge_id, player_id=player_id)
 

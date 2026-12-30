@@ -81,7 +81,9 @@ class EarTrainingSession:
     # Load and update player progress.
 
     def _load_progress(self) -> None:
-        progress = self.persistence.get_ear_training_progress(player_id=self._loaded_player_id)
+        progress = self.persistence.get_ear_training_progress(
+            player_id=self._loaded_player_id
+        )
 
         self.current_level = EarTrainingLevel(progress["current_level"])
         self.unlocked_level = progress["unlocked_level"]

@@ -13,12 +13,11 @@ from collections.abc import Callable
 from enum import Enum
 from typing import Optional
 
-from domain.gamification_policy import HeroBossProgress
 from core.progression_service import ProgressionService
 from core.player_management_service import PlayerManagementService
 from domain.instrument_definitions import InstrumentConfiguration
 from domain.pitch_data import LivePitch
-from storage.db_manager import DatabaseManager, UserProfileData
+from storage.db_manager import DatabaseManager
 
 
 class ActiveViewMode(str, Enum):

@@ -619,10 +619,14 @@ class AudioEngine:
             if max_channels < 1:
                 return
             setting_key = self._input_channels_setting_key()
-            saved_value = self.settings.get_setting(setting_key) if setting_key else None
+            saved_value = (
+                self.settings.get_setting(setting_key) if setting_key else None
+            )
             if not saved_value and host_api_name.casefold() == "asio":
                 legacy_key = self._asio_channels_setting_key()
-                saved_value = self.settings.get_setting(legacy_key) if legacy_key else None
+                saved_value = (
+                    self.settings.get_setting(legacy_key) if legacy_key else None
+                )
 
             config = AudioInputConfig.parse(saved_value)
             if config is not None:

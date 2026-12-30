@@ -213,9 +213,7 @@ class VocalTrainingPersistencePort(Protocol):
 class AnalyticsQueryPort(Protocol):
     """Read-only analytics queries used to build progress dashboards."""
 
-    def get_analytics_summary(
-        self, player_id: int | None = None
-    ) -> dict[str, Any]: ...
+    def get_analytics_summary(self, player_id: int | None = None) -> dict[str, Any]: ...
 
     def get_ear_training_analytics(
         self, player_id: int | None = None

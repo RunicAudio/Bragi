@@ -77,7 +77,6 @@ def audio_engine(monkeypatch):
         },
     ]
 
-
     def query_devices(device=None, kind=None):
         if kind == "input":
             return devices[1]
@@ -719,7 +718,8 @@ class TestAudioDeviceDiscovery:
         audio_engine.set_device(selected_device["key"])
 
         assert (
-            audio_engine.settings.get_setting("audio_input_device") == selected_device["key"]
+            audio_engine.settings.get_setting("audio_input_device")
+            == selected_device["key"]
         )
 
         assert audio_engine.device_id == selected_device["id"]

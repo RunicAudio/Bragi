@@ -114,6 +114,8 @@ def test_database_manager_import_remains_outside_ui_and_dsp() -> None:
         for path in _python_files(package):
             for module in _imported_modules(path):
                 if module == "storage.db_manager":
-                    violations.append(f"{path.relative_to(SOURCE_ROOT)} imports {module}")
+                    violations.append(
+                        f"{path.relative_to(SOURCE_ROOT)} imports {module}"
+                    )
 
     assert not violations, "\n".join(violations)
