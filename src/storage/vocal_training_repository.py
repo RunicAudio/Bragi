@@ -416,15 +416,19 @@ class VocalTrainingRepository:
             ).fetchone()
             if progress is None:
                 raise ValueError("Vocal Training progress not found.")
-            if int(result.level) > progress["unlocked_level"]:
-                raise ValueError("Cannot assess a locked Vocal Trainer level.")
-            expected_unlock = progress["unlocked_level"]
-            if result.passed and result.level < VocalistLevel.SENIOR:
-                expected_unlock = max(expected_unlock, int(result.level) + 1)
-            if int(result.unlocked_level) != expected_unlock:
-                raise ValueError(
-                    "Assessment unlock result does not match saved progression."
-                )
+            if vocal_progression.TESTING_ACCESS_ENABLED:
+                # Testing access must not permanently unlock levels in saved progress.
+                expected_unlock = progress["unlocked_level"]
+            else:
+                if int(result.level) > progress["unlocked_level"]:
+                    raise ValueError("Cannot assess a locked Vocal Trainer level.")
+                expected_unlock = progress["unlocked_level"]
+                if result.passed and result.level < VocalistLevel.SENIOR:
+                    expected_unlock = max(expected_unlock, int(result.level) + 1)
+                if int(result.unlocked_level) != expected_unlock:
+                    raise ValueError(
+                        "Assessment unlock result does not match saved progression."
+                    )
             cursor = conn.execute(
                 """
                 INSERT INTO vocal_assessments (
