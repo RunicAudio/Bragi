@@ -11,6 +11,7 @@
 import flet as ft
 
 from core.app_state import ActiveViewMode, AppState
+from core.persistence_ports import AnalyticsQueryPort
 from domain.gamification_policy import SYSTEM_BADGES, MasteryTier
 
 
