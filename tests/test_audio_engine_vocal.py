@@ -49,7 +49,7 @@ def audio_engine(monkeypatch):
     )
     monkeypatch.setattr("dsp.audio_engine.sd.default.device", [0, -1])
 
-    engine = AudioEngine()
+    engine = AudioEngine(settings_port=fake_db, live_pitch_publisher=fake_state.update_live_pitch)
     yield engine
     engine.stop()
 
