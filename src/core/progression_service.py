@@ -248,7 +248,11 @@ class ProgressionService:
     ) -> set[str]:
         """Evaluate available badges using persisted analytics and current progress."""
         summary = self._persistence.get_analytics_summary(player_id=player_id)
-        ear = self._persistence.get_ear_training_analytics(player_id=player_id)
+        ear = (
+            self._persistence.get_ear_training_analytics(player_id=player_id)
+            if hasattr(self._persistence, "get_ear_training_analytics")
+            else {}
+        )
 
         trainer = summary.get("trainer_mode_breakdown", {})
         trainer_overall = summary.get("view_breakdown", {}).get("TRAINER", {})
