@@ -15,6 +15,7 @@ depending on DatabaseManager or concrete repository implementations.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Protocol
 
 from domain.instrument_definitions import InstrumentConfiguration
@@ -61,7 +62,7 @@ class AudioSettingsPort(Protocol):
 class PlayerManagementPort(Protocol):
     """Player selection and account lifecycle persistence."""
 
-    def get_players(self) -> list[PlayerRecord]: ...
+    def get_players(self) -> Sequence[PlayerRecord]: ...
 
     def get_player(self, player_id: int) -> PlayerRecord | None: ...
 
