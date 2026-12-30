@@ -8,6 +8,8 @@
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
 """Find the main note being played and measure its pitch."""
 
+import math
+
 import numpy as np
 
 from domain.pitch_data import LivePitch
@@ -26,16 +28,32 @@ class PitchTracker:
         min_freq: float = 27.0,
         max_freq: float = 1050.0,
     ) -> None:
-        self.min_freq = min_freq
-        self.max_freq = max_freq
+        for name, value in (("min_freq", min_freq), ("max_freq", max_freq)):
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                raise ValueError(f"{name} must be a finite positive number.")
+        if min_freq <= 0 or max_freq <= min_freq:
+            raise ValueError("Frequency limits must be positive and max_freq must exceed min_freq.")
+
+        self.min_freq = float(min_freq)
+        self.max_freq = float(max_freq)
         self.set_sample_rate(sample_rate)
 
     def set_sample_rate(self, sample_rate: int) -> None:
         """Update sample rate and recalculate frequency-search boundaries."""
-        if sample_rate <= 0:
-            raise ValueError("Sample rate must be greater than zero.")
+        if (
+            isinstance(sample_rate, bool)
+            or not isinstance(sample_rate, int)
+            or sample_rate <= 0
+        ):
+            raise ValueError("Sample rate must be a positive integer.")
+        if self.max_freq >= sample_rate / 2:
+            raise ValueError("max_freq must be below the sample rate's Nyquist frequency.")
 
-        self.sample_rate = int(sample_rate)
+        self.sample_rate = sample_rate
         self.min_period = int(self.sample_rate / self.max_freq)
         self.max_period = int(self.sample_rate / self.min_freq)
 
