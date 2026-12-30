@@ -252,10 +252,7 @@ def test_sustained_note_duration_uses_voiced_capture_intervals_and_gaps():
         VocalExerciseType.SUSTAINED_NOTE, root_midi=60
     )
     timestamps = [10.0 + index * 0.1 for index in range(40)]
-    analyses = [
-        analysis(60, voiced=index % 2 == 0)
-        for index in range(40)
-    ]
+    analyses = [analysis(60, voiced=index % 2 == 0) for index in range(40)]
 
     result = score_vocal_attempt(
         attempt(reference, analyses, timestamps),

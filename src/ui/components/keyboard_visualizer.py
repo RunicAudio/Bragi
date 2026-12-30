@@ -163,9 +163,7 @@ class KeyboardVisualizer(ft.Container):
             if key.is_black:
                 continue
 
-            left = (
-                key.white_key_index * self.white_key_width + self.left_key_offset
-            )
+            left = key.white_key_index * self.white_key_width + self.left_key_offset
             self.key_positions[key.midi_number] = left
             selected = key.midi_number == self.selected_midi_number
             is_root = key.midi_number % 12 == self.root_pitch_class

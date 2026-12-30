@@ -215,7 +215,10 @@ class VocalPitchAnalyzer:
         current: list[tuple[float, float]] = []
         previous_time: float | None = None
         for frame_time, pitch in self._history:
-            gap = previous_time is not None and frame_time - previous_time > 1.5 * nominal_interval
+            gap = (
+                previous_time is not None
+                and frame_time - previous_time > 1.5 * nominal_interval
+            )
             if pitch is None or gap:
                 if current:
                     segments.append(current)
@@ -232,7 +235,9 @@ class VocalPitchAnalyzer:
         segment = segments[-1]
         times = np.asarray([item[0] for item in segment], dtype=np.float64)
         pitches = np.asarray([item[1] for item in segment], dtype=np.float64)
-        sample_count = max(12, int(round((times[-1] - times[0]) / nominal_interval)) + 1)
+        sample_count = max(
+            12, int(round((times[-1] - times[0]) / nominal_interval)) + 1
+        )
         uniform_times = np.linspace(times[0], times[-1], sample_count)
         pitches = np.interp(uniform_times, times, pitches)
         interval = float(np.median(np.diff(uniform_times)))
@@ -263,7 +268,9 @@ class VocalPitchAnalyzer:
                 vibrato_rate = candidate_rate
                 vibrato_extent = candidate_extent
                 angle = 2.0 * np.pi * candidate_rate * relative_times
-                design = np.column_stack((np.sin(angle), np.cos(angle), np.ones_like(angle)))
+                design = np.column_stack(
+                    (np.sin(angle), np.cos(angle), np.ones_like(angle))
+                )
                 coefficients, *_ = np.linalg.lstsq(design, detrended, rcond=None)
                 residual = detrended - design @ coefficients
 

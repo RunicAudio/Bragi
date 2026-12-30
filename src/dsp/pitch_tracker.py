@@ -40,7 +40,9 @@ class PitchTracker:
             ):
                 raise ValueError(f"{name} must be a finite positive number.")
         if min_freq <= 0 or max_freq <= min_freq:
-            raise ValueError("Frequency limits must be positive and max_freq must exceed min_freq.")
+            raise ValueError(
+                "Frequency limits must be positive and max_freq must exceed min_freq."
+            )
 
         self.min_freq = float(min_freq)
         self.max_freq = float(max_freq)
@@ -55,7 +57,9 @@ class PitchTracker:
         ):
             raise ValueError("Sample rate must be a positive integer.")
         if self.max_freq >= sample_rate / 2:
-            raise ValueError("max_freq must be below the sample rate's Nyquist frequency.")
+            raise ValueError(
+                "max_freq must be below the sample rate's Nyquist frequency."
+            )
 
         self.sample_rate = sample_rate
         # Search slightly beyond the nominal lag limits so peaks at exact

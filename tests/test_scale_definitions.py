@@ -162,7 +162,6 @@ class TestScaleMidiSequence:
             scale.get_midi_sequence(49)
 
 
-
 @pytest.mark.parametrize("root", ["", "H", "C##"])
 def test_scale_definition_rejects_invalid_roots(root):
     with pytest.raises(ValueError, match="Invalid scale root"):

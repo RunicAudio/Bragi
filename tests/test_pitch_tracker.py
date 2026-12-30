@@ -364,7 +364,6 @@ def test_default_tracker_detects_low_bass_strings(frequency):
     assert result.frequency == pytest.approx(frequency, rel=0.03)
 
 
-
 @pytest.mark.parametrize("sample_rate", [0, -1, 48000.0, True, "48000", float("inf")])
 def test_rejects_invalid_sample_rate(sample_rate):
     with pytest.raises(ValueError):

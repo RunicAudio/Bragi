@@ -183,7 +183,9 @@ class TestFrequencyToNoteInfo:
         assert pitch_class == 9
         assert cents == pytest.approx(cents_offset, abs=0.001)
 
-    @pytest.mark.parametrize("frequency", [0, -100, float("nan"), float("inf"), -float("inf"), True, "440"])
+    @pytest.mark.parametrize(
+        "frequency", [0, -100, float("nan"), float("inf"), -float("inf"), True, "440"]
+    )
     def test_invalid_frequencies_return_sentinel(self, frequency):
         assert MusicTheory.frequency_to_note_info(frequency) == ("--", -1, 0.0)
         assert MusicTheory.frequency_to_midi_number(frequency) is None
