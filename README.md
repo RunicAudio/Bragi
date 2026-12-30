@@ -17,19 +17,19 @@ Bragi includes:
 
 Trainer and Tuner currently focus on configured fretted-string instruments. Vocal Trainer uses a microphone or selected audio input to assess singing. Its Freshman exercise workspace is currently playable; higher-level curricula are visible, but their guided exercises are not yet available. Study supports keyboard and configured fretboard exploration. Direct keyboard MIDI input and keyboard-specific exercise tracking are planned for a later stage. Ear Training can be used without an instrument connected.
 
-**Current version: 1.0.3**
+**Current version: 1.0.4**
 
-## Previous Release Highlights (v1.0.2)
+## v1.0.4 Release Highlights
 
-Since v1.0.0, Bragi has received improvements to audio setup, device compatibility, and the user interface.
+This release corrects the upper pitch-detection limit so high-register notes can be detected reliably in both Trainer and Tuner.
 
-- **More audio input choices:** select supported microphones, audio interfaces, and other input devices exposed by your computer.
-- **General ASIO support on Windows:** use compatible ASIO audio interfaces without needing a specific brand or model.
-- **Flexible ASIO channel selection:** choose one input for mono or two separate inputs for stereo.
-- **Saved device settings:** Bragi remembers your ASIO channel selection for each interface.
-- **Improved device selection:** the operating system's default input remains available, with options to view advanced devices when needed.
-- **Clearer controls:** the instrument settings and audio settings are labelled **Config** and **Audio Input**.
-- **Audio and packaging improvements:** improved audio-device handling and updated Windows, macOS, and Linux release packages.
+- **Expanded pitch-detection range:** single-note tracking now supports pitches through E6, including high-register notes such as C#6.
+- **Consistent Trainer and Tuner detection:** both tools use the shared pitch-tracking engine and receive the corrected range.
+- **Boundary coverage:** automated tests verify the E6 upper boundary and reject pitches above the supported range.
+
+## Previous Release Highlights (v1.0.3)
+
+v1.0.3 introduced Vocal Trainer, keyboard and fretboard Study workspaces, expanded fretboard exploration, and improvements to audio input, Ear Training, player progress, responsive layouts, and cross-platform packaging.
 
 ## Download Bragi
 
