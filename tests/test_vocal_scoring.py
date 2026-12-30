@@ -14,7 +14,7 @@ from domain.vocal_reference import VocalReferenceGenerator, VocalScaleType
 from domain.vocal_session import VocalExerciseAttempt
 from domain.vocal_scoring import score_vocal_attempt
 from domain.vocal_training import VocalExerciseType, VocalistLevel
-from dsp.vocal_analysis import VocalPitchAnalysis
+from domain.vocal_analysis_data import VocalPitchAnalysis
 
 
 def analysis(
