@@ -233,9 +233,7 @@ def test_passing_assessment_unlocks_sophomore_and_persists(db, monkeypatch):
     assert db.get_vocal_training_progress()["current_level"] == 2
 
 
-def test_vocal_progress_and_scores_survive_database_reinitialization(
-    db, monkeypatch
-):
+def test_vocal_progress_and_scores_survive_database_reinitialization(db, monkeypatch):
     monkeypatch.setattr(vocal_progression, "TESTING_ACCESS_ENABLED", False)
     _record_attempt(db, value=88.0)
     db.record_vocal_assessment(
