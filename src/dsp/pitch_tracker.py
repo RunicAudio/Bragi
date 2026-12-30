@@ -57,8 +57,8 @@ class PitchTracker:
         # Search slightly beyond the nominal lag limits so peaks at exact
         # frequency boundaries retain neighboring samples for peak detection.
         # The refined frequency is checked against the configured limits below.
-        self.min_period = max(2, math.floor(self.sample_rate / self.max_freq) - 2)
-        self.max_period = math.ceil(self.sample_rate / self.min_freq) + 2
+        self.min_period = max(2, math.floor(self.sample_rate / self.max_freq) - 10)
+        self.max_period = math.ceil(self.sample_rate / self.min_freq) + 10
 
     def process_frame(self, signal: np.ndarray) -> LivePitch:
         """Processes a PCM audio buffer frame and computes pitch parameters."""
