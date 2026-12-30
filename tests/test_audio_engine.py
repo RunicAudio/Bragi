@@ -806,8 +806,8 @@ class TestAudioStreamLifecycle:
             assert [item[0]["channels"] for item in streams] == [1, 2, 1]
 
             assert audio_engine.sample_rate == 44100
-            assert audio_engine.stream is streams[1][1]
-            streams[1][1].start.assert_called_once()
+            assert audio_engine.stream is streams[2][1]
+            streams[2][1].start.assert_called_once()
         finally:
             audio_engine.stop()
 
