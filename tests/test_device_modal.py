@@ -158,7 +158,6 @@ def test_audio_input_modal_content_is_viewport_constrained_and_scrollable(
     assert modal.content.content.scroll == ft.ScrollMode.AUTO
 
 
-
 def test_generic_channel_selector_is_available_for_non_asio_devices(monkeypatch):
     modal = _make_modal(monkeypatch)
 
