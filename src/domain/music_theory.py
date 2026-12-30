@@ -81,7 +81,12 @@ class MusicTheory:
 
         Returns None for invalid or non-positive frequencies.
         """
-        if not math.isfinite(freq) or freq <= 0:
+        if (
+            isinstance(freq, bool)
+            or not isinstance(freq, (int, float))
+            or not math.isfinite(freq)
+            or freq <= 0
+        ):
             return None
 
         midi_num = 12 * math.log2(freq / MusicTheory.A4_FREQ) + MusicTheory.A4_MIDI
@@ -145,7 +150,12 @@ class MusicTheory:
         Sharp notation remains the default.
         """
 
-        if freq <= 0:
+        if (
+            isinstance(freq, bool)
+            or not isinstance(freq, (int, float))
+            or not math.isfinite(freq)
+            or freq <= 0
+        ):
             return ("--", -1, 0.0)
 
         midi_num = 12 * math.log2(freq / MusicTheory.A4_FREQ) + MusicTheory.A4_MIDI
