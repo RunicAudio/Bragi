@@ -726,7 +726,7 @@ class VocalTrainerView(ft.Container):
                                 ],
                                 spacing=12,
                                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                                expand=True,
+                                expand=1,
                             ),
                             ft.Container(
                                 content=ft.Column(
