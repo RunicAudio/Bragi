@@ -21,6 +21,8 @@ from domain.vocal_progression import (
 from domain.vocal_reference import (
     VocalReference,
     VocalReferenceGenerator,
+    VocalScaleDirection,
+    VocalScaleLength,
     VocalScaleType,
 )
 from domain.vocal_scoring import VocalExerciseScore, score_vocal_attempt
@@ -106,6 +108,8 @@ class VocalExerciseController:
         exercise_type: VocalExerciseType,
         root_midi: int | None = None,
         scale_type: VocalScaleType | None = None,
+        scale_length: VocalScaleLength | None = None,
+        scale_direction: VocalScaleDirection | None = None,
     ) -> VocalReference:
         """Generate and play a required exercise reference."""
         if not isinstance(exercise_type, VocalExerciseType):
@@ -124,6 +128,8 @@ class VocalExerciseController:
                 exercise_type,
                 root_midi=root_midi,
                 scale_type=scale_type,
+                scale_length=scale_length,
+                scale_direction=scale_direction,
             )
             self._generation += 1
             generation = self._generation
