@@ -96,6 +96,22 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     assert view.hub_label.value == "READY"
 
 
+def test_recording_timer_starts_and_resets_with_exercise_state():
+    view = make_view()
+    view.controller.state = VocalExerciseState.RECORDING
+
+    view._handle_state_change(VocalExerciseState.RECORDING)
+
+    assert view._recording_started_at is not None
+    assert view.exercise_timer.value == "00:00"
+
+    view.controller.state = VocalExerciseState.CANCELLED
+    view._handle_state_change(VocalExerciseState.CANCELLED)
+
+    assert view._recording_started_at is None
+    assert view.exercise_timer.value == "00:00"
+
+
 def test_selecting_an_exercise_updates_guidance_and_enables_start():
     view = make_view()
     exercise = FRESHMAN_EXERCISES[0]
