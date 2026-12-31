@@ -417,12 +417,7 @@ class VocalTrainerView(ft.Container):
         center = size / 2
         button_size = 112
         radius = 184
-        positions = (
-            (VocalExerciseType.PITCH_MATCHING, -90),
-            (VocalExerciseType.SUSTAINED_NOTE, 0),
-            (VocalExerciseType.TWO_PITCH_MATCHING, 90),
-            (VocalExerciseType.SCALE_SINGING, 180),
-        )
+        exercises = get_curriculum(self.selected_level).required_exercises
         icons = {
             VocalExerciseType.PITCH_MATCHING: ft.Icons.MUSIC_NOTE,
             VocalExerciseType.SUSTAINED_NOTE: ft.Icons.GRAPHIC_EQ,
@@ -442,9 +437,8 @@ class VocalTrainerView(ft.Container):
         ]
         self.exercise_buttons = {}
         self.exercise_score_labels = {}
-        for exercise, angle in positions:
-            if exercise not in get_curriculum(self.selected_level).required_exercises:
-                continue
+        for index, exercise in enumerate(exercises):
+            angle = -90 + (360 * index / max(1, len(exercises)))
             definition = EXERCISE_CATALOGUE[exercise]
             radians = math.radians(angle)
             left = center + radius * math.cos(radians) - button_size / 2
@@ -479,7 +473,7 @@ class VocalTrainerView(ft.Container):
                 content=ft.Column(
                     controls=[
                         ft.Icon(
-                            icons[exercise],
+                            icons.get(exercise, ft.Icons.MUSIC_NOTE),
                             size=24,
                             color=ft.Colors.CYAN_300,
                         ),
@@ -557,11 +551,8 @@ class VocalTrainerView(ft.Container):
     def _build_exercise_workspace(self) -> ft.Container:
         """Build the circular exercise selector and its dynamic training panel."""
         curriculum = get_curriculum(self.selected_level)
-        if (
-            self.selected_exercise not in curriculum.required_exercises
-            and curriculum.required_exercises
-        ):
-            self.selected_exercise = curriculum.required_exercises[0]
+        if self.selected_exercise not in curriculum.required_exercises:
+            self.selected_exercise = None
 
         self.start_button = ft.Button(
             content=ft.Text("Start Selected Exercise"),
