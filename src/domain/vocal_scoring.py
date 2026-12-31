@@ -152,7 +152,11 @@ def score_vocal_attempt(
                 if not analysis.is_voiced or analysis.midi_number < 0:
                     continue
                 if index + 1 < total_count:
-                    frame_end = attempt.analysis_timestamps[index + 1]
+                    next_timestamp = attempt.analysis_timestamps[index + 1]
+                    frame_end = min(
+                        next_timestamp,
+                        timestamp + final_frame_interval,
+                    )
                 else:
                     frame_end = timestamp + final_frame_interval
                 frame_start = max(timestamp, attempt.started_at)
