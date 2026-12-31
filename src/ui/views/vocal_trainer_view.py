@@ -422,9 +422,16 @@ class VocalTrainerView(ft.Container):
         """Build four equally spaced exercise selectors around the microphone hub."""
         size = 500
         center = size / 2
-        button_size = 112
         radius = 184
         exercises = get_curriculum(self.selected_level).required_exercises
+        button_size = min(
+            112,
+            max(
+                76,
+                2 * radius * math.sin(math.pi / max(1, len(exercises))) - 8,
+            ),
+        )
+        button_scale = button_size / 112
         icons = {
             VocalExerciseType.PITCH_MATCHING: ft.Icons.MUSIC_NOTE,
             VocalExerciseType.SUSTAINED_NOTE: ft.Icons.TUNE,
@@ -452,7 +459,7 @@ class VocalTrainerView(ft.Container):
             top = center + radius * math.sin(radians) - button_size / 2
             score_label = ft.Text(
                 "Not completed",
-                size=9,
+                size=max(6, 9 * button_scale),
                 color=ft.Colors.WHITE_70,
                 text_align=ft.TextAlign.CENTER,
             )
@@ -461,7 +468,7 @@ class VocalTrainerView(ft.Container):
                 width=button_size,
                 height=button_size,
                 style=ft.ButtonStyle(
-                    shape=ft.RoundedRectangleBorder(radius=56),
+                    shape=ft.RoundedRectangleBorder(radius=button_size / 2),
                     padding=8,
                     bgcolor=(
                         ft.Colors.with_opacity(0.24, ft.Colors.CYAN_700)
@@ -481,12 +488,12 @@ class VocalTrainerView(ft.Container):
                     controls=[
                         ft.Icon(
                             icons.get(exercise, ft.Icons.MUSIC_NOTE),
-                            size=24,
+                            size=max(16, 24 * button_scale),
                             color=ft.Colors.CYAN_300,
                         ),
                         ft.Text(
                             definition.name,
-                            size=10,
+                            size=max(7, 10 * button_scale),
                             weight=ft.FontWeight.BOLD,
                             text_align=ft.TextAlign.CENTER,
                             color=ft.Colors.WHITE,
@@ -495,7 +502,7 @@ class VocalTrainerView(ft.Container):
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    spacing=3,
+                    spacing=max(1, 3 * button_scale),
                     tight=True,
                 ),
             )
