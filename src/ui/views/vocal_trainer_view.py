@@ -277,7 +277,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[4] = self.exercise_workspace
+        self.content.controls[5] = self.exercise_workspace
         self._refresh_exercise_scores()
         self.status_text.value = "Progress refreshed for the active player."
         self.target_text.value = "Target MIDI notes: —"
@@ -580,7 +580,9 @@ class VocalTrainerView(ft.Container):
         self._show_exercise_instructions(exercise)
         self.scale_settings_row.visible = exercise == VocalExerciseType.SCALE_SINGING
         self.exercise_navigation = self._build_exercise_navigation()
-        self.exercise_workspace.content.controls[2] = self.exercise_navigation
+        workspace_row = self.exercise_workspace.content.controls[3]
+        left_column = workspace_row.controls[0]
+        left_column.controls[0] = self.exercise_navigation
         self._refresh_exercise_scores()
         self.start_button.disabled = False
         self.status_text.value = "Exercise selected. Start when you are ready."
@@ -812,12 +814,11 @@ class VocalTrainerView(ft.Container):
                                 border=ft.Border.all(1, ft.Colors.WHITE_24),
                                 border_radius=10,
                                 bgcolor=ft.Colors.with_opacity(0.07, ft.Colors.WHITE),
-                                expand=True,
+                                expand=1,
                             ),
                         ],
                         spacing=18,
                         vertical_alignment=ft.CrossAxisAlignment.START,
-                        wrap=True,
                     ),
                 ],
                 spacing=12,
@@ -1139,7 +1140,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[4] = self.exercise_workspace
+        self.content.controls[5] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
@@ -1157,7 +1158,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[4] = self.exercise_workspace
+        self.content.controls[5] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
