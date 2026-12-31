@@ -915,14 +915,19 @@ class VocalTrainerView(ft.Container):
                     f"Exercise scored, but the attempt could not be saved: {error}"
                 )
             else:
-                self._saved_exercise_scores = {
-                    exercise: best_score
-                    for (
-                        level,
-                        exercise,
-                    ), best_score in self.controller.exercise_scores.items()
-                    if level == attempt.level
-                }
+                try:
+                    self._saved_exercise_scores = self.persistence.get_vocal_best_scores(
+                        level=attempt.level,
+                        player_id=self.player_id,
+                    )
+                except Exception:
+                    logger.exception(
+                        "The attempt was saved, but saved Vocal Trainer scores "
+                        "could not be refreshed."
+                    )
+                    self.status_text.value = (
+                        "Exercise saved, but the saved-score display could not refresh."
+                    )
             self._refresh_exercise_scores()
         except Exception as error:
             self.status_text.value = f"Could not score exercise: {error}"
