@@ -556,9 +556,7 @@ class VocalTrainerView(ft.Container):
                 tight=True,
             ),
         )
-        controls.append(
-            ft.Container(left=108, top=108, content=self.start_button)
-        )
+        controls.append(ft.Container(left=108, top=108, content=self.start_button))
         return ft.Stack(width=size, height=size, controls=controls)
 
     def _select_exercise(self, exercise: VocalExerciseType) -> None:
