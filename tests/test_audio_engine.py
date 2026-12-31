@@ -2418,3 +2418,28 @@ def test_stream_restart_rearms_vocal_warmup(audio_engine, monkeypatch):
         assert audio_engine._vocal_warmup_samples_remaining >= 8192
     finally:
         audio_engine.stop()
+
+
+
+def test_device_switch_preserves_listener_and_rearms_vocal_warmup(
+    audio_engine, monkeypatch
+):
+    devices = audio_engine.get_input_devices(show_all=True)
+    target = next(device for device in devices if device["id"] == 2)
+    stream = MagicMock()
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.InputStream",
+        lambda **kwargs: stream,
+    )
+    listener = lambda _result: None
+    audio_engine.set_vocal_analysis_listener(listener)
+    with audio_engine._vocal_listener_lock:
+        audio_engine._vocal_warmup_samples_remaining = 0
+    audio_engine.is_running = True
+
+    audio_engine.set_device(target["key"])
+
+    assert audio_engine.device_id == target["id"]
+    assert audio_engine._get_vocal_analysis_listener() is listener
+    assert audio_engine._vocal_warmup_samples_remaining >= 8192
+    assert stream.start.call_count == 1
