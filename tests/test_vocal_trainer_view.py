@@ -840,3 +840,15 @@ def test_failed_assessment_persistence_does_not_change_production_unlock(monkeyp
     assert view.unlocked_level == VocalistLevel.FRESHMAN
     assert view.controller.unlocked_level == VocalistLevel.FRESHMAN
     assert "Sophomore Vocalist progression was not updated" in view.assessment_text.value
+
+
+
+def test_navigation_away_cancels_active_vocal_exercise(monkeypatch):
+    view = make_view()
+    cancelled = []
+    view.controller.state = VocalExerciseState.RECORDING
+    view.controller.cancel_exercise = lambda: cancelled.append(True)
+
+    view.on_exit()
+
+    assert cancelled == [True]
