@@ -85,6 +85,7 @@ class VocalTrainerView(ft.Container):
         self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
         self.selected_exercise: VocalExerciseType | None = None
         self._last_live_update = 0.0
+        self._recording_started_at: float | None = None
         self._progress_refresh_pending = False
         self._load_saved_progress()
 
@@ -102,6 +103,12 @@ class VocalTrainerView(ft.Container):
         self.live_details = ft.Text(
             "Waiting for vocal input",
             color=ft.Colors.WHITE_70,
+        )
+        self.exercise_timer = ft.Text(
+            "00:00",
+            size=22,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.AMBER_300,
         )
         self.score_text = ft.Text(
             "No completed exercises yet.",
@@ -670,6 +677,19 @@ class VocalTrainerView(ft.Container):
                                     self.live_details,
                                 ],
                                 spacing=3,
+                                expand=True,
+                            ),
+                            ft.Column(
+                                controls=[
+                                    ft.Text(
+                                        "ELAPSED",
+                                        size=11,
+                                        weight=ft.FontWeight.BOLD,
+                                        color=ft.Colors.AMBER_300,
+                                    ),
+                                    self.exercise_timer,
+                                ],
+                                spacing=3,
                             ),
                         ],
                         spacing=18,
@@ -854,6 +874,8 @@ class VocalTrainerView(ft.Container):
         elif state == VocalExerciseState.RECORDING:
             self.hub_label.value = "LISTENING"
             self.hub_icon.icon = ft.Icons.MIC
+            self._recording_started_at = time.monotonic()
+            self.exercise_timer.value = "00:00"
             self.status_text.value = "Recording — sing the reference phrase."
             self._set_exercise_controls(active=True, recording=True)
             self.live_details.value = "Listening for your voice"
@@ -863,7 +885,9 @@ class VocalTrainerView(ft.Container):
             self._set_exercise_controls(active=False, recording=False)
         elif state in (VocalExerciseState.CANCELLED, VocalExerciseState.IDLE):
             self.hub_label.value = "READY"
-            self.hub_icon.name = ft.Icons.MIC
+            self.hub_icon.icon = ft.Icons.MIC
+            self._recording_started_at = None
+            self.exercise_timer.value = "00:00"
             self._set_exercise_controls(active=False, recording=False)
             if self.controller.last_error:
                 self.status_text.value = self.controller.last_error
@@ -883,6 +907,9 @@ class VocalTrainerView(ft.Container):
         if now - self._last_live_update < 0.10:
             return
         self._last_live_update = now
+        if self._recording_started_at is not None:
+            elapsed = max(0, int(now - self._recording_started_at))
+            self.exercise_timer.value = f"{elapsed // 60:02d}:{elapsed % 60:02d}"
         if result.is_voiced:
             self.live_note.value = result.note_name
             self.live_details.value = (
