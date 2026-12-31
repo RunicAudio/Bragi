@@ -153,6 +153,7 @@ def test_live_pitch_feedback_indicates_when_voice_is_flat_or_sharp():
     assert view.pitch_meter.value < 0.5
     assert view.pitch_direction_text.value.startswith("LOW")
 
+
 def test_selecting_an_exercise_updates_guidance_and_enables_start():
     view = make_view()
     exercise = FRESHMAN_EXERCISES[0]
@@ -434,10 +435,7 @@ def test_selecting_level_loads_only_that_levels_best_scores():
     assert view.controller.exercise_scores == {
         (VocalistLevel.SOPHOMORE, freshman_exercise): 94.0
     }
-    assert (
-        view.exercise_score_labels[freshman_exercise].value
-        == "Best 94%"
-    )
+    assert view.exercise_score_labels[freshman_exercise].value == "Best 94%"
 
 
 def test_level_selection_is_blocked_during_an_active_exercise():

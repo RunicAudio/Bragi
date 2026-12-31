@@ -527,9 +527,7 @@ class VocalTrainerView(ft.Container):
                 ),
             )
             self.exercise_buttons[exercise] = button
-            controls.append(
-                ft.Container(left=left, top=top, content=button)
-            )
+            controls.append(ft.Container(left=left, top=top, content=button))
 
         self.hub_icon = ft.Icon(
             ft.Icons.MIC,
@@ -573,9 +571,7 @@ class VocalTrainerView(ft.Container):
             return
         self.selected_exercise = exercise
         self._show_exercise_instructions(exercise)
-        self.scale_settings_row.visible = (
-            exercise == VocalExerciseType.SCALE_SINGING
-        )
+        self.scale_settings_row.visible = exercise == VocalExerciseType.SCALE_SINGING
         self.exercise_navigation = self._build_exercise_navigation()
         self.exercise_workspace.content.controls[2] = self.exercise_navigation
         self._refresh_exercise_scores()
@@ -698,7 +694,9 @@ class VocalTrainerView(ft.Container):
                                 controls=[
                                     ft.Text("LOW", size=10, color=ft.Colors.WHITE_70),
                                     ft.Container(expand=True),
-                                    ft.Text("IN TUNE", size=10, color=ft.Colors.GREEN_300),
+                                    ft.Text(
+                                        "IN TUNE", size=10, color=ft.Colors.GREEN_300
+                                    ),
                                     ft.Container(expand=True),
                                     ft.Text("HIGH", size=10, color=ft.Colors.WHITE_70),
                                 ],
@@ -1020,11 +1018,7 @@ class VocalTrainerView(ft.Container):
         """Show the best retained score for each completed exercise."""
         for exercise, label in self.exercise_score_labels.items():
             score = self.controller.exercise_scores.get((self.selected_level, exercise))
-            label.value = (
-                f"Best {score:.0f}%"
-                if score is not None
-                else "Not completed"
-            )
+            label.value = f"Best {score:.0f}%" if score is not None else "Not completed"
 
     def _select_level(self, level: VocalistLevel) -> None:
         """Select an available level and persist the player's selection."""
