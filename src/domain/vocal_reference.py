@@ -95,6 +95,13 @@ class VocalReference:
             or self.gap_seconds < 0
         ):
             raise ValueError("Gap duration must be a finite non-negative number.")
+        if (
+            self.exercise_type == VocalExerciseType.TWO_PITCH_MATCHING
+            and len(self.target_midi_notes) != 2
+        ):
+            raise ValueError(
+                "Two-pitch matching references require exactly two target notes."
+            )
         if self.exercise_type == VocalExerciseType.SCALE_SINGING:
             if not isinstance(self.scale_type, VocalScaleType):
                 raise TypeError("Scale references require a VocalScaleType.")
@@ -229,6 +236,19 @@ class VocalReferenceGenerator:
 
         if exercise_type == VocalExerciseType.PITCH_MATCHING:
             return (root,), 0.9, 0.0
+        if exercise_type == VocalExerciseType.TWO_PITCH_MATCHING:
+            semitones = self._rng.choice((2, 3, 4, 5))
+            valid_directions = tuple(
+                direction
+                for direction in (-1, 1)
+                if low <= root + direction * semitones <= high
+            )
+            if not valid_directions:
+                raise ValueError(
+                    "Configured vocal range is too narrow for two-pitch matching."
+                )
+            direction = self._rng.choice(valid_directions)
+            return (root, root + direction * semitones), 1.0, 0.35
         if exercise_type == VocalExerciseType.SUSTAINED_NOTE:
             return (root,), 1.2, 0.0
         if exercise_type == VocalExerciseType.INTERVAL_SINGING:
