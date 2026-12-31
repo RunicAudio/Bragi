@@ -359,10 +359,7 @@ def test_freshman_curriculum_lists_all_required_exercises():
     view = make_view()
     exercise_row = view.curriculum_content.controls[-1]
     assert isinstance(exercise_row, ft.Row)
-    names = [
-        control.content.controls[0].value
-        for control in exercise_row.controls
-    ]
+    names = [control.content.controls[0].value for control in exercise_row.controls]
     expected = [
         "Pitch Matching",
         "Sustained Notes",
