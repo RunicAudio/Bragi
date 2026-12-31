@@ -25,6 +25,7 @@ from domain.vocal_reference import (
 )
 from domain.vocal_training import (
     FRESHMAN_EXERCISES,
+    VocalExerciseType,
     VocalistLevel,
     get_curriculum,
 )
