@@ -752,6 +752,7 @@ class TestAudioStreamLifecycle:
         try:
             assert audio_engine.is_running is True
             assert audio_engine.sample_rate == 48000
+            assert audio_engine.vocal_analyzer.sample_rate == 48000
             assert audio_engine.stream is mock_stream
             mock_stream.start.assert_called_once()
         finally:
@@ -800,6 +801,7 @@ class TestAudioStreamLifecycle:
             assert [item[0]["channels"] for item in streams] == [1, 2, 1]
 
             assert audio_engine.sample_rate == 44100
+            assert audio_engine.vocal_analyzer.sample_rate == 44100
             assert audio_engine.stream is streams[2][1]
             streams[2][1].start.assert_called_once()
         finally:
@@ -2275,3 +2277,145 @@ def test_device_discovery_does_not_print_device_lists(audio_engine, capsys):
     output = capsys.readouterr()
     assert output.out == ""
     assert output.err == ""
+
+
+
+def test_vocal_listener_receives_results_from_the_shared_dsp_worker(
+    audio_engine, monkeypatch
+):
+    import threading
+
+    from domain.vocal_analysis_data import VocalPitchAnalysis
+
+    result = VocalPitchAnalysis(
+        frequency=440.0,
+        midi_number=69,
+        note_name="A4",
+        confidence=0.98,
+        is_voiced=True,
+    )
+    mock_pitch = MagicMock(
+        return_value=LivePitch(
+            note_name="A",
+            pitch_class=9,
+            frequency=440.0,
+            is_silent=False,
+            is_in_tune=True,
+        )
+    )
+    mock_chroma = MagicMock(
+        return_value=({0, 4, 7}, np.zeros(12, dtype=np.float32))
+    )
+    monkeypatch.setattr(audio_engine.pitch_tracker, "process_frame", mock_pitch)
+    monkeypatch.setattr(audio_engine.chroma_analyzer, "process_frame", mock_chroma)
+    monkeypatch.setattr(
+        audio_engine.vocal_analyzer,
+        "analyze_frame",
+        lambda *args, **kwargs: result,
+    )
+    received = []
+    main_thread_id = threading.get_ident()
+    audio_engine.set_vocal_analysis_listener(
+        lambda analysis: received.append((analysis, threading.get_ident()))
+    )
+    with audio_engine._vocal_listener_lock:
+        audio_engine._vocal_warmup_samples_remaining = 0
+    audio_engine._audio_queue.put_nowait(np.ones(4096, dtype=np.float32))
+    audio_engine._dsp_stop_event.set()
+
+    worker = threading.Thread(target=audio_engine._process_audio_queue)
+    worker.start()
+    worker.join(timeout=2.0)
+
+    assert not worker.is_alive()
+    assert received == [(result, worker.ident)]
+    assert received[0][1] != main_thread_id
+
+
+def test_vocal_warmup_discards_queued_audio_before_delivering_fresh_window(
+    audio_engine, monkeypatch
+):
+    from domain.vocal_analysis_data import VocalPitchAnalysis
+
+    analyzed_buffers = []
+    mock_pitch = MagicMock(
+        return_value=LivePitch(
+            note_name="A",
+            pitch_class=9,
+            frequency=440.0,
+            is_silent=False,
+            is_in_tune=True,
+        )
+    )
+    mock_chroma = MagicMock(
+        return_value=(set(), np.zeros(12, dtype=np.float32))
+    )
+    monkeypatch.setattr(audio_engine.pitch_tracker, "process_frame", mock_pitch)
+    monkeypatch.setattr(audio_engine.chroma_analyzer, "process_frame", mock_chroma)
+
+    def analyze_frame(buffer, **kwargs):
+        analyzed_buffers.append(buffer.copy())
+        return VocalPitchAnalysis(
+            frequency=440.0,
+            midi_number=69,
+            note_name="A4",
+            confidence=0.98,
+            is_voiced=True,
+        )
+
+    monkeypatch.setattr(audio_engine.vocal_analyzer, "analyze_frame", analyze_frame)
+    audio_engine._audio_queue.put_nowait(np.full(4096, -1.0, dtype=np.float32))
+    audio_engine.set_vocal_analysis_listener(lambda _result: None)
+    audio_engine._audio_queue.put_nowait(np.full(4096, 0.25, dtype=np.float32))
+    audio_engine._audio_queue.put_nowait(np.full(4096, 0.50, dtype=np.float32))
+    audio_engine._audio_queue.put_nowait(np.full(4096, 0.75, dtype=np.float32))
+    audio_engine._dsp_stop_event.set()
+
+    audio_engine._process_audio_queue()
+
+    assert len(analyzed_buffers) == 1
+    np.testing.assert_allclose(analyzed_buffers[0], 0.75)
+
+
+def test_missing_input_device_does_not_replace_current_route(
+    audio_engine, monkeypatch
+):
+    audio_engine.device_id = 1
+    audio_engine.device_key = "Windows WASAPI|Microphone Array|2ch"
+    audio_engine.is_running = True
+    stop = MagicMock()
+    monkeypatch.setattr(audio_engine, "stop", stop)
+
+    audio_engine.set_device("Missing API|Disconnected Microphone|2ch")
+
+    assert audio_engine.device_id == 1
+    assert audio_engine.device_key == "Windows WASAPI|Microphone Array|2ch"
+    assert audio_engine.is_running is True
+    stop.assert_not_called()
+
+
+def test_stream_restart_rearms_vocal_warmup(audio_engine, monkeypatch):
+    stream = MagicMock()
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.query_devices",
+        lambda *args, **kwargs: {
+            "default_samplerate": 48000,
+            "hostapi": 0,
+            "max_input_channels": 2,
+        },
+    )
+    monkeypatch.setattr(
+        "dsp.audio_engine.sd.InputStream",
+        lambda **kwargs: stream,
+    )
+    audio_engine.set_vocal_analysis_listener(lambda _result: None)
+    with audio_engine._vocal_listener_lock:
+        audio_engine._vocal_warmup_samples_remaining = 0
+
+    audio_engine.start()
+
+    try:
+        assert audio_engine.is_running is True
+        assert audio_engine._vocal_warmup_samples_remaining >= 8192
+    finally:
+        audio_engine.stop()
