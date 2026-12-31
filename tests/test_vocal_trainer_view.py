@@ -139,9 +139,7 @@ def test_exercise_circle_expands_to_fit_senior_level_buttons():
     view._select_level(VocalistLevel.SENIOR)
 
     navigation = view.exercise_navigation
-    senior_exercise_count = len(
-        get_curriculum(VocalistLevel.SENIOR).required_exercises
-    )
+    senior_exercise_count = len(get_curriculum(VocalistLevel.SENIOR).required_exercises)
     assert len(view.exercise_buttons) == senior_exercise_count
     assert navigation.width > 320
     assert navigation.height == navigation.width
