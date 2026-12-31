@@ -911,10 +911,16 @@ class VocalTrainerView(ft.Container):
                 )
             except Exception as error:
                 logger.exception("Could not save the completed Vocal Trainer attempt.")
+                self.score_text.value = self.score_text.value.replace(
+                    "Latest score:", "Unsaved score:"
+                )
                 self.status_text.value = (
                     f"Exercise scored, but the attempt could not be saved: {error}"
                 )
             else:
+                self.score_text.value = self.score_text.value.replace(
+                    "Latest score:", "Saved score:"
+                )
                 try:
                     self._saved_exercise_scores = self.persistence.get_vocal_best_scores(
                         level=attempt.level,
