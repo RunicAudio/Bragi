@@ -458,8 +458,6 @@ def test_assessment_can_be_restricted_to_persisted_scores():
         VocalistLevel.FRESHMAN
     ).required_exercises
 
-
-
 def test_queued_state_callbacks_from_cancelled_attempt_are_ignored():
     dispatched = []
     states = []
