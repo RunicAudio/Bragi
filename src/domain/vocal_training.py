@@ -25,6 +25,7 @@ class VocalExerciseType(str, Enum):
     """Stable identifiers for vocal exercise categories."""
 
     PITCH_MATCHING = "pitch_matching"
+    TWO_PITCH_MATCHING = "two_pitch_matching"
     SUSTAINED_NOTE = "sustained_note"
     SCALE_SINGING = "scale_singing"
     INTERVAL_SINGING = "interval_singing"
@@ -63,6 +64,11 @@ EXERCISE_CATALOGUE = {
         VocalExerciseType.PITCH_MATCHING,
         "Pitch Matching",
         "Match a reference pitch accurately.",
+    ),
+    VocalExerciseType.TWO_PITCH_MATCHING: VocalExerciseDefinition(
+        VocalExerciseType.TWO_PITCH_MATCHING,
+        "Two-Pitch Matching",
+        "Listen to two nearby reference pitches, then sing both in sequence.",
     ),
     VocalExerciseType.SUSTAINED_NOTE: VocalExerciseDefinition(
         VocalExerciseType.SUSTAINED_NOTE,
@@ -130,6 +136,7 @@ EXERCISE_CATALOGUE = {
 FRESHMAN_EXERCISES = (
     VocalExerciseType.PITCH_MATCHING,
     VocalExerciseType.SUSTAINED_NOTE,
+    VocalExerciseType.TWO_PITCH_MATCHING,
     VocalExerciseType.SCALE_SINGING,
 )
 
@@ -157,7 +164,7 @@ VOCAL_CURRICULUM = {
     VocalistLevel.FRESHMAN: VocalLevelCurriculum(
         VocalistLevel.FRESHMAN,
         "Freshman Vocalist",
-        "Establish reliable pitch matching, sustained-note control, and basic scales.",
+        "Build pitch accuracy and sustained control before progressing to simple melodic patterns.",
         FRESHMAN_EXERCISES,
     ),
     VocalistLevel.SOPHOMORE: VocalLevelCurriculum(
