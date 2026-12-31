@@ -95,6 +95,7 @@ def test_freshman_curriculum_lists_all_required_exercises():
     expected = [
         "Pitch Matching",
         "Sustained Notes",
+        "Two-Pitch Matching",
         "Scale Singing",
     ]
     assert names == expected
