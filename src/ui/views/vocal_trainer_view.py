@@ -893,6 +893,7 @@ class VocalTrainerView(ft.Container):
         elif state == VocalExerciseState.SCORED:
             self.hub_label.value = "COMPLETE"
             self.hub_icon.icon = ft.Icons.CHECK_CIRCLE
+            self._recording_started_at = None
             self._set_exercise_controls(active=False, recording=False)
         elif state in (VocalExerciseState.CANCELLED, VocalExerciseState.IDLE):
             self.hub_label.value = "READY"
