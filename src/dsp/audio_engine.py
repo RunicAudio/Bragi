@@ -807,6 +807,16 @@ class AudioEngine:
         self._pcm_buffer = np.zeros(4096, dtype=np.float32)
         self._last_ui_notify_time = 0.0
 
+        # A listener can remain attached across a device restart. Require a fresh
+        # PCM window after every stream start so old-device or queued samples
+        # cannot be delivered as the beginning of a new vocal attempt.
+        with self._vocal_listener_lock:
+            self._vocal_warmup_samples_remaining = (
+                4096 + max(4096, self.block_size)
+                if self._vocal_listener is not None
+                else 0
+            )
+
         # Clear pitch and chord history when the input changes so the new stream
         # does not use audio captured from the previous device.
         self.clear_arpeggio_buffer()
