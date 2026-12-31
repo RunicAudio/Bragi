@@ -120,6 +120,25 @@ def test_sustained_note_combines_pitch_duration_and_stability():
     assert result.overall_score == 100.0
 
 
+def test_two_second_c4_sustained_note_can_receive_full_score():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=60,
+    )
+    timestamps = [10.0 + index * 0.1 for index in range(21)]
+    analyses = [analysis(60) for _ in timestamps]
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+    )
+
+    assert reference.target_duration_seconds == 2.0
+    assert result.pitch_accuracy_score == 100.0
+    assert result.duration_coverage_score == 100.0
+    assert result.overall_score == 100.0
+
+
 def test_zero_residual_stability_is_scored_as_stable():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE, root_midi=60
