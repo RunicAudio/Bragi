@@ -926,7 +926,7 @@ class VocalTrainerView(ft.Container):
         """Enable only the controls appropriate to the current exercise state."""
         for button in self.exercise_buttons.values():
             button.disabled = active
-        self.start_button.disabled = active
+        self.start_button.disabled = active or self.selected_exercise is None
         self.finish_button.disabled = not recording
         self.cancel_button.disabled = not active
 
