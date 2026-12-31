@@ -544,6 +544,7 @@ class VocalTrainerView(ft.Container):
         )
         self.exercise_navigation = self._build_exercise_navigation()
         self.exercise_workspace.content.controls[2] = self.exercise_navigation
+        self._refresh_exercise_scores()
         self.start_button.disabled = False
         self.status_text.value = "Exercise selected. Start when you are ready."
         self._safe_update()
@@ -907,7 +908,7 @@ class VocalTrainerView(ft.Container):
         for exercise, label in self.exercise_score_labels.items():
             score = self.controller.exercise_scores.get((self.selected_level, exercise))
             label.value = (
-                f"Best {score:.0f}%"
+                f"Best recorded score: {score:.1f}%"
                 if score is not None
                 else "Not completed"
             )
