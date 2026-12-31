@@ -323,3 +323,24 @@ def test_player_defaults_to_shared_sample_player(monkeypatch):
     )
 
     assert VocalReferencePlayer().sample_player is shared
+
+
+def test_two_pitch_matching_generates_two_nearby_notes():
+    reference = VocalReferenceGenerator(rng=random.Random(23)).generate(
+        VocalExerciseType.TWO_PITCH_MATCHING,
+        root_midi=60,
+    )
+    assert len(reference.target_midi_notes) == 2
+    assert 2 <= abs(reference.target_midi_notes[1] - reference.target_midi_notes[0]) <= 5
+    assert reference.note_duration_seconds == 1.0
+    assert reference.gap_seconds == 0.35
+
+
+def test_two_pitch_matching_rejects_reference_with_wrong_note_count():
+    with pytest.raises(ValueError, match="exactly two"):
+        VocalReference(
+            VocalExerciseType.TWO_PITCH_MATCHING,
+            (60,),
+            1.0,
+            1.0,
+        )
