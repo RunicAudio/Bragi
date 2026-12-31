@@ -2431,7 +2431,9 @@ def test_device_switch_preserves_listener_and_rearms_vocal_warmup(
         "dsp.audio_engine.sd.InputStream",
         lambda **kwargs: stream,
     )
-    listener = lambda _result: None
+    def listener(_result):
+        return None
+
     audio_engine.set_vocal_analysis_listener(listener)
     with audio_engine._vocal_listener_lock:
         audio_engine._vocal_warmup_samples_remaining = 0
