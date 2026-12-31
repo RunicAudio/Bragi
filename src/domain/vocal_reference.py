@@ -42,6 +42,13 @@ class VocalScaleDirection(str, Enum):
     DESCENDING = "descending"
 
 
+class VocalRangePreset(str, Enum):
+    """Starting vocal-range presets; individual comfortable ranges vary."""
+
+    MALE = "male"
+    FEMALE = "female"
+
+
 @dataclass(frozen=True)
 class VocalRange:
     """Configurable playable MIDI range; this is not a voice-type classification."""
@@ -66,6 +73,15 @@ class VocalRange:
             raise ValueError(
                 f"Vocal range must be within MIDI {PIANO_MIN_MIDI} and {PIANO_MAX_MIDI}."
             )
+
+
+def vocal_range_for_preset(preset: VocalRangePreset) -> VocalRange:
+    """Return a conservative beginner practice range for a voice preset."""
+    if preset == VocalRangePreset.MALE:
+        return VocalRange(minimum_midi=48, maximum_midi=67)  # C3–G4
+    if preset == VocalRangePreset.FEMALE:
+        return VocalRange(minimum_midi=55, maximum_midi=74)  # G3–D5
+    raise TypeError("preset must be a VocalRangePreset.")
 
 
 @dataclass(frozen=True)
@@ -251,7 +267,7 @@ class VocalReferenceGenerator:
         if exercise_type == VocalExerciseType.PITCH_MATCHING:
             default_duration = 1.5
         elif exercise_type == VocalExerciseType.SUSTAINED_NOTE:
-            default_duration = 4.0
+            default_duration = 2.0
         else:
             default_duration = (
                 len(notes) * note_duration + (len(notes) - 1) * gap_duration
