@@ -15,6 +15,7 @@ import flet as ft
 from core.app_state import ActiveViewMode
 from core.vocal_exercise_controller import VocalExerciseState
 from domain.vocal_progression import PASSING_SCORE
+from domain.vocal_analysis_data import VocalPitchAnalysis
 from domain.vocal_reference import (
     VocalScaleDirection,
     VocalScaleLength,
@@ -111,6 +112,46 @@ def test_recording_timer_starts_and_resets_with_exercise_state():
     assert view._recording_started_at is None
     assert view.exercise_timer.value == "00:00"
 
+
+def test_live_pitch_feedback_shows_target_and_in_tune_status():
+    view = make_view()
+    view.controller.state = VocalExerciseState.RECORDING
+    view._active_target_midi_notes = (69,)
+
+    view._handle_analysis(
+        VocalPitchAnalysis(
+            frequency=440.0,
+            midi_number=69,
+            note_name="A4",
+            confidence=0.95,
+            is_voiced=True,
+            pitch_stability_cents=3.0,
+        )
+    )
+
+    assert view.live_note.value == "A4"
+    assert view.target_pitch_text.value == "Target: A4"
+    assert view.pitch_meter.value == 0.5
+    assert view.pitch_direction_text.value == "IN TUNE  ·  +0 cents"
+
+
+def test_live_pitch_feedback_indicates_when_voice_is_flat_or_sharp():
+    view = make_view()
+    view.controller.state = VocalExerciseState.RECORDING
+    view._active_target_midi_notes = (69,)
+
+    view._handle_analysis(
+        VocalPitchAnalysis(
+            frequency=440 * (2 ** (-25 / 1200)),
+            midi_number=69,
+            note_name="A4",
+            confidence=0.95,
+            is_voiced=True,
+        )
+    )
+
+    assert view.pitch_meter.value < 0.5
+    assert view.pitch_direction_text.value.startswith("LOW")
 
 def test_selecting_an_exercise_updates_guidance_and_enables_start():
     view = make_view()
