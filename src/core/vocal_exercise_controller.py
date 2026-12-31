@@ -228,10 +228,9 @@ class VocalExerciseController:
             except (RuntimeError, TypeError, ValueError):
                 logger.exception("Could not record a vocal analysis frame.")
                 return
+            generation = self._generation
 
         if self.on_analysis is not None:
-            with self._lock:
-                generation = self._generation
 
             def notify() -> None:
                 with self._lock:
