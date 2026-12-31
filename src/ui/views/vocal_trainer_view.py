@@ -39,6 +39,30 @@ from domain.vocal_analysis_data import VocalPitchAnalysis
 logger = logging.getLogger("bragi.ui")
 
 
+_EXERCISE_INSTRUCTIONS = {
+    VocalExerciseType.PITCH_MATCHING: {
+        "task": "Listen to the reference note, then sing the same pitch when recording begins.",
+        "listen": "Compare your voice with the reference. Notice whether your note sounds higher or lower.",
+        "focus": "Approach the pitch gently and make small adjustments. Aim for a clear, centred note rather than volume.",
+    },
+    VocalExerciseType.SUSTAINED_NOTES: {
+        "task": "Match the reference note and hold it steadily for the exercise.",
+        "listen": "Listen for pitch drift, wavering, and changes in tone as you sustain the note.",
+        "focus": "Use a comfortable breath and steady airflow. Keep the throat relaxed; do not force the note.",
+    },
+    VocalExerciseType.TWO_PITCH_MATCHING: {
+        "task": "Listen to both reference notes, then sing the two pitches in the same order.",
+        "listen": "Hear the direction and size of the movement between the first and second note.",
+        "focus": "Keep the notes distinct. Move to the second pitch accurately instead of sliding through it.",
+    },
+    VocalExerciseType.SCALE_SINGING: {
+        "task": "Sing each note in the displayed scale, following the selected type, length, and direction.",
+        "listen": "Listen for the stepwise movement between notes and the arrival at the final note.",
+        "focus": "Keep each note clear and connected. Maintain an even pace and avoid rushing larger pitch changes.",
+    },
+}
+
+
 class VocalTrainerView(ft.Container):
     """Show the vocalist curriculum and run Freshman exercises on shared audio."""
 
@@ -87,6 +111,33 @@ class VocalTrainerView(ft.Container):
         self.selected_scale_type = VocalScaleType.MAJOR
         self.selected_scale_length = VocalScaleLength.FIVE_NOTE
         self.selected_scale_direction = VocalScaleDirection.ASCENDING
+        self.instruction_title = ft.Text(
+            "Choose an exercise",
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.CYAN_300,
+        )
+        self.instruction_task = ft.Text(
+            "Select an exercise above to see what to do.",
+            color=ft.Colors.WHITE_90,
+        )
+        self.instruction_listen = ft.Text("", color=ft.Colors.WHITE_70)
+        self.instruction_focus = ft.Text("", color=ft.Colors.WHITE_70)
+        self.instruction_panel = ft.Container(
+            padding=12,
+            border=ft.Border.all(1, ft.Colors.CYAN_900),
+            border_radius=10,
+            bgcolor=ft.Colors.with_opacity(0.08, ft.Colors.CYAN_700),
+            content=ft.Column(
+                controls=[
+                    self.instruction_title,
+                    self.instruction_task,
+                    self.instruction_listen,
+                    self.instruction_focus,
+                ],
+                spacing=6,
+                tight=True,
+            ),
+        )
 
         self.level_selector = ft.Row(
             controls=self._build_level_cards(),
@@ -488,6 +539,7 @@ class VocalTrainerView(ft.Container):
                         "when playback finishes.",
                         color=ft.Colors.WHITE_70,
                     ),
+                    self.instruction_panel,
                     *exercise_controls,
                     self.scale_settings_row,
                     ft.Divider(color=ft.Colors.WHITE_24),
@@ -537,10 +589,27 @@ class VocalTrainerView(ft.Container):
         """Update the selected scale direction."""
         self.selected_scale_direction = VocalScaleDirection(event.control.value)
 
+    def _show_exercise_instructions(self, exercise: VocalExerciseType) -> None:
+        """Present concise, exercise-specific guidance in the workspace."""
+        definition = EXERCISE_CATALOGUE[exercise]
+        instructions = _EXERCISE_INSTRUCTIONS.get(exercise)
+        if instructions is None:
+            instructions = {
+                "task": definition.description,
+                "listen": "Listen carefully to the reference before you begin singing.",
+                "focus": "Stay relaxed and aim for accurate, controlled notes.",
+            }
+
+        self.instruction_title.value = f"How to do it: {definition.name}"
+        self.instruction_task.value = f"Task: {instructions['task']}"
+        self.instruction_listen.value = f"Listen for: {instructions['listen']}"
+        self.instruction_focus.value = f"Focus: {instructions['focus']}"
+
     def _start_exercise(self, exercise: VocalExerciseType) -> None:
         """Generate and play a reference; capture starts on playback completion."""
         try:
             is_scale = exercise == VocalExerciseType.SCALE_SINGING
+            self._show_exercise_instructions(exercise)
             self.scale_settings_row.visible = is_scale
             if is_scale:
                 reference = self.controller.start_exercise(
