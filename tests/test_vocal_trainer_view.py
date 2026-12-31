@@ -120,8 +120,8 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     view = make_view()
 
     assert isinstance(view.exercise_navigation, ft.Stack)
-    assert view.exercise_navigation.width == 320
-    assert view.exercise_navigation.height == 320
+    assert view.exercise_navigation.width == 340
+    assert view.exercise_navigation.height == 340
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert view.selected_exercise is None
     assert view.start_button.disabled is True
@@ -131,6 +131,40 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
         for control in view.exercise_navigation.controls
         if isinstance(control, ft.Container)
     ]
+
+
+def test_exercise_circle_expands_to_fit_senior_level_buttons():
+    view = make_view()
+
+    view._select_level(VocalistLevel.SENIOR)
+
+    navigation = view.exercise_navigation
+    senior_exercise_count = len(get_curriculum(VocalistLevel.SENIOR).required_exercises)
+    assert len(view.exercise_buttons) == senior_exercise_count
+    assert navigation.width > 320
+    assert navigation.height == navigation.width
+
+    button_containers = [
+        control
+        for control in navigation.controls
+        if isinstance(control, ft.Container)
+        and control.content in view.exercise_buttons.values()
+    ]
+    assert len(button_containers) == senior_exercise_count
+
+    for container in button_containers:
+        assert container.left >= 0
+        assert container.top >= 0
+        assert container.left + container.content.width <= navigation.width
+        assert container.top + container.content.height <= navigation.height
+
+    hub_container = next(
+        control
+        for control in navigation.controls
+        if isinstance(control, ft.Container) and control.content is view.start_button
+    )
+    assert hub_container.left == (navigation.width - view.start_button.width) / 2
+    assert hub_container.top == (navigation.height - view.start_button.height) / 2
 
 
 def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
