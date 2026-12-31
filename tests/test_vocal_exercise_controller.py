@@ -406,7 +406,7 @@ def test_exercise_outside_level_curriculum_is_rejected():
         (
             VocalScaleLength.FULL_OCTAVE,
             VocalScaleDirection.DESCENDING,
-            (72, 70, 69, 67, 65, 64, 62, 60),
+            (72, 70, 68, 67, 65, 63, 61, 60),
         ),
     ],
 )
