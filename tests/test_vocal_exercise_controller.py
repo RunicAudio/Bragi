@@ -349,6 +349,7 @@ def test_assessment_reports_missing_required_exercises():
     assert not result.passed
     assert set(result.missing_exercises) == {
         VocalExerciseType.SUSTAINED_NOTE,
+        VocalExerciseType.TWO_PITCH_MATCHING,
         VocalExerciseType.SCALE_SINGING,
     }
     assert controller.unlocked_level == VocalistLevel.FRESHMAN
