@@ -20,7 +20,13 @@ from core.vocal_exercise_controller import (
     VocalExerciseController,
     VocalExerciseState,
 )
+from domain.music_theory import MusicTheory
 from domain.vocal_progression import PASSING_SCORE, TESTING_ACCESS_ENABLED
+from domain.vocal_reference import (
+    VocalScaleDirection,
+    VocalScaleLength,
+    VocalScaleType,
+)
 from domain.vocal_training import (
     EXERCISE_CATALOGUE,
     VocalExerciseType,
@@ -78,6 +84,9 @@ class VocalTrainerView(ft.Container):
         self.assessment_text = ft.Text("", color=ft.Colors.AMBER_300)
         self.exercise_buttons: dict[VocalExerciseType, ft.Button] = {}
         self.exercise_score_labels: dict[VocalExerciseType, ft.Text] = {}
+        self.selected_scale_type = VocalScaleType.MAJOR
+        self.selected_scale_length = VocalScaleLength.FIVE_NOTE
+        self.selected_scale_direction = VocalScaleDirection.ASCENDING
 
         self.level_selector = ft.Row(
             controls=self._build_level_cards(),
@@ -405,6 +414,61 @@ class VocalTrainerView(ft.Container):
             content=ft.Text(f"Assess {curriculum.title}"),
             on_click=lambda _: self._assess_level(),
         )
+        self.scale_type_dropdown = ft.Dropdown(
+            label="Scale type",
+            width=180,
+            value=self.selected_scale_type.value,
+            options=[
+                ft.DropdownOption(key=VocalScaleType.MAJOR.value, text="Major"),
+                ft.DropdownOption(
+                    key=VocalScaleType.NATURAL_MINOR.value,
+                    text="Natural Minor",
+                ),
+            ],
+            on_select=self._on_scale_type_changed,
+        )
+        self.scale_length_dropdown = ft.Dropdown(
+            label="Scale length",
+            width=180,
+            value=self.selected_scale_length.value,
+            options=[
+                ft.DropdownOption(
+                    key=VocalScaleLength.FIVE_NOTE.value,
+                    text="Five Notes",
+                ),
+                ft.DropdownOption(
+                    key=VocalScaleLength.FULL_OCTAVE.value,
+                    text="Full Octave",
+                ),
+            ],
+            on_select=self._on_scale_length_changed,
+        )
+        self.scale_direction_dropdown = ft.Dropdown(
+            label="Direction",
+            width=180,
+            value=self.selected_scale_direction.value,
+            options=[
+                ft.DropdownOption(
+                    key=VocalScaleDirection.ASCENDING.value,
+                    text="Ascending",
+                ),
+                ft.DropdownOption(
+                    key=VocalScaleDirection.DESCENDING.value,
+                    text="Descending",
+                ),
+            ],
+            on_select=self._on_scale_direction_changed,
+        )
+        self.scale_settings_row = ft.Row(
+            controls=[
+                self.scale_type_dropdown,
+                self.scale_length_dropdown,
+                self.scale_direction_dropdown,
+            ],
+            spacing=12,
+            wrap=True,
+            visible=False,
+        )
 
         return ft.Container(
             padding=16,
@@ -425,6 +489,7 @@ class VocalTrainerView(ft.Container):
                         color=ft.Colors.WHITE_70,
                     ),
                     *exercise_controls,
+                    self.scale_settings_row,
                     ft.Divider(color=ft.Colors.WHITE_24),
                     self.status_text,
                     self.target_text,
@@ -460,13 +525,37 @@ class VocalTrainerView(ft.Container):
             ),
         )
 
+    def _on_scale_type_changed(self, event: ft.ControlEvent) -> None:
+        """Update the selected scale quality."""
+        self.selected_scale_type = VocalScaleType(event.control.value)
+
+    def _on_scale_length_changed(self, event: ft.ControlEvent) -> None:
+        """Update the selected scale length."""
+        self.selected_scale_length = VocalScaleLength(event.control.value)
+
+    def _on_scale_direction_changed(self, event: ft.ControlEvent) -> None:
+        """Update the selected scale direction."""
+        self.selected_scale_direction = VocalScaleDirection(event.control.value)
+
     def _start_exercise(self, exercise: VocalExerciseType) -> None:
         """Generate and play a reference; capture starts on playback completion."""
         try:
-            reference = self.controller.start_exercise(exercise)
-            self.target_text.value = "Target MIDI notes: " + " · ".join(
-                str(note) for note in reference.target_midi_notes
+            is_scale = exercise == VocalExerciseType.SCALE_SINGING
+            self.scale_settings_row.visible = is_scale
+            if is_scale:
+                reference = self.controller.start_exercise(
+                    exercise,
+                    scale_type=self.selected_scale_type,
+                    scale_length=self.selected_scale_length,
+                    scale_direction=self.selected_scale_direction,
+                )
+            else:
+                reference = self.controller.start_exercise(exercise)
+            target_notes = " · ".join(
+                MusicTheory.midi_number_to_note_name(note)
+                for note in reference.target_midi_notes
             )
+            self.target_text.value = f"Target notes: {target_notes}"
             self.status_text.value = (
                 "Playing reference… recording will start afterward."
             )
