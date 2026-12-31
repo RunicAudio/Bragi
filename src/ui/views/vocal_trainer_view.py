@@ -218,8 +218,8 @@ class VocalTrainerView(ft.Container):
                 ),
                 self.level_selector,
                 ft.Divider(color=ft.Colors.WHITE_24),
-                self.exercise_workspace,
                 self.curriculum_content,
+                self.exercise_workspace,
             ],
             spacing=16,
             scroll=ft.ScrollMode.AUTO,
@@ -704,8 +704,7 @@ class VocalTrainerView(ft.Container):
                         color=ft.Colors.WHITE,
                     ),
                     ft.Text(
-                        "Choose an exercise around the microphone, review the guidance, "
-                        "then start when you are ready.",
+                        "Choose an exercise, review the guidance, then start when ready.",
                         color=ft.Colors.WHITE_70,
                     ),
                     ft.Row(
@@ -714,6 +713,7 @@ class VocalTrainerView(ft.Container):
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         wrap=True,
                     ),
+<<<<<<< HEAD
                     self.exercise_navigation,
                     self.instruction_panel,
                     self.scale_settings_row,
@@ -741,46 +741,89 @@ class VocalTrainerView(ft.Container):
                         width=420,
                         spacing=5,
                     ),
+=======
+>>>>>>> e2c32c32754cff4fc252163ed2b06f63f836cd40
                     ft.Row(
                         controls=[
-                            self.live_note,
                             ft.Column(
                                 controls=[
-                                    ft.Text(
-                                        "LIVE PITCH",
-                                        size=11,
-                                        weight=ft.FontWeight.BOLD,
-                                        color=ft.Colors.CYAN_300,
-                                    ),
-                                    self.live_details,
+                                    self.exercise_navigation,
+                                    self.instruction_panel,
+                                    self.scale_settings_row,
+                                    self.start_button,
                                 ],
-                                spacing=3,
+                                spacing=12,
+                                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                                 expand=True,
                             ),
-                            ft.Column(
-                                controls=[
-                                    ft.Text(
-                                        "ELAPSED",
-                                        size=11,
-                                        weight=ft.FontWeight.BOLD,
-                                        color=ft.Colors.AMBER_300,
-                                    ),
-                                    self.exercise_timer,
-                                ],
-                                spacing=3,
+                            ft.Container(
+                                content=ft.Column(
+                                    controls=[
+                                        self.status_text,
+                                        self.target_text,
+                                        ft.Column(
+                                            controls=[
+                                                self.target_pitch_text,
+                                                self.pitch_meter,
+                                                ft.Row(
+                                                    controls=[
+                                                        ft.Text("LOW", size=10, color=ft.Colors.WHITE_70),
+                                                        ft.Container(expand=True),
+                                                        ft.Text("IN TUNE", size=10, color=ft.Colors.GREEN_300),
+                                                        ft.Container(expand=True),
+                                                        ft.Text("HIGH", size=10, color=ft.Colors.WHITE_70),
+                                                    ],
+                                                ),
+                                                self.pitch_direction_text,
+                                            ],
+                                            spacing=5,
+                                        ),
+                                        ft.Row(
+                                            controls=[
+                                                self.live_note,
+                                                ft.Column(
+                                                    controls=[
+                                                        ft.Text("LIVE PITCH", size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                                                        self.live_details,
+                                                    ],
+                                                    spacing=3,
+                                                    expand=True,
+                                                ),
+                                                ft.Column(
+                                                    controls=[
+                                                        ft.Text("ELAPSED", size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
+                                                        self.exercise_timer,
+                                                    ],
+                                                    spacing=3,
+                                                ),
+                                            ],
+                                            spacing=12,
+                                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                        ),
+                                        ft.Row(
+                                            controls=[self.finish_button, self.cancel_button],
+                                            spacing=10,
+                                            wrap=True,
+                                        ),
+                                        ft.Divider(color=ft.Colors.WHITE_24),
+                                        self.score_text,
+                                        self.assess_button,
+                                        self.assessment_text,
+                                    ],
+                                    spacing=12,
+                                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                                ),
+                                padding=14,
+                                border=ft.Border.all(1, ft.Colors.WHITE_24),
+                                border_radius=10,
+                                bgcolor=ft.Colors.with_opacity(0.07, ft.Colors.WHITE),
+                                expand=True,
                             ),
                         ],
                         spacing=18,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        vertical_alignment=ft.CrossAxisAlignment.START,
+                        wrap=True,
                     ),
-                    ft.Row(
-                        controls=[self.finish_button, self.cancel_button],
-                        spacing=10,
-                    ),
-                    ft.Divider(color=ft.Colors.WHITE_24),
-                    self.score_text,
-                    self.assess_button,
-                    self.assessment_text,
                 ],
                 spacing=12,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
