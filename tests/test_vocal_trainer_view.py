@@ -738,7 +738,13 @@ def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment(
     assert view.unlocked_level == VocalistLevel.FRESHMAN
 
 
-def test_assessment_message_uses_selected_sophomore_and_junior_progression():
+def test_assessment_message_uses_selected_sophomore_and_junior_progression(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "ui.views.vocal_trainer_view.TESTING_ACCESS_ENABLED",
+        False,
+    )
     app_state = FakeAppState()
     app_state.db.progress = {"current_level": 2, "unlocked_level": 2}
     view = make_view(app_state)
@@ -758,8 +764,15 @@ def test_assessment_message_uses_selected_sophomore_and_junior_progression():
     assert view.unlocked_level == VocalistLevel.JUNIOR
 
 
-def test_senior_assessment_message_does_not_claim_a_nonexistent_next_level():
+def test_senior_assessment_message_does_not_claim_a_nonexistent_next_level(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "ui.views.vocal_trainer_view.TESTING_ACCESS_ENABLED",
+        False,
+    )
     app_state = FakeAppState()
+    app_state.db.progress = {"current_level": 4, "unlocked_level": 4}
     view = make_view(app_state)
     view._select_level(VocalistLevel.SENIOR)
     result = SimpleNamespace(
