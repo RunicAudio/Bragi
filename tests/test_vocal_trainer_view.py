@@ -697,7 +697,13 @@ def test_assessment_persistence_failure_does_not_hide_the_assessment_result():
     assert "Assessment could not be saved" in view.assessment_text.value
 
 
-def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment():
+def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "ui.views.vocal_trainer_view.TESTING_ACCESS_ENABLED",
+        False,
+    )
     app_state = FakeAppState()
     view = make_view(app_state)
     exercise = FRESHMAN_EXERCISES[0]
@@ -722,7 +728,7 @@ def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment()
     view._assess_level()
 
     assert received["scores"] == {}
-    assert view.unlocked_level == VocalistLevel.SENIOR
+    assert view.unlocked_level == VocalistLevel.FRESHMAN
 
 
 def test_assessment_message_uses_selected_sophomore_and_junior_progression():
@@ -785,3 +791,52 @@ def test_assessment_save_failure_does_not_unlock_next_level():
     assert view.controller.unlocked_level == VocalistLevel.SENIOR
     assert "progression was not updated" in view.assessment_text.value
     assert "Assessment could not be saved" in view.assessment_text.value
+
+
+
+def test_locked_level_stays_unavailable_when_testing_access_is_disabled(monkeypatch):
+    monkeypatch.setattr(
+        "ui.views.vocal_trainer_view.TESTING_ACCESS_ENABLED",
+        False,
+    )
+    app_state = FakeAppState()
+    app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
+    view = make_view(app_state)
+
+    sophomore_card = view.level_selector.controls[int(VocalistLevel.SOPHOMORE) - 1]
+    sophomore_button = sophomore_card.content.controls[2]
+
+    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert sophomore_button.disabled is True
+    assert sophomore_card.content.controls[1].value == "LOCKED"
+
+    view._select_level(VocalistLevel.SOPHOMORE)
+
+    assert view.selected_level == VocalistLevel.FRESHMAN
+
+
+def test_failed_assessment_persistence_does_not_change_production_unlock(monkeypatch):
+    monkeypatch.setattr(
+        "ui.views.vocal_trainer_view.TESTING_ACCESS_ENABLED",
+        False,
+    )
+    app_state = FakeAppState()
+    app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
+    view = make_view(app_state)
+    result = SimpleNamespace(
+        passed=True,
+        overall_score=90.0,
+        missing_exercises=(),
+        unlocked_level=VocalistLevel.SOPHOMORE,
+    )
+    view.controller.assess_level = lambda saved_scores: result
+
+    def fail_save(result, player_id=None):
+        raise RuntimeError("database unavailable")
+
+    app_state.db.record_vocal_assessment = fail_save
+    view._assess_level()
+
+    assert view.unlocked_level == VocalistLevel.FRESHMAN
+    assert view.controller.unlocked_level == VocalistLevel.FRESHMAN
+    assert "Sophomore Vocalist progression was not updated" in view.assessment_text.value
