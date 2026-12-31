@@ -84,6 +84,39 @@ def test_exercise_instruction_panel_starts_with_selection_prompt():
     assert view.instruction_panel in view.exercise_workspace.content.controls
 
 
+def test_vocal_exercises_are_presented_in_a_circular_selector():
+    view = make_view()
+
+    assert isinstance(view.exercise_navigation, ft.Stack)
+    assert view.exercise_navigation.width == 500
+    assert view.exercise_navigation.height == 500
+    assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
+    assert view.selected_exercise is None
+    assert view.start_button.disabled is True
+    assert view.hub_label.value == "READY"
+
+
+def test_selecting_an_exercise_updates_guidance_and_enables_start():
+    view = make_view()
+    exercise = FRESHMAN_EXERCISES[0]
+
+    view._select_exercise(exercise)
+
+    assert view.selected_exercise == exercise
+    assert view.instruction_title.value == "How to do it: Pitch Matching"
+    assert view.start_button.disabled is False
+    assert view.hub_label.value == "READY"
+
+
+def test_selecting_scale_singing_reveals_scale_options():
+    view = make_view()
+
+    view._select_exercise(FRESHMAN_EXERCISES[-1])
+
+    assert view.scale_settings_row.visible is True
+    assert view.instruction_title.value == "How to do it: Scale Singing"
+
+
 def test_each_freshman_exercise_displays_specific_instructions():
     from domain.vocal_training import VocalExerciseType
 
