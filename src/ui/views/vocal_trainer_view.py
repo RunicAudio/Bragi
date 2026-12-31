@@ -193,8 +193,8 @@ class VocalTrainerView(ft.Container):
                 ),
                 self.level_selector,
                 ft.Divider(color=ft.Colors.WHITE_24),
-                self.curriculum_content,
                 self.exercise_workspace,
+                self.curriculum_content,
             ],
             spacing=16,
             scroll=ft.ScrollMode.AUTO,
@@ -252,7 +252,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[-1] = self.exercise_workspace
+        self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
         self.status_text.value = "Progress refreshed for the active player."
         self.target_text.value = "Target MIDI notes: —"
@@ -990,7 +990,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[-1] = self.exercise_workspace
+        self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
@@ -1008,7 +1008,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[-1] = self.exercise_workspace
+        self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
