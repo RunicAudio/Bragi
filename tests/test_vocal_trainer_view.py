@@ -451,7 +451,7 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     assert view.controller.unlocked_level == VocalistLevel.SENIOR
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 87.5
-    assert view.exercise_score_labels[exercise].value == "Best 88%"
+    assert view.exercise_score_labels[exercise].value == "Saved best 88%"
     assert view.exercise_workspace.visible is True
 
 
@@ -536,7 +536,7 @@ def test_active_player_change_refreshes_progress_while_view_is_open():
     assert view.controller.exercise_scores == {
         (VocalistLevel.SOPHOMORE, exercise): 91.5
     }
-    assert view.exercise_score_labels[exercise].value == "Best 92%"
+    assert view.exercise_score_labels[exercise].value == "Saved best 92%"
 
 
 def test_progress_reset_refreshes_scores_for_same_active_player():
@@ -621,7 +621,7 @@ def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
             "player_id": 1,
         }
     ]
-    assert view.exercise_score_labels[exercise].value == "Best 91%"
+    assert view.exercise_score_labels[exercise].value == "Saved best 91%"
     assert view.status_text.value.startswith("Exercise scored.")
 
 
@@ -656,7 +656,7 @@ def test_attempt_persistence_failure_keeps_the_score_and_reports_the_error():
     view._finish_exercise()
 
     assert "could not be saved" in view.status_text.value
-    assert view.exercise_score_labels[exercise].value == "Best 91%"
+    assert view.exercise_score_labels[exercise].value == "Unsaved best 91%"
 
 
 def test_vocal_assessment_is_persisted_for_the_active_player():
@@ -668,7 +668,7 @@ def test_vocal_assessment_is_persisted_for_the_active_player():
         missing_exercises=(FRESHMAN_EXERCISES[0],),
         unlocked_level=VocalistLevel.FRESHMAN,
     )
-    view.controller.assess_level = lambda: result
+    view.controller.assess_level = lambda saved_scores: result
 
     view._assess_level()
 
@@ -685,7 +685,7 @@ def test_assessment_persistence_failure_does_not_hide_the_assessment_result():
         missing_exercises=(FRESHMAN_EXERCISES[0],),
         unlocked_level=VocalistLevel.FRESHMAN,
     )
-    view.controller.assess_level = lambda: result
+    view.controller.assess_level = lambda saved_scores: result
 
     def fail_save(result, player_id=None):
         raise RuntimeError("database unavailable")
@@ -694,4 +694,94 @@ def test_assessment_persistence_failure_does_not_hide_the_assessment_result():
     view._assess_level()
 
     assert "Not yet passed" in view.assessment_text.value
+    assert "Assessment could not be saved" in view.assessment_text.value
+
+
+def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    exercise = FRESHMAN_EXERCISES[0]
+    view.controller.exercise_scores[(VocalistLevel.FRESHMAN, exercise)] = 96.0
+    view._refresh_exercise_scores()
+
+    assert view.exercise_score_labels[exercise].value == "Unsaved best 96%"
+
+    received = {}
+    result = SimpleNamespace(
+        passed=False,
+        overall_score=0.0,
+        missing_exercises=FRESHMAN_EXERCISES,
+        unlocked_level=VocalistLevel.SENIOR,
+    )
+
+    def assess(saved_scores):
+        received["scores"] = dict(saved_scores)
+        return result
+
+    view.controller.assess_level = assess
+    view._assess_level()
+
+    assert received["scores"] == {}
+    assert view.unlocked_level == VocalistLevel.SENIOR
+
+
+def test_assessment_message_uses_selected_sophomore_and_junior_progression():
+    app_state = FakeAppState()
+    app_state.db.progress = {"current_level": 2, "unlocked_level": 2}
+    view = make_view(app_state)
+    view._select_level(VocalistLevel.SOPHOMORE)
+    result = SimpleNamespace(
+        passed=True,
+        overall_score=91.0,
+        missing_exercises=(),
+        unlocked_level=VocalistLevel.JUNIOR,
+    )
+    view.controller.assess_level = lambda saved_scores: result
+
+    view._assess_level()
+
+    assert view.status_text.value == "Sophomore Vocalist assessment passed."
+    assert "Junior Vocalist progression is unlocked." in view.assessment_text.value
+    assert view.unlocked_level == VocalistLevel.JUNIOR
+
+
+def test_senior_assessment_message_does_not_claim_a_nonexistent_next_level():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    view._select_level(VocalistLevel.SENIOR)
+    result = SimpleNamespace(
+        passed=True,
+        overall_score=94.0,
+        missing_exercises=(),
+        unlocked_level=VocalistLevel.SENIOR,
+    )
+    view.controller.assess_level = lambda saved_scores: result
+
+    view._assess_level()
+
+    assert view.status_text.value == "Senior Vocalist assessment passed."
+    assert "Final curriculum level completed." in view.assessment_text.value
+
+
+def test_assessment_save_failure_does_not_unlock_next_level():
+    app_state = FakeAppState()
+    app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
+    view = make_view(app_state)
+    result = SimpleNamespace(
+        passed=True,
+        overall_score=90.0,
+        missing_exercises=(),
+        unlocked_level=VocalistLevel.SENIOR,
+    )
+    view.controller.assess_level = lambda saved_scores: result
+
+    def fail_save(result, player_id=None):
+        raise RuntimeError("database unavailable")
+
+    app_state.db.record_vocal_assessment = fail_save
+    view._assess_level()
+
+    assert view.unlocked_level == VocalistLevel.SENIOR
+    assert view.controller.unlocked_level == VocalistLevel.SENIOR
+    assert "progression was not updated" in view.assessment_text.value
     assert "Assessment could not be saved" in view.assessment_text.value
