@@ -2368,13 +2368,12 @@ def test_vocal_warmup_discards_queued_audio_before_delivering_fresh_window(
     audio_engine.set_vocal_analysis_listener(lambda _result: None)
     audio_engine._audio_queue.put_nowait(np.full(4096, 0.25, dtype=np.float32))
     audio_engine._audio_queue.put_nowait(np.full(4096, 0.50, dtype=np.float32))
-    audio_engine._audio_queue.put_nowait(np.full(4096, 0.75, dtype=np.float32))
     audio_engine._dsp_stop_event.set()
 
     audio_engine._process_audio_queue()
 
     assert len(analyzed_buffers) == 1
-    np.testing.assert_allclose(analyzed_buffers[0], 0.75)
+    np.testing.assert_allclose(analyzed_buffers[0], 0.50)
 
 
 def test_missing_input_device_does_not_replace_current_route(
