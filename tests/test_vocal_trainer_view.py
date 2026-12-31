@@ -34,6 +34,16 @@ class FakeVocalDatabase:
         self.best_scores = {}
         self.best_scores_by_level = {}
         self.saved_levels = []
+        self.saved_attempts = []
+        self.saved_assessments = []
+
+    def record_vocal_exercise_attempt(self, **kwargs):
+        self.saved_attempts.append(kwargs)
+        return len(self.saved_attempts)
+
+    def record_vocal_assessment(self, result, player_id=None):
+        self.saved_assessments.append((result, player_id))
+        return len(self.saved_assessments)
 
     def get_vocal_training_progress(self, player_id=None):
         return dict(self.progress)
@@ -429,3 +439,117 @@ def test_player_progress_refresh_waits_until_active_exercise_ends():
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
     assert view._progress_refresh_pending is False
+
+
+
+def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    exercise = FRESHMAN_EXERCISES[0]
+    attempt = SimpleNamespace(
+        level=VocalistLevel.FRESHMAN,
+        target_midi_notes=(60,),
+        target_duration_seconds=2.5,
+        started_at=10.0,
+        completed_at=13.0,
+    )
+    score = SimpleNamespace(
+        exercise_type=exercise,
+        overall_score=91.0,
+        pitch_accuracy_score=92.0,
+        duration_coverage_score=90.0,
+        stability_score=91.0,
+        voiced_frame_count=30,
+        total_frame_count=32,
+    )
+    view.controller.last_attempt = attempt
+    view.controller.finish_exercise = lambda: score
+    view.controller.exercise_scores[(VocalistLevel.FRESHMAN, exercise)] = 91.0
+
+    view._finish_exercise()
+
+    assert app_state.db.saved_attempts == [
+        {
+            "level": VocalistLevel.FRESHMAN,
+            "score": score,
+            "target_midi_notes": (60,),
+            "target_duration_seconds": 2.5,
+            "started_at": 10.0,
+            "completed_at": 13.0,
+            "player_id": 1,
+        }
+    ]
+    assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.0%"
+    assert view.status_text.value.startswith("Exercise scored.")
+
+
+def test_attempt_persistence_failure_keeps_the_score_and_reports_the_error():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    exercise = FRESHMAN_EXERCISES[0]
+    attempt = SimpleNamespace(
+        level=VocalistLevel.FRESHMAN,
+        target_midi_notes=(60,),
+        target_duration_seconds=2.5,
+        started_at=10.0,
+        completed_at=13.0,
+    )
+    score = SimpleNamespace(
+        exercise_type=exercise,
+        overall_score=91.0,
+        pitch_accuracy_score=92.0,
+        duration_coverage_score=90.0,
+        stability_score=91.0,
+        voiced_frame_count=30,
+        total_frame_count=32,
+    )
+    view.controller.last_attempt = attempt
+    view.controller.finish_exercise = lambda: score
+    view.controller.exercise_scores[(VocalistLevel.FRESHMAN, exercise)] = 91.0
+
+    def fail_save(**kwargs):
+        raise RuntimeError("database unavailable")
+
+    app_state.db.record_vocal_exercise_attempt = fail_save
+    view._finish_exercise()
+
+    assert "could not be saved" in view.status_text.value
+    assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.0%"
+
+
+def test_vocal_assessment_is_persisted_for_the_active_player():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    result = SimpleNamespace(
+        passed=False,
+        overall_score=75.0,
+        missing_exercises=(FRESHMAN_EXERCISES[0],),
+        unlocked_level=VocalistLevel.FRESHMAN,
+    )
+    view.controller.assess_level = lambda: result
+
+    view._assess_level()
+
+    assert app_state.db.saved_assessments == [(result, 1)]
+    assert "Not yet passed" in view.assessment_text.value
+
+
+def test_assessment_persistence_failure_does_not_hide_the_assessment_result():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    result = SimpleNamespace(
+        passed=False,
+        overall_score=75.0,
+        missing_exercises=(FRESHMAN_EXERCISES[0],),
+        unlocked_level=VocalistLevel.FRESHMAN,
+    )
+    view.controller.assess_level = lambda: result
+
+    def fail_save(result, player_id=None):
+        raise RuntimeError("database unavailable")
+
+    app_state.db.record_vocal_assessment = fail_save
+    view._assess_level()
+
+    assert "Not yet passed" in view.assessment_text.value
+    assert "Assessment could not be saved" in view.assessment_text.value
