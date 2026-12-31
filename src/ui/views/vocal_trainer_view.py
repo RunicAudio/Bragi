@@ -77,7 +77,7 @@ class VocalTrainerView(ft.Container):
     ) -> None:
         super().__init__()
         self.expand = True
-        self.padding = 20
+        self.padding = 14
         self.app_state = app_state or AppState.get_instance()
         self.persistence = persistence_port or self.app_state.db
         self.player_id = self.app_state.active_player_id
@@ -178,7 +178,7 @@ class VocalTrainerView(ft.Container):
         )
         self.curriculum_content = ft.Column(
             controls=self._build_curriculum_content(),
-            spacing=12,
+            spacing=6,
         )
         self.exercise_workspace = self._build_exercise_workspace()
         self.exercise_workspace.visible = True
@@ -221,7 +221,7 @@ class VocalTrainerView(ft.Container):
                 self.curriculum_content,
                 self.exercise_workspace,
             ],
-            spacing=16,
+            spacing=10,
             scroll=ft.ScrollMode.AUTO,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
@@ -340,8 +340,8 @@ class VocalTrainerView(ft.Container):
             status = "AVAILABLE" if is_unlocked else "LOCKED"
             cards.append(
                 ft.Container(
-                    width=205,
-                    padding=14,
+                    width=170,
+                    padding=9,
                     border=ft.Border.all(
                         2 if is_selected else 1,
                         ft.Colors.CYAN_400 if is_selected else ft.Colors.WHITE_24,
@@ -397,22 +397,25 @@ class VocalTrainerView(ft.Container):
         curriculum = get_curriculum(self.selected_level)
         exercises = [
             ft.Container(
-                padding=12,
+                padding=ft.Padding.symmetric(horizontal=10, vertical=7),
                 border_radius=8,
                 bgcolor=ft.Colors.with_opacity(0.10, ft.Colors.WHITE),
                 content=ft.Column(
                     controls=[
                         ft.Text(
                             EXERCISE_CATALOGUE[exercise].name,
+                            size=12,
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.WHITE,
                         ),
                         ft.Text(
                             EXERCISE_CATALOGUE[exercise].description,
+                            size=11,
                             color=ft.Colors.WHITE_70,
                         ),
                     ],
-                    spacing=4,
+                    spacing=2,
+                    tight=True,
                 ),
             )
             for exercise in curriculum.required_exercises
@@ -420,7 +423,7 @@ class VocalTrainerView(ft.Container):
         return [
             ft.Text(
                 curriculum.title,
-                size=24,
+                size=19,
                 weight=ft.FontWeight.BOLD,
                 color=ft.Colors.CYAN_300,
             ),
@@ -431,25 +434,22 @@ class VocalTrainerView(ft.Container):
                 color=ft.Colors.AMBER_300,
             ),
             ft.Text(
-                "Every required exercise must be completed. Advancement is based "
-                "on demonstrated performance, not accumulated XP.",
+                "Complete every exercise to qualify for advancement.",
+                size=11,
                 color=ft.Colors.WHITE_70,
             ),
-            ft.Text(
-                "Required exercises",
-                size=18,
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.WHITE,
+            ft.Row(
+                controls=exercises,
+                spacing=8,
+                wrap=True,
             ),
-            *exercises,
-            *[],
         ]
 
     def _build_exercise_navigation(self) -> ft.Stack:
         """Build equally spaced exercise selectors around the microphone hub."""
-        size = 400
+        size = 320
         center = size / 2
-        radius = 140
+        radius = 112
         exercises = get_curriculum(self.selected_level).required_exercises
         button_size = min(
             92,
@@ -467,12 +467,12 @@ class VocalTrainerView(ft.Container):
         }
         controls: list[ft.Control] = [
             ft.Container(
-                left=20,
-                top=20,
-                width=360,
-                height=360,
+                left=12,
+                top=12,
+                width=296,
+                height=296,
                 border=ft.Border.all(2, ft.Colors.AMBER_400),
-                border_radius=180,
+                border_radius=148,
                 bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.WHITE),
             )
         ]
@@ -538,7 +538,7 @@ class VocalTrainerView(ft.Container):
 
         self.hub_icon = ft.Icon(
             ft.Icons.MIC,
-            size=40,
+            size=32,
             color=ft.Colors.CYAN_300,
         )
         self.hub_label = ft.Text(
@@ -550,12 +550,12 @@ class VocalTrainerView(ft.Container):
         )
         controls.append(
             ft.Container(
-                left=138,
-                top=138,
-                width=124,
-                height=124,
+                left=108,
+                top=108,
+                width=104,
+                height=104,
                 border=ft.Border.all(3, ft.Colors.AMBER_400),
-                border_radius=62,
+                border_radius=52,
                 bgcolor="#282A36",
                 alignment=ft.Alignment.CENTER,
                 content=ft.Column(
