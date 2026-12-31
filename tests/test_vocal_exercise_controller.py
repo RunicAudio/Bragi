@@ -422,3 +422,70 @@ def test_controller_forwards_scale_length_and_direction(length, direction, expec
     assert reference.target_midi_notes == expected
     assert reference.scale_length == length
     assert reference.scale_direction == direction
+
+
+
+def test_queued_analysis_callback_is_discarded_after_cancellation():
+    dispatched = []
+    observed = []
+    controller, audio_engine, player = make_controller(
+        on_analysis=observed.append,
+        callback_dispatcher=dispatched.append,
+    )
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    audio_engine.emit(make_analysis())
+
+    assert len(dispatched) == 1
+    controller.cancel_exercise()
+    dispatched[0]()
+
+    assert observed == []
+
+
+def test_queued_analysis_callback_is_discarded_after_finish():
+    dispatched = []
+    observed = []
+    controller, audio_engine, player = make_controller(
+        on_analysis=observed.append,
+        callback_dispatcher=dispatched.append,
+    )
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    audio_engine.emit(make_analysis())
+
+    controller.finish_exercise()
+    dispatched[0]()
+
+    assert observed == []
+
+
+def test_vocal_listener_is_attached_for_recording_and_detached_on_finish():
+    controller, audio_engine, player = make_controller()
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+
+    assert audio_engine.listener_history == [None]
+
+    player.complete()
+    assert callable(audio_engine.listener)
+
+    for _ in range(5):
+        audio_engine.emit(make_analysis())
+    controller.finish_exercise()
+
+    assert audio_engine.listener is None
+    assert audio_engine.listener_history[-1] is None
+
+
+def test_assessment_can_be_restricted_to_persisted_scores():
+    controller, audio_engine, player = make_controller()
+    controller.exercise_scores[
+        (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+    ] = 100.0
+
+    result = controller.assess_level(exercise_scores={})
+
+    assert result.passed is False
+    assert result.missing_exercises == get_curriculum(
+        VocalistLevel.FRESHMAN
+    ).required_exercises
