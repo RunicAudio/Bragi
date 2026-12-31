@@ -87,7 +87,7 @@ def test_scale_settings_are_available_and_hidden_until_scale_singing():
     assert view.target_text.value == "Target notes: C4 · D4 · E4 · F4 · G4"
 
 
-def test_scale_settings_are_forwarded_to_controller(monkeypatch):
+def test_scale_settings_are_forwarded_to_controller():
     view = make_view()
     captured = {}
 
