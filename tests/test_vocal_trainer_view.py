@@ -420,7 +420,7 @@ def test_available_level_can_be_selected():
     view.unlocked_level = VocalistLevel.SOPHOMORE
     view._select_level(VocalistLevel.SOPHOMORE)
     assert view.selected_level == VocalistLevel.SOPHOMORE
-    assert len(view.curriculum_content.controls) > 0
+    assert view.curriculum_content.content.controls[0].value == "Sophomore Vocalist"
     assert view.exercise_workspace.visible is True
     assert set(view.exercise_buttons) == set(
         get_curriculum(VocalistLevel.SOPHOMORE).required_exercises
