@@ -419,7 +419,7 @@ class VocalTrainerView(ft.Container):
         ]
 
     def _build_exercise_navigation(self) -> ft.Stack:
-        """Build four equally spaced exercise selectors around the microphone hub."""
+        """Build equally spaced exercise selectors around the microphone hub."""
         size = 500
         center = size / 2
         radius = 184
@@ -942,7 +942,7 @@ class VocalTrainerView(ft.Container):
         for exercise, label in self.exercise_score_labels.items():
             score = self.controller.exercise_scores.get((self.selected_level, exercise))
             label.value = (
-                f"Best recorded score: {score:.1f}%"
+                f"Best {score:.0f}%"
                 if score is not None
                 else "Not completed"
             )
