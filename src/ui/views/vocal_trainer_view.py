@@ -713,36 +713,6 @@ class VocalTrainerView(ft.Container):
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         wrap=True,
                     ),
-<<<<<<< HEAD
-                    self.exercise_navigation,
-                    self.instruction_panel,
-                    self.scale_settings_row,
-                    self.start_button,
-                    ft.Divider(color=ft.Colors.WHITE_24),
-                    self.status_text,
-                    self.target_text,
-                    ft.Column(
-                        controls=[
-                            self.target_pitch_text,
-                            self.pitch_meter,
-                            ft.Row(
-                                controls=[
-                                    ft.Text("LOW", size=10, color=ft.Colors.WHITE_70),
-                                    ft.Container(expand=True),
-                                    ft.Text(
-                                        "IN TUNE", size=10, color=ft.Colors.GREEN_300
-                                    ),
-                                    ft.Container(expand=True),
-                                    ft.Text("HIGH", size=10, color=ft.Colors.WHITE_70),
-                                ],
-                            ),
-                            self.pitch_direction_text,
-                        ],
-                        width=420,
-                        spacing=5,
-                    ),
-=======
->>>>>>> e2c32c32754cff4fc252163ed2b06f63f836cd40
                     ft.Row(
                         controls=[
                             ft.Column(
@@ -767,11 +737,23 @@ class VocalTrainerView(ft.Container):
                                                 self.pitch_meter,
                                                 ft.Row(
                                                     controls=[
-                                                        ft.Text("LOW", size=10, color=ft.Colors.WHITE_70),
+                                                        ft.Text(
+                                                            "LOW",
+                                                            size=10,
+                                                            color=ft.Colors.WHITE_70,
+                                                        ),
                                                         ft.Container(expand=True),
-                                                        ft.Text("IN TUNE", size=10, color=ft.Colors.GREEN_300),
+                                                        ft.Text(
+                                                            "IN TUNE",
+                                                            size=10,
+                                                            color=ft.Colors.GREEN_300,
+                                                        ),
                                                         ft.Container(expand=True),
-                                                        ft.Text("HIGH", size=10, color=ft.Colors.WHITE_70),
+                                                        ft.Text(
+                                                            "HIGH",
+                                                            size=10,
+                                                            color=ft.Colors.WHITE_70,
+                                                        ),
                                                     ],
                                                 ),
                                                 self.pitch_direction_text,
@@ -783,7 +765,12 @@ class VocalTrainerView(ft.Container):
                                                 self.live_note,
                                                 ft.Column(
                                                     controls=[
-                                                        ft.Text("LIVE PITCH", size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                                                        ft.Text(
+                                                            "LIVE PITCH",
+                                                            size=11,
+                                                            weight=ft.FontWeight.BOLD,
+                                                            color=ft.Colors.CYAN_300,
+                                                        ),
                                                         self.live_details,
                                                     ],
                                                     spacing=3,
@@ -791,7 +778,12 @@ class VocalTrainerView(ft.Container):
                                                 ),
                                                 ft.Column(
                                                     controls=[
-                                                        ft.Text("ELAPSED", size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_300),
+                                                        ft.Text(
+                                                            "ELAPSED",
+                                                            size=11,
+                                                            weight=ft.FontWeight.BOLD,
+                                                            color=ft.Colors.AMBER_300,
+                                                        ),
                                                         self.exercise_timer,
                                                     ],
                                                     spacing=3,
@@ -801,7 +793,10 @@ class VocalTrainerView(ft.Container):
                                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                         ),
                                         ft.Row(
-                                            controls=[self.finish_button, self.cancel_button],
+                                            controls=[
+                                                self.finish_button,
+                                                self.cancel_button,
+                                            ],
                                             spacing=10,
                                             wrap=True,
                                         ),

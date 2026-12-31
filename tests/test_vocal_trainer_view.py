@@ -84,7 +84,10 @@ def test_exercise_instruction_panel_starts_with_selection_prompt():
 
     assert view.instruction_title.value == "Choose an exercise"
     assert view.instruction_task.value == "Select an exercise above to see what to do."
-    assert view.instruction_panel in view.exercise_workspace.content.controls
+    workspace_row = view.exercise_workspace.content.controls[3]
+    left_column = workspace_row.controls[0]
+
+    assert view.instruction_panel in left_column.controls
 
 
 def test_vocal_trainer_defaults_to_lower_voice_preset_and_range():
@@ -120,9 +123,9 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
 def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
     view = make_view()
 
-    assert view.content.controls.index(view.curriculum_content) < view.content.controls.index(
-        view.exercise_workspace
-    )
+    assert view.content.controls.index(
+        view.curriculum_content
+    ) < view.content.controls.index(view.exercise_workspace)
     workspace_row = view.exercise_workspace.content.controls[3]
     assert isinstance(workspace_row, ft.Row)
     assert len(workspace_row.controls) == 2
