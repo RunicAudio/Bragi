@@ -66,6 +66,57 @@ def make_view(app_state=None):
     return VocalTrainerView(app_state=app_state or FakeAppState())
 
 
+def test_exercise_instruction_panel_starts_with_selection_prompt():
+    view = make_view()
+
+    assert view.instruction_title.value == "Choose an exercise"
+    assert view.instruction_task.value == "Select an exercise above to see what to do."
+    assert view.instruction_panel in view.exercise_workspace.content.controls
+
+
+def test_each_freshman_exercise_displays_specific_instructions():
+    from domain.vocal_training import VocalExerciseType
+
+    view = make_view()
+    cases = {
+        VocalExerciseType.PITCH_MATCHING: (
+            "How to do it: Pitch Matching",
+            "Task: Listen to the reference note, then sing the same pitch when recording begins.",
+            "Listen for:",
+            "Focus:",
+        ),
+        VocalExerciseType.SUSTAINED_NOTES: (
+            "How to do it: Sustained Notes",
+            "Task: Match the reference note and hold it steadily for the exercise.",
+            "Listen for:",
+            "Focus:",
+        ),
+        VocalExerciseType.TWO_PITCH_MATCHING: (
+            "How to do it: Two-Pitch Matching",
+            "Task: Listen to both reference notes, then sing the two pitches in the same order.",
+            "Listen for:",
+            "Focus:",
+        ),
+        VocalExerciseType.SCALE_SINGING: (
+            "How to do it: Scale Singing",
+            "Task: Sing each note in the displayed scale, following the selected type, length, and direction.",
+            "Listen for:",
+            "Focus:",
+        ),
+    }
+
+    view.controller.start_exercise = lambda exercise, **kwargs: SimpleNamespace(
+        target_midi_notes=(60, 62, 64, 65, 67)
+    )
+
+    for exercise, expected in cases.items():
+        view._start_exercise(exercise)
+        assert view.instruction_title.value == expected[0]
+        assert view.instruction_task.value == expected[1]
+        assert view.instruction_listen.value.startswith(expected[2])
+        assert view.instruction_focus.value.startswith(expected[3])
+
+
 def test_scale_settings_are_available_and_hidden_until_scale_singing():
     view = make_view()
 
