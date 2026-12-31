@@ -177,7 +177,6 @@ class VocalTrainerView(ft.Container):
             alignment=ft.MainAxisAlignment.CENTER,
         )
         self.curriculum_content = self._build_curriculum_content()
-        self.content.controls[2] = self.curriculum_content
         self.exercise_workspace = self._build_exercise_workspace()
         self.exercise_workspace.visible = True
 
