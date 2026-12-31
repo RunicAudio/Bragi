@@ -177,6 +177,7 @@ class VocalTrainerView(ft.Container):
             alignment=ft.MainAxisAlignment.CENTER,
         )
         self.curriculum_content = self._build_curriculum_content()
+        self.content.controls[2] = self.curriculum_content
         self.exercise_workspace = self._build_exercise_workspace()
         self.exercise_workspace.visible = True
 
@@ -267,8 +268,9 @@ class VocalTrainerView(ft.Container):
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content = self._build_curriculum_content()
+        self.content.controls[2] = self.curriculum_content
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[4] = self.exercise_workspace
+        self.content.controls[3] = self.exercise_workspace
         self._refresh_exercise_scores()
         self.status_text.value = "Progress refreshed for the active player."
         self.target_text.value = "Target MIDI notes: —"
@@ -1124,8 +1126,9 @@ class VocalTrainerView(ft.Container):
         self.controller.session.unlocked_level = self.unlocked_level
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content = self._build_curriculum_content()
+        self.content.controls[2] = self.curriculum_content
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[4] = self.exercise_workspace
+        self.content.controls[3] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
@@ -1142,8 +1145,9 @@ class VocalTrainerView(ft.Container):
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content = self._build_curriculum_content()
+        self.content.controls[2] = self.curriculum_content
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[4] = self.exercise_workspace
+        self.content.controls[3] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
