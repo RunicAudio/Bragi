@@ -497,7 +497,7 @@ def test_selecting_level_loads_only_that_levels_best_scores():
     assert view.controller.exercise_scores == {
         (VocalistLevel.SOPHOMORE, freshman_exercise): 94.0
     }
-    assert view.exercise_score_labels[freshman_exercise].value == "Best 94%"
+    assert view.exercise_score_labels[freshman_exercise].value == "Saved best 94%"
 
 
 def test_level_selection_is_blocked_during_an_active_exercise():
