@@ -15,11 +15,13 @@ import pytest
 from core.vocal_reference_player import VocalReferencePlayer
 from domain.vocal_reference import (
     VocalRange,
+    VocalRangePreset,
     VocalReference,
     VocalReferenceGenerator,
     VocalScaleDirection,
     VocalScaleLength,
     VocalScaleType,
+    vocal_range_for_preset,
 )
 from domain.vocal_training import VocalExerciseType
 from dsp.sample_player import SamplePlayer
@@ -53,6 +55,20 @@ def test_default_range_is_configurable_and_not_a_voice_type():
 
     assert reference.target_midi_notes == (60,)
     assert generator.vocal_range == VocalRange(52, 79)
+
+
+def test_voice_presets_use_conservative_beginner_ranges():
+    assert vocal_range_for_preset(VocalRangePreset.MALE) == VocalRange(48, 67)
+    assert vocal_range_for_preset(VocalRangePreset.FEMALE) == VocalRange(55, 74)
+
+
+def test_sustained_note_beginner_target_duration_is_two_seconds():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=60,
+    )
+
+    assert reference.target_duration_seconds == 2.0
 
 
 def test_pitch_matching_generates_one_note_with_default_timing():

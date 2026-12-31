@@ -17,6 +17,8 @@ from core.vocal_exercise_controller import VocalExerciseState
 from domain.vocal_progression import PASSING_SCORE
 from domain.vocal_analysis_data import VocalPitchAnalysis
 from domain.vocal_reference import (
+    VocalRange,
+    VocalRangePreset,
     VocalScaleDirection,
     VocalScaleLength,
     VocalScaleType,
@@ -83,6 +85,24 @@ def test_exercise_instruction_panel_starts_with_selection_prompt():
     assert view.instruction_title.value == "Choose an exercise"
     assert view.instruction_task.value == "Select an exercise above to see what to do."
     assert view.instruction_panel in view.exercise_workspace.content.controls
+
+
+def test_vocal_trainer_defaults_to_lower_voice_preset_and_range():
+    view = make_view()
+
+    assert view.voice_preset_dropdown.value == VocalRangePreset.MALE.value
+    assert view.controller.reference_generator.vocal_range == VocalRange(48, 67)
+
+
+def test_voice_preset_selection_updates_reference_generator():
+    view = make_view()
+
+    view._on_voice_preset_changed(
+        SimpleNamespace(control=SimpleNamespace(value=VocalRangePreset.FEMALE.value))
+    )
+
+    assert view.selected_voice_preset == VocalRangePreset.FEMALE
+    assert view.controller.reference_generator.vocal_range == VocalRange(55, 74)
 
 
 def test_vocal_exercises_are_presented_in_a_circular_selector():

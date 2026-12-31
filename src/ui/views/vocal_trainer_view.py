@@ -24,9 +24,12 @@ from core.vocal_exercise_controller import (
 from domain.music_theory import MusicTheory
 from domain.vocal_progression import PASSING_SCORE, TESTING_ACCESS_ENABLED
 from domain.vocal_reference import (
+    VocalRangePreset,
+    VocalReferenceGenerator,
     VocalScaleDirection,
     VocalScaleLength,
     VocalScaleType,
+    vocal_range_for_preset,
 )
 from domain.vocal_training import (
     EXERCISE_CATALOGUE,
@@ -79,6 +82,7 @@ class VocalTrainerView(ft.Container):
         self.persistence = persistence_port or self.app_state.db
         self.player_id = self.app_state.active_player_id
         self.selected_level = VocalistLevel.FRESHMAN
+        self.selected_voice_preset = VocalRangePreset.MALE
         self.unlocked_level = (
             VocalistLevel.SENIOR if TESTING_ACCESS_ENABLED else VocalistLevel.FRESHMAN
         )
@@ -181,6 +185,9 @@ class VocalTrainerView(ft.Container):
 
         self.controller = VocalExerciseController(
             audio_engine=AudioEngine.get_instance(),
+            reference_generator=VocalReferenceGenerator(
+                vocal_range=vocal_range_for_preset(self.selected_voice_preset)
+            ),
             level=self.selected_level,
             unlocked_level=self.unlocked_level,
             on_state_change=self._handle_state_change,
@@ -604,6 +611,28 @@ class VocalTrainerView(ft.Container):
             content=ft.Text(f"Assess {curriculum.title}"),
             on_click=lambda _: self._assess_level(),
         )
+        self.voice_preset_dropdown = ft.Dropdown(
+            label="Voice range preset",
+            width=220,
+            value=self.selected_voice_preset.value,
+            options=[
+                ft.DropdownOption(
+                    key=VocalRangePreset.MALE.value,
+                    text="Male · C3–G4",
+                ),
+                ft.DropdownOption(
+                    key=VocalRangePreset.FEMALE.value,
+                    text="Female · G3–D5",
+                ),
+            ],
+            on_select=self._on_voice_preset_changed,
+        )
+        self.voice_range_help = ft.Text(
+            "Starting ranges only — choose the preset that feels comfortable. "
+            "These are not fixed limits for your voice.",
+            size=12,
+            color=ft.Colors.WHITE_70,
+        )
         self.scale_type_dropdown = ft.Dropdown(
             label="Scale type",
             width=180,
@@ -679,6 +708,12 @@ class VocalTrainerView(ft.Container):
                         "then start when you are ready.",
                         color=ft.Colors.WHITE_70,
                     ),
+                    ft.Row(
+                        controls=[self.voice_preset_dropdown, self.voice_range_help],
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        wrap=True,
+                    ),
                     self.exercise_navigation,
                     self.instruction_panel,
                     self.scale_settings_row,
@@ -750,6 +785,13 @@ class VocalTrainerView(ft.Container):
                 spacing=12,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
+        )
+
+    def _on_voice_preset_changed(self, event: ft.ControlEvent) -> None:
+        """Update generated reference pitches to the selected starting range."""
+        self.selected_voice_preset = VocalRangePreset(event.control.value)
+        self.controller.reference_generator.vocal_range = vocal_range_for_preset(
+            self.selected_voice_preset
         )
 
     def _on_scale_type_changed(self, event: ft.ControlEvent) -> None:
