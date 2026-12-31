@@ -66,7 +66,6 @@ def make_view(app_state=None):
     return VocalTrainerView(app_state=app_state or FakeAppState())
 
 
-
 def test_scale_settings_are_available_and_hidden_until_scale_singing():
     view = make_view()
 
@@ -130,6 +129,7 @@ def test_non_scale_exercises_hide_scale_settings():
 
     assert view.scale_settings_row.visible is False
     assert view.target_text.value == "Target notes: A4"
+
 
 def test_vocal_trainer_starts_at_freshman_level():
     view = make_view()
