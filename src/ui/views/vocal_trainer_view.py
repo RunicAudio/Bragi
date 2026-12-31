@@ -118,7 +118,7 @@ class VocalTrainerView(ft.Container):
         )
         self.instruction_task = ft.Text(
             "Select an exercise above to see what to do.",
-            color=ft.Colors.WHITE_90,
+            color=ft.Colors.WHITE_70,
         )
         self.instruction_listen = ft.Text("", color=ft.Colors.WHITE_70)
         self.instruction_focus = ft.Text("", color=ft.Colors.WHITE_70)
