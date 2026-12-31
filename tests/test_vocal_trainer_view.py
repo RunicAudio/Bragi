@@ -117,6 +117,21 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     assert view.hub_label.value == "READY"
 
 
+def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
+    view = make_view()
+
+    assert view.content.controls.index(view.curriculum_content) < view.content.controls.index(
+        view.exercise_workspace
+    )
+    workspace_row = view.exercise_workspace.content.controls[3]
+    assert isinstance(workspace_row, ft.Row)
+    assert len(workspace_row.controls) == 2
+    assert isinstance(workspace_row.controls[0], ft.Column)
+    assert isinstance(workspace_row.controls[1], ft.Container)
+    assert workspace_row.controls[0].expand is True
+    assert workspace_row.controls[1].expand is True
+
+
 def test_recording_timer_starts_and_resets_with_exercise_state():
     view = make_view()
     view.controller.state = VocalExerciseState.RECORDING
