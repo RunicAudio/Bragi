@@ -18,7 +18,6 @@ from domain.vocal_reference import VocalScaleDirection, VocalScaleLength
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 from domain.vocal_analysis_data import VocalPitchAnalysis
 
-
 class FakeAudioEngine:
     def __init__(self):
         self.listener = None
@@ -33,14 +32,12 @@ class FakeAudioEngine:
         if self.listener is not None:
             self.listener(result)
 
-
 class FakePlaybackHandle:
     def __init__(self):
         self.cancelled = False
 
     def cancel(self):
         self.cancelled = True
-
 
 class FakeReferencePlayer:
     def __init__(self):
@@ -64,7 +61,6 @@ class FakeReferencePlayer:
     def fail(self, error):
         self.on_error(error)
 
-
 def make_analysis(midi_number=69):
     return VocalPitchAnalysis(
         frequency=440.0,
@@ -79,7 +75,6 @@ def make_analysis(midi_number=69):
         vibrato_extent_cents=0.0,
     )
 
-
 def make_controller(on_state_change=None, on_analysis=None, callback_dispatcher=None):
     audio_engine = FakeAudioEngine()
     player = FakeReferencePlayer()
@@ -91,7 +86,6 @@ def make_controller(on_state_change=None, on_analysis=None, callback_dispatcher=
         callback_dispatcher=callback_dispatcher,
     )
     return controller, audio_engine, player
-
 
 def test_reference_must_finish_before_capture_begins():
     controller, audio_engine, player = make_controller()
@@ -109,7 +103,6 @@ def test_reference_must_finish_before_capture_begins():
 
     assert controller.state == VocalExerciseState.RECORDING
     assert callable(audio_engine.listener)
-
 
 def test_shared_analysis_is_scored_after_recording_finishes():
     controller, audio_engine, player = make_controller()
@@ -134,7 +127,6 @@ def test_shared_analysis_is_scored_after_recording_finishes():
         == 100.0
     )
 
-
 def test_analysis_callback_is_dispatched_after_shared_result_is_recorded():
     dispatched = []
     observed = []
@@ -154,7 +146,6 @@ def test_analysis_callback_is_dispatched_after_shared_result_is_recorded():
     dispatched[0]()
     assert observed == [result]
 
-
 def test_analysis_outside_recording_is_ignored():
     controller, audio_engine, player = make_controller()
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
@@ -166,14 +157,12 @@ def test_analysis_outside_recording_is_ignored():
 
     assert score.total_frame_count == 1
 
-
 def test_cannot_start_another_exercise_while_reference_is_playing():
     controller, _, _ = make_controller()
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
 
     with pytest.raises(RuntimeError, match="already in progress"):
         controller.start_exercise(VocalExerciseType.SUSTAINED_NOTE, root_midi=69)
-
 
 def test_cannot_start_another_exercise_while_recording():
     controller, _, player = make_controller()
@@ -182,7 +171,6 @@ def test_cannot_start_another_exercise_while_recording():
 
     with pytest.raises(RuntimeError, match="already in progress"):
         controller.start_exercise(VocalExerciseType.SUSTAINED_NOTE, root_midi=69)
-
 
 def test_cancelled_reference_completion_cannot_start_capture_later():
     controller, audio_engine, player = make_controller()
@@ -193,7 +181,6 @@ def test_cancelled_reference_completion_cannot_start_capture_later():
     assert player.handle.cancelled
     assert controller.state == VocalExerciseState.CANCELLED
     assert audio_engine.listener is None
-
 
 def test_reference_playback_failure_returns_controller_to_idle():
     controller, audio_engine, player = make_controller()
@@ -206,7 +193,6 @@ def test_reference_playback_failure_returns_controller_to_idle():
     assert controller.last_error == "output device unavailable"
     assert audio_engine.listener is None
 
-
 def test_capture_does_not_start_when_audio_engine_is_stopped():
     controller, audio_engine, player = make_controller()
     audio_engine.is_running = False
@@ -217,7 +203,6 @@ def test_capture_does_not_start_when_audio_engine_is_stopped():
     assert controller.state == VocalExerciseState.IDLE
     assert audio_engine.listener is None
     assert "not running" in controller.last_error
-
 
 def test_scoring_failure_still_detaches_listener_and_restores_idle(monkeypatch):
     import core.vocal_exercise_controller as controller_module
@@ -241,7 +226,6 @@ def test_scoring_failure_still_detaches_listener_and_restores_idle(monkeypatch):
     assert controller.last_attempt is not None
     assert controller.exercise_scores == {}
 
-
 def test_state_callback_can_be_dispatched_to_ui_event_loop():
     dispatched = []
     states = []
@@ -260,7 +244,6 @@ def test_state_callback_can_be_dispatched_to_ui_event_loop():
         VocalExerciseState.RECORDING,
     ]
 
-
 def test_cancelled_recording_disables_listener_and_discards_attempt():
     controller, audio_engine, player = make_controller()
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
@@ -272,7 +255,6 @@ def test_cancelled_recording_disables_listener_and_discards_attempt():
     assert audio_engine.listener is None
     assert controller.last_attempt is None
     assert controller.exercise_scores == {}
-
 
 def test_retry_preserves_previously_completed_exercise_score():
     controller, audio_engine, player = make_controller()
@@ -292,7 +274,6 @@ def test_retry_preserves_previously_completed_exercise_score():
         ]
         == previous_score
     )
-
 
 def test_lower_scoring_retry_does_not_replace_best_exercise_score():
     controller, audio_engine, player = make_controller()
@@ -316,7 +297,6 @@ def test_lower_scoring_retry_does_not_replace_best_exercise_score():
         == 100.0
     )
 
-
 def test_assessment_ignores_scores_from_other_levels():
     controller = VocalExerciseController(
         audio_engine=FakeAudioEngine(),
@@ -338,7 +318,6 @@ def test_assessment_ignores_scores_from_other_levels():
         == get_curriculum(VocalistLevel.SOPHOMORE).required_exercises
     )
 
-
 def test_assessment_reports_missing_required_exercises():
     controller, _, _ = make_controller()
     controller.exercise_scores[
@@ -355,7 +334,6 @@ def test_assessment_reports_missing_required_exercises():
     }
     assert controller.unlocked_level == VocalistLevel.FRESHMAN
 
-
 def test_assessment_cannot_run_during_active_recording():
     controller, _, player = make_controller()
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
@@ -363,7 +341,6 @@ def test_assessment_cannot_run_during_active_recording():
 
     with pytest.raises(RuntimeError, match="active exercise"):
         controller.assess_level()
-
 
 def test_state_changes_are_reported():
     states = []
@@ -376,7 +353,6 @@ def test_state_changes_are_reported():
         VocalExerciseState.RECORDING,
     ]
 
-
 def test_locked_level_cannot_be_opened():
     with pytest.raises(ValueError, match="still locked"):
         VocalExerciseController(
@@ -386,13 +362,11 @@ def test_locked_level_cannot_be_opened():
             reference_player=FakeReferencePlayer(),
         )
 
-
 def test_exercise_outside_level_curriculum_is_rejected():
     controller, _, _ = make_controller()
 
     with pytest.raises(ValueError, match="selected level"):
         controller.start_exercise(VocalExerciseType.VIBRATO_CONTROL)
-
 
 @pytest.mark.parametrize(
     ("length", "direction", "expected"),
@@ -423,8 +397,6 @@ def test_controller_forwards_scale_length_and_direction(length, direction, expec
     assert reference.scale_length == length
     assert reference.scale_direction == direction
 
-
-
 def test_queued_analysis_callback_is_discarded_after_cancellation():
     dispatched = []
     observed = []
@@ -442,7 +414,6 @@ def test_queued_analysis_callback_is_discarded_after_cancellation():
 
     assert observed == []
 
-
 def test_queued_analysis_callback_is_discarded_after_finish():
     dispatched = []
     observed = []
@@ -458,7 +429,6 @@ def test_queued_analysis_callback_is_discarded_after_finish():
     dispatched[0]()
 
     assert observed == []
-
 
 def test_vocal_listener_is_attached_for_recording_and_detached_on_finish():
     controller, audio_engine, player = make_controller()
@@ -477,7 +447,6 @@ def test_vocal_listener_is_attached_for_recording_and_detached_on_finish():
     assert audio_engine.listener is None
     assert audio_engine.listener_history == [audio_engine.listener_history[0], None]
     assert callable(audio_engine.listener_history[0])
-
 
 def test_assessment_can_be_restricted_to_persisted_scores():
     controller, audio_engine, player = make_controller()
