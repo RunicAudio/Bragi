@@ -942,9 +942,9 @@ class VocalTrainerView(ft.Container):
         self._safe_update()
 
     def _assess_level(self) -> None:
-        """Evaluate all required Freshman exercise scores."""
+        """Assess only persisted best scores for the selected curriculum level."""
         try:
-            result = self.controller.assess_level()
+            result = self.controller.assess_level(self._saved_exercise_scores)
             try:
                 self.persistence.record_vocal_assessment(
                     result,
@@ -955,14 +955,34 @@ class VocalTrainerView(ft.Container):
                 persistence_warning = f" Assessment could not be saved: {error}"
             else:
                 persistence_warning = ""
+                self.unlocked_level = result.unlocked_level
+                self.controller.unlocked_level = result.unlocked_level
+                self.controller.session.unlocked_level = result.unlocked_level
+                self.level_selector.controls = self._build_level_cards()
+
             if result.passed:
-                self.status_text.value = "Freshman assessment passed."
+                curriculum_title = get_curriculum(self.selected_level).title
+                self.status_text.value = f"{curriculum_title} assessment passed."
+                if self.selected_level < VocalistLevel.SENIOR:
+                    next_level = VocalistLevel(int(self.selected_level) + 1)
+                    next_title = get_curriculum(next_level).title
+                    if persistence_warning:
+                        progression_message = (
+                            f"{next_title} progression was not updated because "
+                            "the assessment could not be saved."
+                        )
+                    elif TESTING_ACCESS_ENABLED:
+                        progression_message = (
+                            f"{next_title} is available through testing access."
+                        )
+                    else:
+                        progression_message = f"{next_title} progression is unlocked."
+                else:
+                    progression_message = "Final curriculum level completed."
                 self.assessment_text.value = (
                     f"Passed — overall assessment: {result.overall_score:.1f}%. "
-                    "Sophomore progression is earned for this session."
+                    f"{progression_message}"
                 )
-                self.unlocked_level = result.unlocked_level
-                self.level_selector.controls = self._build_level_cards()
             else:
                 missing = ", ".join(
                     EXERCISE_CATALOGUE[item].name for item in result.missing_exercises
@@ -1080,10 +1100,18 @@ class VocalTrainerView(ft.Container):
         self.cancel_button.disabled = not active
 
     def _refresh_exercise_scores(self) -> None:
-        """Show the best retained score for each completed exercise."""
+        """Distinguish persisted best scores from results not yet saved."""
         for exercise, label in self.exercise_score_labels.items():
             score = self.controller.exercise_scores.get((self.selected_level, exercise))
-            label.value = f"Best {score:.0f}%" if score is not None else "Not completed"
+            saved_score = self._saved_exercise_scores.get(exercise)
+            if score is None and saved_score is None:
+                label.value = "Not completed"
+            elif score is not None and (
+                saved_score is None or score > saved_score
+            ):
+                label.value = f"Unsaved best {score:.0f}%"
+            else:
+                label.value = f"Saved best {saved_score:.0f}%"
 
     def _select_level(self, level: VocalistLevel) -> None:
         """Select an available level and persist the player's selection."""
