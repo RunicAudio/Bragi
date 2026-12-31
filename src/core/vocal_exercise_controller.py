@@ -370,7 +370,13 @@ class VocalExerciseController:
         if self.on_state_change is None:
             return
 
+        with self._lock:
+            generation = self._generation
+
         def notify() -> None:
+            with self._lock:
+                if generation != self._generation or state != self.state:
+                    return
             try:
                 self.on_state_change(state)
             except Exception:
