@@ -293,3 +293,63 @@ def test_sustained_note_duration_uses_voiced_capture_intervals_and_gaps():
     )
 
     assert result.duration_coverage_score == pytest.approx(50.0, abs=0.01)
+
+
+
+@pytest.mark.parametrize("cents", [-60.0, 60.0])
+def test_pitch_matching_scores_consistent_small_pitch_error_continuously(cents):
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.PITCH_MATCHING,
+        root_midi=69,
+    )
+    timestamps = [10.0 + offset for offset in (0.05, 0.14, 0.27, 0.39, 0.48)]
+    analyses = [analysis(69, cents=cents) for _ in timestamps]
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+        cents_tolerance=50.0,
+    )
+
+    assert result.pitch_accuracy_score == pytest.approx(80.0)
+    assert result.overall_score == pytest.approx(80.0)
+
+
+def test_sustained_note_does_not_credit_a_long_gap_as_voiced_duration():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=60,
+    )
+    current = attempt(
+        reference,
+        [analysis(60), analysis(60)],
+        [10.0, 11.5],
+    )
+
+    result = score_vocal_attempt(current, reference)
+
+    assert result.duration_coverage_score <= 12.5
+    assert result.overall_score < 80.0
+
+
+def test_scale_scoring_tolerates_small_timing_variations_inside_note_windows():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60,
+    )
+    cycle = reference.note_duration_seconds + reference.gap_seconds
+    offsets = (0.08, 0.22, 0.46)
+    timestamps = []
+    analyses = []
+    for index, target in enumerate(reference.target_midi_notes):
+        for offset in offsets:
+            timestamps.append(10.0 + index * cycle + offset)
+            analyses.append(analysis(target, cents=20.0))
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+    )
+
+    assert result.completion_score == 100.0
+    assert result.overall_score == 100.0
