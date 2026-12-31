@@ -239,10 +239,7 @@ def test_state_callback_can_be_dispatched_to_ui_event_loop():
     assert len(dispatched) == 2
     for callback in dispatched:
         callback()
-    assert states == [
-        VocalExerciseState.PLAYING_REFERENCE,
-        VocalExerciseState.RECORDING,
-    ]
+    assert states == [VocalExerciseState.RECORDING]
 
 def test_cancelled_recording_disables_listener_and_discards_attempt():
     controller, audio_engine, player = make_controller()
@@ -460,3 +457,22 @@ def test_assessment_can_be_restricted_to_persisted_scores():
     assert result.missing_exercises == get_curriculum(
         VocalistLevel.FRESHMAN
     ).required_exercises
+
+
+
+def test_queued_state_callbacks_from_cancelled_attempt_are_ignored():
+    dispatched = []
+    states = []
+    controller, _audio_engine, player = make_controller(
+        on_state_change=states.append,
+        callback_dispatcher=dispatched.append,
+    )
+
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    controller.cancel_exercise()
+
+    for callback in dispatched:
+        callback()
+
+    assert states == [VocalExerciseState.CANCELLED]
