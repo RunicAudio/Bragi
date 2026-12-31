@@ -131,8 +131,16 @@ def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
     assert len(workspace_row.controls) == 2
     assert isinstance(workspace_row.controls[0], ft.Column)
     assert isinstance(workspace_row.controls[1], ft.Container)
-    assert workspace_row.controls[0].expand is True
-    assert workspace_row.controls[1].expand is True
+    assert workspace_row.controls[0].expand == 1
+    assert workspace_row.controls[1].expand == 1
+    assert workspace_row.wrap is False
+
+    view._select_exercise(VocalExerciseType.PITCH_MATCHING)
+
+    updated_row = view.exercise_workspace.content.controls[3]
+    assert updated_row.controls[0].controls[0] is view.exercise_navigation
+    assert view.curriculum_content in view.content.controls
+    assert view.exercise_workspace in view.content.controls
 
 
 def test_recording_timer_starts_and_resets_with_exercise_state():
