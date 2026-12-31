@@ -640,6 +640,10 @@ class VocalTrainerView(ft.Container):
         """Stop capture and show the completed exercise score."""
         try:
             score = self.controller.finish_exercise()
+            attempt = self.controller.last_attempt
+            if attempt is None:
+                raise RuntimeError("The completed vocal attempt is unavailable.")
+
             self.status_text.value = (
                 "Exercise scored. Retry or continue with another exercise."
             )
@@ -650,6 +654,27 @@ class VocalTrainerView(ft.Container):
                 f"Stability: {score.stability_score:.1f}%  |  "
                 f"Voiced frames: {score.voiced_frame_count}/{score.total_frame_count}"
             )
+            try:
+                self.persistence.record_vocal_exercise_attempt(
+                    level=attempt.level,
+                    score=score,
+                    target_midi_notes=attempt.target_midi_notes,
+                    target_duration_seconds=attempt.target_duration_seconds,
+                    started_at=attempt.started_at,
+                    completed_at=attempt.completed_at,
+                    player_id=self.player_id,
+                )
+            except Exception as error:
+                logger.exception("Could not save the completed Vocal Trainer attempt.")
+                self.status_text.value = (
+                    "Exercise scored, but the attempt could not be saved: "
+                    f"{error}"
+                )
+            else:
+                self._saved_exercise_scores = self.persistence.get_vocal_best_scores(
+                    level=attempt.level,
+                    player_id=self.player_id,
+                )
             self._refresh_exercise_scores()
         except Exception as error:
             self.status_text.value = f"Could not score exercise: {error}"
@@ -672,6 +697,16 @@ class VocalTrainerView(ft.Container):
         """Evaluate all required Freshman exercise scores."""
         try:
             result = self.controller.assess_level()
+            try:
+                self.persistence.record_vocal_assessment(
+                    result,
+                    player_id=self.player_id,
+                )
+            except Exception as error:
+                logger.exception("Could not save the Vocal Trainer assessment.")
+                persistence_warning = f" Assessment could not be saved: {error}"
+            else:
+                persistence_warning = ""
             if result.passed:
                 self.status_text.value = "Freshman assessment passed."
                 self.assessment_text.value = (
@@ -688,6 +723,7 @@ class VocalTrainerView(ft.Container):
                     f"Not yet passed — overall: {result.overall_score:.1f}%. "
                     f"Required exercises still missing: {missing or 'none'}."
                 )
+            self.assessment_text.value += persistence_warning
         except Exception as error:
             self.assessment_text.value = f"Assessment unavailable: {error}"
         self._safe_update()
