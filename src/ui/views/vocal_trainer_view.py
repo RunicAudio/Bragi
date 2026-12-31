@@ -542,30 +542,34 @@ class VocalTrainerView(ft.Container):
             color=ft.Colors.CYAN_300,
         )
         self.hub_label = ft.Text(
-            "READY",
+            "START",
             size=12,
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.WHITE,
             text_align=ft.TextAlign.CENTER,
         )
-        controls.append(
-            ft.Container(
-                left=108,
-                top=108,
-                width=104,
-                height=104,
-                border=ft.Border.all(3, ft.Colors.AMBER_400),
-                border_radius=52,
+        self.start_button = ft.Button(
+            width=104,
+            height=104,
+            disabled=self.selected_exercise is None,
+            style=ft.ButtonStyle(
+                shape=ft.RoundedRectangleBorder(radius=52),
+                padding=8,
                 bgcolor="#282A36",
-                alignment=ft.Alignment.CENTER,
-                content=ft.Column(
-                    controls=[self.hub_icon, self.hub_label],
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    spacing=4,
-                    tight=True,
-                ),
-            )
+                color=ft.Colors.WHITE,
+                side=ft.BorderSide(3, ft.Colors.AMBER_400),
+            ),
+            on_click=lambda _: self._start_exercise(self.selected_exercise),
+            content=ft.Column(
+                controls=[self.hub_icon, self.hub_label],
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=4,
+                tight=True,
+            ),
+        )
+        controls.append(
+            ft.Container(left=108, top=108, content=self.start_button)
         )
         return ft.Stack(width=size, height=size, controls=controls)
 
@@ -594,11 +598,6 @@ class VocalTrainerView(ft.Container):
         if self.selected_exercise not in curriculum.required_exercises:
             self.selected_exercise = None
 
-        self.start_button = ft.Button(
-            content=ft.Text("Start Selected Exercise"),
-            on_click=lambda _: self._start_exercise(self.selected_exercise),
-            disabled=self.selected_exercise is None,
-        )
         self.finish_button = ft.Button(
             content=ft.Text("Finish Exercise"),
             disabled=True,
@@ -722,7 +721,6 @@ class VocalTrainerView(ft.Container):
                                     self.exercise_navigation,
                                     self.instruction_panel,
                                     self.scale_settings_row,
-                                    self.start_button,
                                 ],
                                 spacing=12,
                                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -1015,7 +1013,7 @@ class VocalTrainerView(ft.Container):
             self._recording_started_at = None
             self._set_exercise_controls(active=False, recording=False)
         elif state in (VocalExerciseState.CANCELLED, VocalExerciseState.IDLE):
-            self.hub_label.value = "READY"
+            self.hub_label.value = "START"
             self.hub_icon.icon = ft.Icons.MIC
             self._recording_started_at = None
             self.exercise_timer.value = "00:00"
