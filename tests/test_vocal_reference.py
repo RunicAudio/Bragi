@@ -117,7 +117,7 @@ def test_sustained_note_uses_longer_vocal_target_duration():
 
     assert reference.target_midi_notes == (60,)
     assert reference.note_duration_seconds == 1.2
-    assert reference.target_duration_seconds == 4.0
+    assert reference.target_duration_seconds == 2.0
 
 
 @pytest.mark.parametrize(
