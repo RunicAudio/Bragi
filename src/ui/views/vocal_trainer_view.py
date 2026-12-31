@@ -45,7 +45,7 @@ _EXERCISE_INSTRUCTIONS = {
         "listen": "Compare your voice with the reference. Notice whether your note sounds higher or lower.",
         "focus": "Approach the pitch gently and make small adjustments. Aim for a clear, centred note rather than volume.",
     },
-    VocalExerciseType.SUSTAINED_NOTES: {
+    VocalExerciseType.SUSTAINED_NOTE: {
         "task": "Match the reference note and hold it steadily for the exercise.",
         "listen": "Listen for pitch drift, wavering, and changes in tone as you sustain the note.",
         "focus": "Use a comfortable breath and steady airflow. Keep the throat relaxed; do not force the note.",
