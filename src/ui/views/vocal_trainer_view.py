@@ -82,6 +82,7 @@ class VocalTrainerView(ft.Container):
             VocalistLevel.SENIOR if TESTING_ACCESS_ENABLED else VocalistLevel.FRESHMAN
         )
         self._saved_exercise_scores: dict[VocalExerciseType, float] = {}
+        self.selected_exercise: VocalExerciseType | None = None
         self._last_live_update = 0.0
         self._progress_refresh_pending = False
         self._load_saved_progress()
@@ -409,48 +410,163 @@ class VocalTrainerView(ft.Container):
             *[],
         ]
 
-    def _build_exercise_workspace(self) -> ft.Container:
-        """Build exercise controls for the currently selected curriculum."""
+    def _build_exercise_navigation(self) -> ft.Stack:
+        """Build four equally spaced exercise selectors around the microphone hub."""
+        size = 500
+        center = size / 2
+        button_size = 112
+        radius = 184
+        positions = (
+            (VocalExerciseType.PITCH_MATCHING, -90),
+            (VocalExerciseType.SUSTAINED_NOTE, 0),
+            (VocalExerciseType.TWO_PITCH_MATCHING, 90),
+            (VocalExerciseType.SCALE_SINGING, 180),
+        )
+        icons = {
+            VocalExerciseType.PITCH_MATCHING: ft.Icons.MUSIC_NOTE,
+            VocalExerciseType.SUSTAINED_NOTE: ft.Icons.GRAPHIC_EQ,
+            VocalExerciseType.TWO_PITCH_MATCHING: ft.Icons.COMPARE_ARROWS,
+            VocalExerciseType.SCALE_SINGING: ft.Icons.SHOW_CHART,
+        }
+        controls: list[ft.Control] = [
+            ft.Container(
+                left=25,
+                top=25,
+                width=450,
+                height=450,
+                border=ft.Border.all(2, ft.Colors.AMBER_400),
+                border_radius=225,
+                bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.WHITE),
+            )
+        ]
         self.exercise_buttons = {}
         self.exercise_score_labels = {}
-        curriculum = get_curriculum(self.selected_level)
-        exercise_controls = []
-        for exercise in curriculum.required_exercises:
+        for exercise, angle in positions:
+            if exercise not in get_curriculum(self.selected_level).required_exercises:
+                continue
             definition = EXERCISE_CATALOGUE[exercise]
-            score_label = ft.Text("Not completed", color=ft.Colors.WHITE_54)
+            radians = math.radians(angle)
+            left = center + radius * math.cos(radians) - button_size / 2
+            top = center + radius * math.sin(radians) - button_size / 2
+            score_label = ft.Text(
+                "Not completed",
+                size=9,
+                color=ft.Colors.WHITE_70,
+                text_align=ft.TextAlign.CENTER,
+            )
+            self.exercise_score_labels[exercise] = score_label
             button = ft.Button(
-                content=ft.Text(f"Start {definition.name}"),
-                on_click=lambda _, selected=exercise: self._start_exercise(selected),
+                width=button_size,
+                height=button_size,
+                style=ft.ButtonStyle(
+                    shape=ft.RoundedRectangleBorder(radius=56),
+                    padding=8,
+                    bgcolor=(
+                        ft.Colors.with_opacity(0.24, ft.Colors.CYAN_700)
+                        if exercise == self.selected_exercise
+                        else "#343449"
+                    ),
+                    color=ft.Colors.WHITE,
+                    side=ft.BorderSide(
+                        3 if exercise == self.selected_exercise else 1,
+                        ft.Colors.CYAN_300
+                        if exercise == self.selected_exercise
+                        else ft.Colors.AMBER_400,
+                    ),
+                ),
+                on_click=lambda _, selected=exercise: self._select_exercise(selected),
+                content=ft.Column(
+                    controls=[
+                        ft.Icon(
+                            icons[exercise],
+                            size=24,
+                            color=ft.Colors.CYAN_300,
+                        ),
+                        ft.Text(
+                            definition.name,
+                            size=10,
+                            weight=ft.FontWeight.BOLD,
+                            text_align=ft.TextAlign.CENTER,
+                            color=ft.Colors.WHITE,
+                        ),
+                        score_label,
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=3,
+                    tight=True,
+                ),
             )
             self.exercise_buttons[exercise] = button
-            self.exercise_score_labels[exercise] = score_label
-            exercise_controls.append(
-                ft.Container(
-                    padding=12,
-                    border=ft.Border.all(1, ft.Colors.WHITE_24),
-                    border_radius=10,
-                    content=ft.Row(
-                        controls=[
-                            ft.Column(
-                                controls=[
-                                    ft.Text(
-                                        definition.name,
-                                        weight=ft.FontWeight.BOLD,
-                                        color=ft.Colors.WHITE,
-                                    ),
-                                    score_label,
-                                ],
-                                expand=True,
-                                spacing=4,
-                            ),
-                            button,
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    ),
-                )
+            controls.append(
+                ft.Container(left=left, top=top, content=button)
             )
 
+        self.hub_icon = ft.Icon(
+            ft.Icons.MIC,
+            size=48,
+            color=ft.Colors.CYAN_300,
+        )
+        self.hub_label = ft.Text(
+            "READY",
+            size=12,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.WHITE,
+            text_align=ft.TextAlign.CENTER,
+        )
+        controls.append(
+            ft.Container(
+                left=175,
+                top=175,
+                width=150,
+                height=150,
+                border=ft.Border.all(3, ft.Colors.AMBER_400),
+                border_radius=75,
+                bgcolor="#282A36",
+                alignment=ft.Alignment.CENTER,
+                content=ft.Column(
+                    controls=[self.hub_icon, self.hub_label],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=4,
+                    tight=True,
+                ),
+            )
+        )
+        return ft.Stack(width=size, height=size, controls=controls)
+
+    def _select_exercise(self, exercise: VocalExerciseType) -> None:
+        """Select an exercise and update its guidance without starting capture."""
+        if self.controller.state in (
+            VocalExerciseState.PLAYING_REFERENCE,
+            VocalExerciseState.RECORDING,
+        ):
+            return
+        self.selected_exercise = exercise
+        self._show_exercise_instructions(exercise)
+        self.scale_settings_row.visible = (
+            exercise == VocalExerciseType.SCALE_SINGING
+        )
+        self.exercise_navigation = self._build_exercise_navigation()
+        self.exercise_workspace.content.controls[2] = self.exercise_navigation
+        self.start_button.disabled = False
+        self.status_text.value = "Exercise selected. Start when you are ready."
+        self._safe_update()
+
+    def _build_exercise_workspace(self) -> ft.Container:
+        """Build the circular exercise selector and its dynamic training panel."""
+        curriculum = get_curriculum(self.selected_level)
+        if (
+            self.selected_exercise not in curriculum.required_exercises
+            and curriculum.required_exercises
+        ):
+            self.selected_exercise = curriculum.required_exercises[0]
+
+        self.start_button = ft.Button(
+            content=ft.Text("Start Selected Exercise"),
+            on_click=lambda _: self._start_exercise(self.selected_exercise),
+            disabled=self.selected_exercise is None,
+        )
         self.finish_button = ft.Button(
             content=ft.Text("Finish Exercise"),
             disabled=True,
@@ -518,8 +634,10 @@ class VocalTrainerView(ft.Container):
             ],
             spacing=12,
             wrap=True,
-            visible=False,
+            visible=self.selected_exercise == VocalExerciseType.SCALE_SINGING,
         )
+        self.exercise_navigation = self._build_exercise_navigation()
+        self._refresh_exercise_scores()
 
         return ft.Container(
             padding=16,
@@ -529,19 +647,20 @@ class VocalTrainerView(ft.Container):
             content=ft.Column(
                 controls=[
                     ft.Text(
-                        f"{curriculum.title} Exercise Workspace",
+                        f"{curriculum.title} Vocal Practice",
                         size=21,
                         weight=ft.FontWeight.BOLD,
                         color=ft.Colors.WHITE,
                     ),
                     ft.Text(
-                        "Listen to the reference first. Recording begins automatically "
-                        "when playback finishes.",
+                        "Choose an exercise around the microphone, review the guidance, "
+                        "then start when you are ready.",
                         color=ft.Colors.WHITE_70,
                     ),
+                    self.exercise_navigation,
                     self.instruction_panel,
-                    *exercise_controls,
                     self.scale_settings_row,
+                    self.start_button,
                     ft.Divider(color=ft.Colors.WHITE_24),
                     self.status_text,
                     self.target_text,
@@ -574,6 +693,7 @@ class VocalTrainerView(ft.Container):
                     self.assessment_text,
                 ],
                 spacing=12,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
         )
 
@@ -608,6 +728,7 @@ class VocalTrainerView(ft.Container):
     def _start_exercise(self, exercise: VocalExerciseType) -> None:
         """Generate and play a reference; capture starts on playback completion."""
         try:
+            self.selected_exercise = exercise
             is_scale = exercise == VocalExerciseType.SCALE_SINGING
             self._show_exercise_instructions(exercise)
             self.scale_settings_row.visible = is_scale
@@ -734,15 +855,23 @@ class VocalTrainerView(ft.Container):
     def _handle_state_change(self, state: VocalExerciseState) -> None:
         """Reflect controller transitions on the UI event loop."""
         if state == VocalExerciseState.PLAYING_REFERENCE:
+            self.hub_label.value = "LISTEN"
+            self.hub_icon.name = ft.Icons.VOLUME_UP
             self.status_text.value = "Playing reference…"
             self._set_exercise_controls(active=True, recording=False)
         elif state == VocalExerciseState.RECORDING:
+            self.hub_label.value = "LISTENING"
+            self.hub_icon.name = ft.Icons.MIC
             self.status_text.value = "Recording — sing the reference phrase."
             self._set_exercise_controls(active=True, recording=True)
             self.live_details.value = "Listening for your voice"
         elif state == VocalExerciseState.SCORED:
+            self.hub_label.value = "COMPLETE"
+            self.hub_icon.name = ft.Icons.CHECK_CIRCLE
             self._set_exercise_controls(active=False, recording=False)
         elif state in (VocalExerciseState.CANCELLED, VocalExerciseState.IDLE):
+            self.hub_label.value = "READY"
+            self.hub_icon.name = ft.Icons.MIC
             self._set_exercise_controls(active=False, recording=False)
             if self.controller.last_error:
                 self.status_text.value = self.controller.last_error
@@ -778,6 +907,7 @@ class VocalTrainerView(ft.Container):
         """Enable only the controls appropriate to the current exercise state."""
         for button in self.exercise_buttons.values():
             button.disabled = active
+        self.start_button.disabled = active
         self.finish_button.disabled = not recording
         self.cancel_button.disabled = not active
 
@@ -786,7 +916,7 @@ class VocalTrainerView(ft.Container):
         for exercise, label in self.exercise_score_labels.items():
             score = self.controller.exercise_scores.get((self.selected_level, exercise))
             label.value = (
-                f"Best recorded score: {score:.1f}%"
+                f"Best {score:.0f}%"
                 if score is not None
                 else "Not completed"
             )
