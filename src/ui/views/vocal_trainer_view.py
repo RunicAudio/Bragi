@@ -940,6 +940,9 @@ class VocalTrainerView(ft.Container):
             self.hub_icon.icon = ft.Icons.MIC
             self._recording_started_at = None
             self.exercise_timer.value = "00:00"
+            self.target_pitch_text.value = "Target: —"
+            self.pitch_meter.value = 0.5
+            self.pitch_direction_text.value = "Sing to see live pitch accuracy"
             self._set_exercise_controls(active=False, recording=False)
             if self.controller.last_error:
                 self.status_text.value = self.controller.last_error
