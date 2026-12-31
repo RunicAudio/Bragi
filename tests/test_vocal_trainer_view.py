@@ -546,7 +546,7 @@ def test_attempt_persistence_failure_keeps_the_score_and_reports_the_error():
     view._finish_exercise()
 
     assert "could not be saved" in view.status_text.value
-    assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.0%"
+    assert view.exercise_score_labels[exercise].value == "Best 91%"
 
 
 def test_vocal_assessment_is_persisted_for_the_active_player():
