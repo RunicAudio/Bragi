@@ -931,6 +931,10 @@ class VocalTrainerView(ft.Container):
                         "The attempt was saved, but saved Vocal Trainer scores "
                         "could not be refreshed."
                     )
+                    self._saved_exercise_scores[score.exercise_type] = max(
+                        self._saved_exercise_scores.get(score.exercise_type, 0.0),
+                        score.overall_score,
+                    )
                     self.status_text.value = (
                         "Exercise saved, but the saved-score display could not refresh."
                     )
