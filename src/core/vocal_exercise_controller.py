@@ -8,7 +8,7 @@
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
 """Coordinate Vocal Trainer references, shared audio capture, and scoring."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from enum import Enum
 import logging
 import threading
@@ -230,8 +230,16 @@ class VocalExerciseController:
                 return
 
         if self.on_analysis is not None:
+            with self._lock:
+                generation = self._generation
 
             def notify() -> None:
+                with self._lock:
+                    if (
+                        generation != self._generation
+                        or self.state != VocalExerciseState.RECORDING
+                    ):
+                        return
                 try:
                     self.on_analysis(result)
                 except Exception:
@@ -256,6 +264,8 @@ class VocalExerciseController:
             ):
                 raise RuntimeError("No vocal exercise is currently recording.")
 
+            # Invalidate callbacks already queued for the UI before ending capture.
+            self._generation += 1
             try:
                 self.audio_engine.set_vocal_analysis_listener(None)
             except Exception as error:
@@ -325,8 +335,15 @@ class VocalExerciseController:
                 logger.exception("Could not cancel the queued vocal reference.")
         self._notify_state_change(VocalExerciseState.CANCELLED)
 
-    def assess_level(self) -> VocalAssessmentResult:
-        """Evaluate the completed required exercises and update the unlock."""
+    def assess_level(
+        self,
+        exercise_scores: Mapping[VocalExerciseType, float] | None = None,
+    ) -> VocalAssessmentResult:
+        """Evaluate required scores, optionally restricting assessment to saved results.
+
+        The view supplies persisted best scores so a completed attempt that failed
+        to save cannot unlock progression.
+        """
         with self._lock:
             if self.state in (
                 VocalExerciseState.PLAYING_REFERENCE,
@@ -334,19 +351,20 @@ class VocalExerciseController:
             ):
                 raise RuntimeError("Finish or cancel the active exercise first.")
 
-            level_scores = {
-                exercise_type: score
-                for (level, exercise_type), score in self.exercise_scores.items()
-                if level == self.level
-            }
-            result = evaluate_vocal_assessment(
+            level_scores = (
+                {
+                    exercise_type: score
+                    for (level, exercise_type), score in self.exercise_scores.items()
+                    if level == self.level
+                }
+                if exercise_scores is None
+                else dict(exercise_scores)
+            )
+            return evaluate_vocal_assessment(
                 self.level,
                 level_scores,
                 unlocked_level=self.unlocked_level,
             )
-            self.unlocked_level = result.unlocked_level
-            self.session.unlocked_level = result.unlocked_level
-            return result
 
     def _notify_state_change(self, state: VocalExerciseState) -> None:
         """Dispatch presentation callbacks without touching UI from audio threads."""
