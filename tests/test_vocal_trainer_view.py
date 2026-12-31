@@ -120,8 +120,8 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     view = make_view()
 
     assert isinstance(view.exercise_navigation, ft.Stack)
-    assert view.exercise_navigation.width == 320
-    assert view.exercise_navigation.height == 320
+    assert view.exercise_navigation.width == 340
+    assert view.exercise_navigation.height == 340
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert view.selected_exercise is None
     assert view.start_button.disabled is True
@@ -139,7 +139,10 @@ def test_exercise_circle_expands_to_fit_senior_level_buttons():
     view._select_level(VocalistLevel.SENIOR)
 
     navigation = view.exercise_navigation
-    assert len(view.exercise_buttons) == 13
+    senior_exercise_count = len(
+        get_curriculum(VocalistLevel.SENIOR).required_exercises
+    )
+    assert len(view.exercise_buttons) == senior_exercise_count
     assert navigation.width > 320
     assert navigation.height == navigation.width
 
@@ -149,7 +152,7 @@ def test_exercise_circle_expands_to_fit_senior_level_buttons():
         if isinstance(control, ft.Container)
         and control.content in view.exercise_buttons.values()
     ]
-    assert len(button_containers) == 13
+    assert len(button_containers) == senior_exercise_count
 
     for container in button_containers:
         assert container.left >= 0
