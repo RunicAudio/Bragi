@@ -435,17 +435,25 @@ class VocalTrainerView(ft.Container):
 
     def _build_exercise_navigation(self) -> ft.Stack:
         """Build equally spaced exercise selectors around the microphone hub."""
-        size = 320
-        center = size / 2
-        radius = 112
         exercises = get_curriculum(self.selected_level).required_exercises
+        exercise_count = max(1, len(exercises))
+        button_size = 64
+        radius = max(
+            112,
+            (button_size + 10) / (2 * math.sin(math.pi / exercise_count)),
+        )
         button_size = min(
             92,
             max(
                 64,
-                2 * radius * math.sin(math.pi / max(1, len(exercises))) - 10,
+                2 * radius * math.sin(math.pi / exercise_count) - 10,
             ),
         )
+        size = max(
+            320,
+            math.ceil(2 * (radius + button_size / 2 + 12)),
+        )
+        center = size / 2
         button_scale = button_size / 92
         icons = {
             VocalExerciseType.PITCH_MATCHING: ft.Icons.MUSIC_NOTE,
@@ -453,14 +461,15 @@ class VocalTrainerView(ft.Container):
             VocalExerciseType.TWO_PITCH_MATCHING: ft.Icons.HEADPHONES,
             VocalExerciseType.SCALE_SINGING: ft.Icons.BAR_CHART,
         }
+        ring_size = size - 24
         controls: list[ft.Control] = [
             ft.Container(
                 left=12,
                 top=12,
-                width=296,
-                height=296,
+                width=ring_size,
+                height=ring_size,
                 border=ft.Border.all(2, ft.Colors.AMBER_400),
-                border_radius=148,
+                border_radius=ring_size / 2,
                 bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.WHITE),
             )
         ]
@@ -556,7 +565,10 @@ class VocalTrainerView(ft.Container):
                 tight=True,
             ),
         )
-        controls.append(ft.Container(left=108, top=108, content=self.start_button))
+        hub_offset = center - self.start_button.width / 2
+        controls.append(
+            ft.Container(left=hub_offset, top=hub_offset, content=self.start_button)
+        )
         return ft.Stack(width=size, height=size, controls=controls)
 
     def _select_exercise(self, exercise: VocalExerciseType) -> None:
