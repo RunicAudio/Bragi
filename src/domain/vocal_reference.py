@@ -125,9 +125,7 @@ class VocalReference:
                 raise TypeError("Scale references require a VocalScaleLength.")
             if not isinstance(self.scale_direction, VocalScaleDirection):
                 raise TypeError("Scale references require a VocalScaleDirection.")
-            expected_count = (
-                5 if self.scale_length == VocalScaleLength.FIVE_NOTE else 8
-            )
+            expected_count = 5 if self.scale_length == VocalScaleLength.FIVE_NOTE else 8
             if len(self.target_midi_notes) != expected_count:
                 raise ValueError(
                     f"{self.scale_length.value} scale references require "
@@ -201,9 +199,7 @@ class VocalReferenceGenerator:
         if exercise_type == VocalExerciseType.SCALE_SINGING:
             selected_scale = scale_type or VocalScaleType.MAJOR
             selected_length = scale_length or VocalScaleLength.FIVE_NOTE
-            selected_direction = (
-                scale_direction or VocalScaleDirection.ASCENDING
-            )
+            selected_direction = scale_direction or VocalScaleDirection.ASCENDING
             if not isinstance(selected_scale, VocalScaleType):
                 raise TypeError("scale_type must be a VocalScaleType.")
             if not isinstance(selected_length, VocalScaleLength):
@@ -215,13 +211,17 @@ class VocalReferenceGenerator:
             if selected_direction == VocalScaleDirection.ASCENDING:
                 root_limit = self.vocal_range.maximum_midi - span
                 if root_limit < self.vocal_range.minimum_midi:
-                    raise ValueError("Vocal range is too narrow for the selected scale.")
+                    raise ValueError(
+                        "Vocal range is too narrow for the selected scale."
+                    )
                 root = self._select_root(root_midi, root_limit)
                 notes = tuple(root + interval for interval in intervals)
             else:
                 root_minimum = self.vocal_range.minimum_midi + span
                 if root_minimum > self.vocal_range.maximum_midi:
-                    raise ValueError("Vocal range is too narrow for the selected scale.")
+                    raise ValueError(
+                        "Vocal range is too narrow for the selected scale."
+                    )
                 if root_midi is None:
                     root = self._rng.randint(
                         root_minimum, self.vocal_range.maximum_midi

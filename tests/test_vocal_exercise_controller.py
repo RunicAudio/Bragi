@@ -394,7 +394,6 @@ def test_exercise_outside_level_curriculum_is_rejected():
         controller.start_exercise(VocalExerciseType.VIBRATO_CONTROL)
 
 
-
 @pytest.mark.parametrize(
     ("length", "direction", "expected"),
     [
