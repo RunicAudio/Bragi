@@ -338,7 +338,7 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     assert view.controller.unlocked_level == VocalistLevel.SENIOR
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 87.5
-    assert view.exercise_score_labels[exercise].value == "Best recorded score: 87.5%"
+    assert view.exercise_score_labels[exercise].value == "Best 88%"
     assert view.exercise_workspace.visible is True
 
 
@@ -379,7 +379,7 @@ def test_selecting_level_loads_only_that_levels_best_scores():
     }
     assert (
         view.exercise_score_labels[freshman_exercise].value
-        == "Best recorded score: 94.0%"
+        == "Best 94%"
     )
 
 
@@ -426,7 +426,7 @@ def test_active_player_change_refreshes_progress_while_view_is_open():
     assert view.controller.exercise_scores == {
         (VocalistLevel.SOPHOMORE, exercise): 91.5
     }
-    assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.5%"
+    assert view.exercise_score_labels[exercise].value == "Best 92%"
 
 
 def test_progress_reset_refreshes_scores_for_same_active_player():
@@ -511,7 +511,7 @@ def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
             "player_id": 1,
         }
     ]
-    assert view.exercise_score_labels[exercise].value == "Best recorded score: 91.0%"
+    assert view.exercise_score_labels[exercise].value == "Best 91%"
     assert view.status_text.value.startswith("Exercise scored.")
 
 
