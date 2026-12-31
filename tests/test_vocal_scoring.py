@@ -322,7 +322,7 @@ def test_sustained_note_does_not_credit_a_long_gap_as_voiced_duration():
     )
     current = attempt(
         reference,
-        [analysis(60), analysis(60)],
+        [analysis(60), analysis(60, voiced=False)],
         [10.0, 11.5],
     )
 
