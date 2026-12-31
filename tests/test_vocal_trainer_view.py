@@ -43,6 +43,13 @@ class FakeVocalDatabase:
 
     def record_vocal_exercise_attempt(self, **kwargs):
         self.saved_attempts.append(kwargs)
+        level = kwargs["level"]
+        score = kwargs["score"]
+        saved = self.best_scores_by_level.setdefault(level, dict(self.best_scores))
+        saved[score.exercise_type] = max(
+            saved.get(score.exercise_type, 0.0),
+            score.overall_score,
+        )
         return len(self.saved_attempts)
 
     def record_vocal_assessment(self, result, player_id=None):
@@ -852,3 +859,37 @@ def test_navigation_away_cancels_active_vocal_exercise(monkeypatch):
     view.on_exit()
 
     assert cancelled == [True]
+
+
+
+def test_saved_score_refresh_does_not_promote_a_higher_unsaved_score():
+    app_state = FakeAppState()
+    view = make_view(app_state)
+    exercise = FRESHMAN_EXERCISES[0]
+    view.controller.exercise_scores[(VocalistLevel.FRESHMAN, exercise)] = 98.0
+    attempt = SimpleNamespace(
+        level=VocalistLevel.FRESHMAN,
+        target_midi_notes=(60,),
+        target_duration_seconds=2.0,
+        started_at=10.0,
+        completed_at=12.0,
+    )
+    saved_score = SimpleNamespace(
+        exercise_type=exercise,
+        overall_score=75.0,
+        pitch_accuracy_score=75.0,
+        duration_coverage_score=75.0,
+        stability_score=75.0,
+        completion_score=100.0,
+        note_scores=(75.0,),
+        voiced_frame_count=20,
+        total_frame_count=22,
+    )
+    view.controller.last_attempt = attempt
+    view.controller.finish_exercise = lambda: saved_score
+
+    view._finish_exercise()
+
+    assert app_state.db.get_vocal_best_scores(VocalistLevel.FRESHMAN)[exercise] == 75.0
+    assert view._saved_exercise_scores[exercise] == 75.0
+    assert view.exercise_score_labels[exercise].value == "Unsaved best 98%"
