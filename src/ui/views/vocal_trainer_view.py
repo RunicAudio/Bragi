@@ -211,13 +211,7 @@ class VocalTrainerView(ft.Container):
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.WHITE,
                 ),
-                ft.Text(
-                    "Develop pitch accuracy, vocal control, and musical flexibility.",
-                    size=15,
-                    color=ft.Colors.WHITE_70,
-                ),
                 self.level_selector,
-                ft.Divider(color=ft.Colors.WHITE_24),
                 self.curriculum_content,
                 self.exercise_workspace,
             ],
@@ -277,7 +271,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[5] = self.exercise_workspace
+        self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
         self.status_text.value = "Progress refreshed for the active player."
         self.target_text.value = "Target MIDI notes: —"
@@ -392,58 +386,54 @@ class VocalTrainerView(ft.Container):
             )
         return cards
 
-    def _build_curriculum_content(self) -> list[ft.Control]:
-        """Describe the selected level and its required exercises."""
+    def _build_curriculum_content(self) -> ft.Container:
+        """Show the selected level overview and assessment requirement in one card."""
         curriculum = get_curriculum(self.selected_level)
-        exercises = [
-            ft.Container(
-                padding=ft.Padding.symmetric(horizontal=10, vertical=7),
-                border_radius=8,
-                bgcolor=ft.Colors.with_opacity(0.10, ft.Colors.WHITE),
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            EXERCISE_CATALOGUE[exercise].name,
-                            size=12,
-                            weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.WHITE,
-                        ),
-                        ft.Text(
-                            EXERCISE_CATALOGUE[exercise].description,
-                            size=11,
-                            color=ft.Colors.WHITE_70,
-                        ),
-                    ],
-                    spacing=2,
-                    tight=True,
-                ),
-            )
-            for exercise in curriculum.required_exercises
-        ]
-        return [
-            ft.Text(
-                curriculum.title,
-                size=19,
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.CYAN_300,
+        return ft.Container(
+            width=760,
+            padding=ft.Padding.symmetric(horizontal=18, vertical=14),
+            border=ft.Border.all(1, ft.Colors.CYAN_900),
+            border_radius=12,
+            bgcolor=ft.Colors.with_opacity(0.10, ft.Colors.CYAN_700),
+            alignment=ft.Alignment.CENTER,
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        curriculum.title,
+                        size=20,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.CYAN_300,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Text(
+                        "Develop pitch accuracy, vocal control, and musical flexibility.",
+                        size=14,
+                        color=ft.Colors.WHITE_70,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Text(
+                        curriculum.objective,
+                        color=ft.Colors.WHITE,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Text(
+                        f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance.",
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.AMBER_300,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Text(
+                        "Complete every exercise to qualify for advancement.",
+                        size=11,
+                        color=ft.Colors.WHITE_70,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                ],
+                spacing=6,
+                tight=True,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            ft.Text(curriculum.objective, color=ft.Colors.WHITE),
-            ft.Text(
-                f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance.",
-                weight=ft.FontWeight.BOLD,
-                color=ft.Colors.AMBER_300,
-            ),
-            ft.Text(
-                "Complete every exercise to qualify for advancement.",
-                size=11,
-                color=ft.Colors.WHITE_70,
-            ),
-            ft.Row(
-                controls=exercises,
-                spacing=8,
-                wrap=True,
-            ),
-        ]
+        )
 
     def _build_exercise_navigation(self) -> ft.Stack:
         """Build equally spaced exercise selectors around the microphone hub."""
@@ -1138,7 +1128,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[5] = self.exercise_workspace
+        self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
@@ -1156,7 +1146,7 @@ class VocalTrainerView(ft.Container):
         self.level_selector.controls = self._build_level_cards()
         self.curriculum_content.controls = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
-        self.content.controls[5] = self.exercise_workspace
+        self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
         self._safe_update()
 
