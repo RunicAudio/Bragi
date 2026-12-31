@@ -420,9 +420,9 @@ class VocalTrainerView(ft.Container):
         exercises = get_curriculum(self.selected_level).required_exercises
         icons = {
             VocalExerciseType.PITCH_MATCHING: ft.Icons.MUSIC_NOTE,
-            VocalExerciseType.SUSTAINED_NOTE: ft.Icons.GRAPHIC_EQ,
-            VocalExerciseType.TWO_PITCH_MATCHING: ft.Icons.COMPARE_ARROWS,
-            VocalExerciseType.SCALE_SINGING: ft.Icons.SHOW_CHART,
+            VocalExerciseType.SUSTAINED_NOTE: ft.Icons.TUNE,
+            VocalExerciseType.TWO_PITCH_MATCHING: ft.Icons.HEADPHONES,
+            VocalExerciseType.SCALE_SINGING: ft.Icons.BAR_CHART,
         }
         controls: list[ft.Control] = [
             ft.Container(
@@ -848,18 +848,18 @@ class VocalTrainerView(ft.Container):
         """Reflect controller transitions on the UI event loop."""
         if state == VocalExerciseState.PLAYING_REFERENCE:
             self.hub_label.value = "LISTEN"
-            self.hub_icon.name = ft.Icons.VOLUME_UP
+            self.hub_icon.icon = ft.Icons.VOLUME_UP
             self.status_text.value = "Playing reference…"
             self._set_exercise_controls(active=True, recording=False)
         elif state == VocalExerciseState.RECORDING:
             self.hub_label.value = "LISTENING"
-            self.hub_icon.name = ft.Icons.MIC
+            self.hub_icon.icon = ft.Icons.MIC
             self.status_text.value = "Recording — sing the reference phrase."
             self._set_exercise_controls(active=True, recording=True)
             self.live_details.value = "Listening for your voice"
         elif state == VocalExerciseState.SCORED:
             self.hub_label.value = "COMPLETE"
-            self.hub_icon.name = ft.Icons.CHECK_CIRCLE
+            self.hub_icon.icon = ft.Icons.CHECK_CIRCLE
             self._set_exercise_controls(active=False, recording=False)
         elif state in (VocalExerciseState.CANCELLED, VocalExerciseState.IDLE):
             self.hub_label.value = "READY"
