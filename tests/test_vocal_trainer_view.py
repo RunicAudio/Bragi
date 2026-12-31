@@ -726,7 +726,7 @@ def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment(
         passed=False,
         overall_score=0.0,
         missing_exercises=FRESHMAN_EXERCISES,
-        unlocked_level=VocalistLevel.SENIOR,
+        unlocked_level=VocalistLevel.FRESHMAN,
     )
 
     def assess(saved_scores):
