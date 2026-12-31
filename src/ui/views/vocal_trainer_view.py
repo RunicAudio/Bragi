@@ -86,6 +86,7 @@ class VocalTrainerView(ft.Container):
         self.selected_exercise: VocalExerciseType | None = None
         self._last_live_update = 0.0
         self._recording_started_at: float | None = None
+        self._active_target_midi_notes: tuple[int, ...] = ()
         self._progress_refresh_pending = False
         self._load_saved_progress()
 
@@ -103,6 +104,23 @@ class VocalTrainerView(ft.Container):
         self.live_details = ft.Text(
             "Waiting for vocal input",
             color=ft.Colors.WHITE_70,
+        )
+        self.target_pitch_text = ft.Text(
+            "Target: —",
+            size=18,
+            weight=ft.FontWeight.BOLD,
+            color=ft.Colors.AMBER_300,
+        )
+        self.pitch_direction_text = ft.Text(
+            "Sing to see live pitch accuracy",
+            size=12,
+            color=ft.Colors.WHITE_70,
+        )
+        self.pitch_meter = ft.ProgressBar(
+            value=0.5,
+            bar_height=10,
+            color=ft.Colors.CYAN_300,
+            bgcolor=ft.Colors.WHITE_24,
         )
         self.exercise_timer = ft.Text(
             "00:00",
@@ -672,6 +690,24 @@ class VocalTrainerView(ft.Container):
                     ft.Divider(color=ft.Colors.WHITE_24),
                     self.status_text,
                     self.target_text,
+                    ft.Column(
+                        controls=[
+                            self.target_pitch_text,
+                            self.pitch_meter,
+                            ft.Row(
+                                controls=[
+                                    ft.Text("LOW", size=10, color=ft.Colors.WHITE_70),
+                                    ft.Container(expand=True),
+                                    ft.Text("IN TUNE", size=10, color=ft.Colors.GREEN_300),
+                                    ft.Container(expand=True),
+                                    ft.Text("HIGH", size=10, color=ft.Colors.WHITE_70),
+                                ],
+                            ),
+                            self.pitch_direction_text,
+                        ],
+                        width=420,
+                        spacing=5,
+                    ),
                     ft.Row(
                         controls=[
                             self.live_note,
@@ -766,7 +802,11 @@ class VocalTrainerView(ft.Container):
                 MusicTheory.midi_number_to_note_name(note)
                 for note in reference.target_midi_notes
             )
+            self._active_target_midi_notes = tuple(reference.target_midi_notes)
             self.target_text.value = f"Target notes: {target_notes}"
+            self.target_pitch_text.value = f"Target: {target_notes}"
+            self.pitch_meter.value = 0.5
+            self.pitch_direction_text.value = "Sing to see live pitch accuracy"
             self.status_text.value = (
                 "Playing reference… recording will start afterward."
             )
@@ -925,13 +965,44 @@ class VocalTrainerView(ft.Container):
         if result.is_voiced:
             self.live_note.value = result.note_name
             self.live_details.value = (
-                f"{result.cents_deviation:+.0f} cents  |  "
                 f"Confidence {result.confidence:.0%}  |  "
                 f"Stability {result.pitch_stability_cents:.1f} cents"
             )
+            if self._active_target_midi_notes and result.frequency > 0:
+                detected_midi = 69 + 12 * math.log2(result.frequency / 440)
+                target_midi = min(
+                    self._active_target_midi_notes,
+                    key=lambda note: abs(detected_midi - note),
+                )
+                target_name = MusicTheory.midi_number_to_note_name(target_midi)
+                target_cents = (detected_midi - target_midi) * 100
+                self.target_pitch_text.value = f"Target: {target_name}"
+                self.pitch_meter.value = min(
+                    1.0,
+                    max(0.0, (target_cents + 50) / 100),
+                )
+                if abs(target_cents) <= 15:
+                    self.pitch_direction_text.value = (
+                        f"IN TUNE  ·  {target_cents:+.0f} cents"
+                    )
+                    self.pitch_direction_text.color = ft.Colors.GREEN_300
+                elif target_cents < 0:
+                    self.pitch_direction_text.value = (
+                        f"LOW  ·  raise your pitch {abs(target_cents):.0f} cents"
+                    )
+                    self.pitch_direction_text.color = ft.Colors.AMBER_300
+                else:
+                    self.pitch_direction_text.value = (
+                        f"HIGH  ·  lower your pitch {target_cents:.0f} cents"
+                    )
+                    self.pitch_direction_text.color = ft.Colors.AMBER_300
+            else:
+                self.pitch_direction_text.value = "Target pitch unavailable"
         else:
             self.live_note.value = "—"
             self.live_details.value = "No stable voiced pitch detected"
+            self.pitch_direction_text.value = "Sing a steady note to receive feedback"
+            self.pitch_meter.value = 0.5
         self._safe_update()
 
     def _set_exercise_controls(self, active: bool, recording: bool) -> None:
