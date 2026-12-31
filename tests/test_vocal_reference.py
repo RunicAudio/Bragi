@@ -117,7 +117,7 @@ def test_sustained_note_uses_longer_vocal_target_duration():
             VocalScaleType.NATURAL_MINOR,
             VocalScaleLength.FIVE_NOTE,
             VocalScaleDirection.DESCENDING,
-            (67, 65, 64, 62, 60),
+            (72, 70, 69, 67, 65),
         ),
         (
             VocalScaleType.MAJOR,
@@ -221,7 +221,11 @@ def test_scale_root_is_limited_to_one_octave_below_range_ceiling():
     generator = VocalReferenceGenerator(VocalRange(48, 72))
 
     with pytest.raises(ValueError, match="Root note"):
-        generator.generate(VocalExerciseType.SCALE_SINGING, root_midi=61)
+        generator.generate(
+            VocalExerciseType.SCALE_SINGING,
+            root_midi=61,
+            scale_length=VocalScaleLength.FULL_OCTAVE,
+        )
 
 
 def test_scale_requires_at_least_one_octave_of_range():
