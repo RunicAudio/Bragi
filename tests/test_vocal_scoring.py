@@ -16,6 +16,7 @@ from domain.vocal_scoring import score_vocal_attempt
 from domain.vocal_training import VocalExerciseType, VocalistLevel
 from domain.vocal_analysis_data import VocalPitchAnalysis
 
+
 def analysis(
     midi: int,
     cents: float = 0.0,
@@ -29,6 +30,7 @@ def analysis(
         is_voiced=voiced,
         pitch_stability_cents=stability,
     )
+
 
 def attempt(
     reference,
@@ -57,6 +59,7 @@ def attempt(
         ),
     )
 
+
 def test_pitch_matching_scores_exact_target_at_one_hundred_percent():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.PITCH_MATCHING, root_midi=69
@@ -73,6 +76,7 @@ def test_pitch_matching_scores_exact_target_at_one_hundred_percent():
     assert result.pitch_accuracy_score == 100.0
     assert result.completion_score == 100.0
 
+
 def test_pitch_matching_grades_error_outside_tolerance_continuously():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.PITCH_MATCHING, root_midi=69
@@ -88,6 +92,7 @@ def test_pitch_matching_grades_error_outside_tolerance_continuously():
     )
     assert result.overall_score == 0.0
 
+
 def test_unvoiced_attempt_receives_zero_pitch_score():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.PITCH_MATCHING, root_midi=69
@@ -98,6 +103,7 @@ def test_unvoiced_attempt_receives_zero_pitch_score():
     )
     assert result.overall_score == 0.0
     assert result.voiced_frame_count == 0
+
 
 def test_sustained_note_combines_pitch_duration_and_stability():
     reference = VocalReferenceGenerator().generate(
@@ -112,6 +118,7 @@ def test_sustained_note_combines_pitch_duration_and_stability():
     assert result.duration_coverage_score == 100.0
     assert result.stability_score == 100.0
     assert result.overall_score == 100.0
+
 
 def test_two_second_c4_sustained_note_can_receive_full_score():
     reference = VocalReferenceGenerator().generate(
@@ -131,6 +138,7 @@ def test_two_second_c4_sustained_note_can_receive_full_score():
     assert result.duration_coverage_score == 100.0
     assert result.overall_score == 100.0
 
+
 def test_zero_residual_stability_is_scored_as_stable():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE, root_midi=60
@@ -139,6 +147,7 @@ def test_zero_residual_stability_is_scored_as_stable():
     analyses = [analysis(60, stability=0.0) for _ in timestamps]
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.stability_score == 100.0
+
 
 def test_sustained_note_natural_vibrato_is_not_penalized_when_residual_is_stable():
     reference = VocalReferenceGenerator().generate(
@@ -158,6 +167,7 @@ def test_sustained_note_natural_vibrato_is_not_penalized_when_residual_is_stable
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.stability_score == 100.0
 
+
 def test_interval_scoring_assigns_frames_to_both_timed_note_windows():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.INTERVAL_SINGING,
@@ -172,6 +182,7 @@ def test_interval_scoring_assigns_frames_to_both_timed_note_windows():
     assert result.overall_score == 100.0
     assert result.completion_score == 100.0
     assert result.note_scores == (100.0, 100.0)
+
 
 def test_scale_scoring_assigns_frames_to_their_timed_note_windows():
     reference = VocalReferenceGenerator().generate(
@@ -191,6 +202,7 @@ def test_scale_scoring_assigns_frames_to_their_timed_note_windows():
     assert result.completion_score == 100.0
     assert result.note_scores == (100.0,) * len(reference.target_midi_notes)
 
+
 def test_scale_missing_note_reduces_completion_and_total_score():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SCALE_SINGING, root_midi=60
@@ -207,6 +219,7 @@ def test_scale_missing_note_reduces_completion_and_total_score():
     assert result.completion_score == pytest.approx(100 * 4 / 5, abs=0.01)
     assert result.overall_score == pytest.approx(100 * 4 / 5, abs=0.01)
 
+
 def test_scale_wrong_note_is_scored_against_only_its_own_slot():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SCALE_SINGING, root_midi=60
@@ -220,6 +233,7 @@ def test_scale_wrong_note_is_scored_against_only_its_own_slot():
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.note_scores[3] == 0.0
     assert result.overall_score < 100.0
+
 
 @pytest.mark.parametrize(
     "kwargs",
@@ -237,6 +251,7 @@ def test_rejects_invalid_tolerance(kwargs):
     with pytest.raises(ValueError, match="cents_tolerance"):
         score_vocal_attempt(current, reference, **kwargs)
 
+
 def test_rejects_mismatched_reference_targets():
     generator = VocalReferenceGenerator()
     reference = generator.generate(VocalExerciseType.PITCH_MATCHING, root_midi=69)
@@ -244,6 +259,7 @@ def test_rejects_mismatched_reference_targets():
     current = attempt(reference, [analysis(69)], [10.1])
     with pytest.raises(ValueError, match="targets must match"):
         score_vocal_attempt(current, other)
+
 
 def test_rejects_attempt_timestamp_alignment_errors():
     reference = VocalReferenceGenerator().generate(
@@ -263,6 +279,7 @@ def test_rejects_attempt_timestamp_alignment_errors():
     with pytest.raises(ValueError, match="equal lengths"):
         score_vocal_attempt(malformed, reference)
 
+
 def test_sustained_note_duration_uses_voiced_capture_intervals_and_gaps():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE, root_midi=60
@@ -276,6 +293,7 @@ def test_sustained_note_duration_uses_voiced_capture_intervals_and_gaps():
     )
 
     assert result.duration_coverage_score == pytest.approx(50.0, abs=0.01)
+
 
 @pytest.mark.parametrize("cents", [-60.0, 60.0])
 def test_pitch_matching_scores_consistent_small_pitch_error_continuously(cents):
@@ -295,6 +313,7 @@ def test_pitch_matching_scores_consistent_small_pitch_error_continuously(cents):
     assert result.pitch_accuracy_score == pytest.approx(80.0)
     assert result.overall_score == pytest.approx(80.0)
 
+
 def test_sustained_note_does_not_credit_a_long_gap_as_voiced_duration():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE,
@@ -310,6 +329,7 @@ def test_sustained_note_does_not_credit_a_long_gap_as_voiced_duration():
 
     assert result.duration_coverage_score <= 12.5
     assert result.overall_score < 80.0
+
 
 def test_scale_scoring_tolerates_small_timing_variations_inside_note_windows():
     reference = VocalReferenceGenerator().generate(

@@ -922,9 +922,11 @@ class VocalTrainerView(ft.Container):
                     "Latest score:", "Saved score:"
                 )
                 try:
-                    self._saved_exercise_scores = self.persistence.get_vocal_best_scores(
-                        level=attempt.level,
-                        player_id=self.player_id,
+                    self._saved_exercise_scores = (
+                        self.persistence.get_vocal_best_scores(
+                            level=attempt.level,
+                            player_id=self.player_id,
+                        )
                     )
                 except Exception:
                     logger.exception(
@@ -1121,9 +1123,7 @@ class VocalTrainerView(ft.Container):
             saved_score = self._saved_exercise_scores.get(exercise)
             if score is None and saved_score is None:
                 label.value = "Not completed"
-            elif score is not None and (
-                saved_score is None or score > saved_score
-            ):
+            elif score is not None and (saved_score is None or score > saved_score):
                 label.value = f"Unsaved best {score:.0f}%"
             else:
                 label.value = f"Saved best {saved_score:.0f}%"

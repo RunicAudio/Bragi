@@ -31,6 +31,7 @@ from domain.vocal_training import (
 )
 from ui.views.vocal_trainer_view import VocalTrainerView
 
+
 class FakeVocalDatabase:
     def __init__(self):
         self.progress = {"current_level": 1, "unlocked_level": 1}
@@ -65,6 +66,7 @@ class FakeVocalDatabase:
         self.saved_levels.append((level, player_id))
         self.progress["current_level"] = int(level)
 
+
 class FakeAppState:
     def __init__(self):
         self.db = FakeVocalDatabase()
@@ -80,8 +82,10 @@ class FakeAppState:
         for listener in list(self._view_listeners):
             listener()
 
+
 def make_view(app_state=None):
     return VocalTrainerView(app_state=app_state or FakeAppState())
+
 
 def test_exercise_instruction_panel_starts_with_selection_prompt():
     view = make_view()
@@ -93,11 +97,13 @@ def test_exercise_instruction_panel_starts_with_selection_prompt():
 
     assert view.instruction_panel in left_column.controls
 
+
 def test_vocal_trainer_defaults_to_lower_voice_preset_and_range():
     view = make_view()
 
     assert view.voice_preset_dropdown.value == VocalRangePreset.MALE.value
     assert view.controller.reference_generator.vocal_range == VocalRange(48, 67)
+
 
 def test_voice_preset_selection_updates_reference_generator():
     view = make_view()
@@ -108,6 +114,7 @@ def test_voice_preset_selection_updates_reference_generator():
 
     assert view.selected_voice_preset == VocalRangePreset.FEMALE
     assert view.controller.reference_generator.vocal_range == VocalRange(55, 74)
+
 
 def test_vocal_exercises_are_presented_in_a_circular_selector():
     view = make_view()
@@ -124,6 +131,7 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
         for control in view.exercise_navigation.controls
         if isinstance(control, ft.Container)
     ]
+
 
 def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
     view = make_view()
@@ -147,6 +155,7 @@ def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
     assert view.curriculum_content in view.content.controls
     assert view.exercise_workspace in view.content.controls
 
+
 def test_recording_timer_starts_and_resets_with_exercise_state():
     view = make_view()
     view.controller.state = VocalExerciseState.RECORDING
@@ -161,6 +170,7 @@ def test_recording_timer_starts_and_resets_with_exercise_state():
 
     assert view._recording_started_at is None
     assert view.exercise_timer.value == "00:00"
+
 
 def test_live_pitch_feedback_shows_target_and_in_tune_status():
     view = make_view()
@@ -183,6 +193,7 @@ def test_live_pitch_feedback_shows_target_and_in_tune_status():
     assert view.pitch_meter.value == 0.5
     assert view.pitch_direction_text.value == "IN TUNE  ·  +0 cents"
 
+
 def test_live_pitch_feedback_indicates_when_voice_is_flat_or_sharp():
     view = make_view()
     view.controller.state = VocalExerciseState.RECORDING
@@ -201,6 +212,7 @@ def test_live_pitch_feedback_indicates_when_voice_is_flat_or_sharp():
     assert view.pitch_meter.value < 0.5
     assert view.pitch_direction_text.value.startswith("LOW")
 
+
 def test_selecting_an_exercise_updates_guidance_and_enables_start():
     view = make_view()
     exercise = FRESHMAN_EXERCISES[0]
@@ -212,6 +224,7 @@ def test_selecting_an_exercise_updates_guidance_and_enables_start():
     assert view.start_button.disabled is False
     assert view.hub_label.value == "START"
 
+
 def test_selecting_scale_singing_reveals_scale_options():
     view = make_view()
 
@@ -219,6 +232,7 @@ def test_selecting_scale_singing_reveals_scale_options():
 
     assert view.scale_settings_row.visible is True
     assert view.instruction_title.value == "How to do it: Scale Singing"
+
 
 def test_each_freshman_exercise_displays_specific_instructions():
     from domain.vocal_training import VocalExerciseType
@@ -262,6 +276,7 @@ def test_each_freshman_exercise_displays_specific_instructions():
         assert view.instruction_listen.value.startswith(expected[2])
         assert view.instruction_focus.value.startswith(expected[3])
 
+
 def test_scale_settings_are_available_and_hidden_until_scale_singing():
     view = make_view()
 
@@ -283,6 +298,7 @@ def test_scale_settings_are_available_and_hidden_until_scale_singing():
 
     assert view.scale_settings_row.visible is True
     assert view.target_text.value == "Target notes: C4 · D4 · E4 · F4 · G4"
+
 
 def test_scale_settings_are_forwarded_to_controller():
     view = make_view()
@@ -310,6 +326,7 @@ def test_scale_settings_are_forwarded_to_controller():
     }
     assert view.target_text.value == "Target notes: C5 · A#4 · A4 · G4 · F4"
 
+
 def test_non_scale_exercises_hide_scale_settings():
     view = make_view()
     view.scale_settings_row.visible = True
@@ -324,10 +341,12 @@ def test_non_scale_exercises_hide_scale_settings():
     assert view.scale_settings_row.visible is False
     assert view.target_text.value == "Target notes: A4"
 
+
 def test_vocal_trainer_starts_at_freshman_level():
     view = make_view()
     assert view.selected_level == VocalistLevel.FRESHMAN
     assert view.unlocked_level == VocalistLevel.SENIOR
+
 
 def test_vocal_trainer_displays_all_four_level_cards():
     view = make_view()
@@ -340,12 +359,14 @@ def test_vocal_trainer_displays_all_four_level_cards():
         "Senior Vocalist",
     ]
 
+
 def test_all_levels_are_available_during_student_testing():
     view = make_view()
     cards = view.level_selector.controls
     buttons = [card.content.controls[2] for card in cards]
     assert all(button.disabled is False for button in buttons)
     assert all(card.content.controls[1].value == "AVAILABLE" for card in cards)
+
 
 def test_level_overview_is_centered_and_does_not_repeat_exercise_cards():
     view = make_view()
@@ -366,12 +387,14 @@ def test_level_overview_is_centered_and_does_not_repeat_exercise_cards():
     assert overview[3].text_align == ft.TextAlign.CENTER
     assert len(overview) == 5
 
+
 def test_freshman_workspace_exposes_each_required_exercise():
     view = make_view()
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert set(view.exercise_score_labels) == set(FRESHMAN_EXERCISES)
     assert view.finish_button.disabled
     assert view.cancel_button.disabled
+
 
 def test_exercise_controls_follow_playback_and_recording_states():
     view = make_view()
@@ -390,6 +413,7 @@ def test_exercise_controls_follow_playback_and_recording_states():
     assert view.finish_button.disabled
     assert view.cancel_button.disabled
 
+
 def test_senior_level_can_be_selected_during_student_testing():
     view = make_view()
     view._select_level(VocalistLevel.SENIOR)
@@ -397,6 +421,7 @@ def test_senior_level_can_be_selected_during_student_testing():
     assert set(view.exercise_buttons) == set(
         get_curriculum(VocalistLevel.SENIOR).required_exercises
     )
+
 
 def test_available_level_can_be_selected():
     view = make_view()
@@ -411,12 +436,14 @@ def test_available_level_can_be_selected():
     view._select_level(VocalistLevel.FRESHMAN)
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
 
+
 def test_view_uses_the_progression_passing_threshold():
     view = make_view()
     assessment_text = view.curriculum_content.content.controls[3].value
     assert assessment_text == (
         f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance."
     )
+
 
 def test_vocal_trainer_restores_saved_progress_and_best_scores():
     app_state = FakeAppState()
@@ -434,6 +461,7 @@ def test_vocal_trainer_restores_saved_progress_and_best_scores():
     assert view.exercise_score_labels[exercise].value == "Saved best 88%"
     assert view.exercise_workspace.visible is True
 
+
 def test_on_enter_reloads_progress_for_the_current_active_player():
     app_state = FakeAppState()
     view = make_view(app_state)
@@ -449,6 +477,7 @@ def test_on_enter_reloads_progress_for_the_current_active_player():
     assert view.controller.level == VocalistLevel.SOPHOMORE
     exercise = next(iter(FRESHMAN_EXERCISES))
     assert view.controller.exercise_scores[(VocalistLevel.SOPHOMORE, exercise)] == 92.0
+
 
 def test_selecting_level_loads_only_that_levels_best_scores():
     app_state = FakeAppState()
@@ -470,6 +499,7 @@ def test_selecting_level_loads_only_that_levels_best_scores():
     }
     assert view.exercise_score_labels[freshman_exercise].value == "Saved best 94%"
 
+
 def test_level_selection_is_blocked_during_an_active_exercise():
     app_state = FakeAppState()
     app_state.db.progress = {"current_level": 1, "unlocked_level": 2}
@@ -483,6 +513,7 @@ def test_level_selection_is_blocked_during_an_active_exercise():
     assert view.controller.exercise_scores == {}
     assert app_state.db.saved_levels == []
 
+
 def test_selecting_an_unlocked_level_saves_the_player_selection():
     app_state = FakeAppState()
     app_state.db.progress = {"current_level": 1, "unlocked_level": 2}
@@ -493,6 +524,7 @@ def test_selecting_an_unlocked_level_saves_the_player_selection():
     assert app_state.db.saved_levels == [(VocalistLevel.SOPHOMORE, 1)]
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
+
 
 def test_active_player_change_refreshes_progress_while_view_is_open():
     app_state = FakeAppState()
@@ -512,6 +544,7 @@ def test_active_player_change_refreshes_progress_while_view_is_open():
         (VocalistLevel.SOPHOMORE, exercise): 91.5
     }
     assert view.exercise_score_labels[exercise].value == "Saved best 92%"
+
 
 def test_progress_reset_refreshes_scores_for_same_active_player():
     app_state = FakeAppState()
@@ -534,6 +567,7 @@ def test_progress_reset_refreshes_scores_for_same_active_player():
     assert view.controller.exercise_scores == {}
     assert view.exercise_score_labels[exercise].value == "Not completed"
 
+
 def test_player_progress_refresh_waits_until_active_exercise_ends():
     app_state = FakeAppState()
     view = make_view(app_state)
@@ -555,6 +589,7 @@ def test_player_progress_refresh_waits_until_active_exercise_ends():
     assert view.selected_level == VocalistLevel.SOPHOMORE
     assert view.controller.level == VocalistLevel.SOPHOMORE
     assert view._progress_refresh_pending is False
+
 
 def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
     app_state = FakeAppState()
@@ -597,6 +632,7 @@ def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
     assert view.score_text.value.startswith("Saved score:")
     assert view.status_text.value.startswith("Exercise scored.")
 
+
 def test_attempt_persistence_failure_keeps_the_score_and_reports_the_error():
     app_state = FakeAppState()
     view = make_view(app_state)
@@ -631,6 +667,7 @@ def test_attempt_persistence_failure_keeps_the_score_and_reports_the_error():
     assert view.score_text.value.startswith("Unsaved score:")
     assert view.exercise_score_labels[exercise].value == "Unsaved best 91%"
 
+
 def test_vocal_assessment_is_persisted_for_the_active_player():
     app_state = FakeAppState()
     view = make_view(app_state)
@@ -646,6 +683,7 @@ def test_vocal_assessment_is_persisted_for_the_active_player():
 
     assert app_state.db.saved_assessments == [(result, 1)]
     assert "Not yet passed" in view.assessment_text.value
+
 
 def test_assessment_persistence_failure_does_not_hide_the_assessment_result():
     app_state = FakeAppState()
@@ -666,6 +704,7 @@ def test_assessment_persistence_failure_does_not_hide_the_assessment_result():
 
     assert "Not yet passed" in view.assessment_text.value
     assert "Assessment could not be saved" in view.assessment_text.value
+
 
 def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment(
     monkeypatch,
@@ -700,6 +739,7 @@ def test_unsaved_attempt_is_visibly_distinguished_and_excluded_from_assessment(
     assert received["scores"] == {}
     assert view.unlocked_level == VocalistLevel.FRESHMAN
 
+
 def test_assessment_message_uses_selected_sophomore_and_junior_progression(
     monkeypatch,
 ):
@@ -725,6 +765,7 @@ def test_assessment_message_uses_selected_sophomore_and_junior_progression(
     assert "Junior Vocalist progression is unlocked." in view.assessment_text.value
     assert view.unlocked_level == VocalistLevel.JUNIOR
 
+
 def test_senior_assessment_message_does_not_claim_a_nonexistent_next_level(
     monkeypatch,
 ):
@@ -749,6 +790,7 @@ def test_senior_assessment_message_does_not_claim_a_nonexistent_next_level(
     assert view.status_text.value == "Senior Vocalist assessment passed."
     assert "Final curriculum level completed." in view.assessment_text.value
 
+
 def test_assessment_save_failure_does_not_unlock_next_level():
     app_state = FakeAppState()
     app_state.db.progress = {"current_level": 1, "unlocked_level": 1}
@@ -772,6 +814,7 @@ def test_assessment_save_failure_does_not_unlock_next_level():
     assert "progression was not updated" in view.assessment_text.value
     assert "Assessment could not be saved" in view.assessment_text.value
 
+
 def test_locked_level_stays_unavailable_when_testing_access_is_disabled(monkeypatch):
     monkeypatch.setattr(
         "ui.views.vocal_trainer_view.TESTING_ACCESS_ENABLED",
@@ -791,6 +834,7 @@ def test_locked_level_stays_unavailable_when_testing_access_is_disabled(monkeypa
     view._select_level(VocalistLevel.SOPHOMORE)
 
     assert view.selected_level == VocalistLevel.FRESHMAN
+
 
 def test_failed_assessment_persistence_does_not_change_production_unlock(monkeypatch):
     monkeypatch.setattr(
@@ -816,7 +860,10 @@ def test_failed_assessment_persistence_does_not_change_production_unlock(monkeyp
 
     assert view.unlocked_level == VocalistLevel.FRESHMAN
     assert view.controller.unlocked_level == VocalistLevel.FRESHMAN
-    assert "Sophomore Vocalist progression was not updated" in view.assessment_text.value
+    assert (
+        "Sophomore Vocalist progression was not updated" in view.assessment_text.value
+    )
+
 
 def test_navigation_away_cancels_active_vocal_exercise(monkeypatch):
     view = make_view()
@@ -827,6 +874,7 @@ def test_navigation_away_cancels_active_vocal_exercise(monkeypatch):
     view.on_exit()
 
     assert cancelled == [True]
+
 
 def test_saved_score_refresh_does_not_promote_a_higher_unsaved_score():
     app_state = FakeAppState()

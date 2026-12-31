@@ -14,12 +14,14 @@ import pytest
 from domain.pitch_data import LivePitch
 from dsp.audio_engine import AudioEngine
 
+
 class FakeAppState:
     def __init__(self):
         self.updated_pitch = None
 
     def update_live_pitch(self, pitch):
         self.updated_pitch = pitch
+
 
 @pytest.fixture
 def audio_engine(monkeypatch):
@@ -106,6 +108,7 @@ def audio_engine(monkeypatch):
 
     engine.stop()
 
+
 class TestAudioEngineInitialization:
     def test_initializes_with_default_sample_rate(self, audio_engine):
         assert audio_engine.sample_rate == 48000
@@ -166,6 +169,7 @@ class TestAudioEngineInitialization:
             assert engine.device_key.startswith("Windows WASAPI|")
         finally:
             engine.stop()
+
 
 class TestAudioDeviceDiscovery:
     def test_discovers_all_input_devices_across_host_apis(self, audio_engine):
@@ -724,6 +728,7 @@ class TestAudioDeviceDiscovery:
         mock_stop.assert_called_once()
         mock_start.assert_called_once()
 
+
 class TestAudioStreamLifecycle:
     def test_prefers_48000_hz_over_device_native_rate(self, audio_engine, monkeypatch):
         mock_stream = MagicMock()
@@ -1154,6 +1159,7 @@ class TestAudioStreamLifecycle:
         assert mock_stream.start.call_count == 4
         assert mock_stream.close.call_count == 4
 
+
 class TestAudioCallback:
     def test_ignores_audio_when_engine_is_stopped(self, audio_engine):
         audio_data = np.ones((512, 1), dtype=np.float32)
@@ -1214,6 +1220,7 @@ class TestAudioCallback:
         assert "Audio callback error" in caplog.text
         assert "Simulated audio error" in caplog.text
         assert audio_engine.is_running is True
+
 
 class TestAudioCallbackChannelSelection:
     def test_uses_only_first_selected_input_channel(self, audio_engine):
@@ -1282,6 +1289,7 @@ class TestAudioCallbackChannelSelection:
 
         result = audio_engine._audio_queue.get_nowait()
         np.testing.assert_array_equal(result, mono)
+
 
 class TestDSPWorkerProcessing:
     def test_updates_rolling_buffer_with_small_audio_block(self, audio_engine):
@@ -1867,6 +1875,7 @@ class TestDSPWorkerProcessing:
         assert audio_engine._active_strum_pcs == set()
         audio_engine.chroma_analyzer.clear.assert_called_once()
 
+
 def test_start_clears_audio_history_from_previous_stream(audio_engine, monkeypatch):
     from unittest.mock import MagicMock
 
@@ -1900,6 +1909,7 @@ def test_start_clears_audio_history_from_previous_stream(audio_engine, monkeypat
     finally:
         audio_engine.stop()
 
+
 def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
     from unittest.mock import MagicMock
 
@@ -1914,6 +1924,7 @@ def test_audio_stream_is_closed_even_if_stop_raises(audio_engine):
     mock_stream.close.assert_called_once()
     assert audio_engine.stream is None
     assert audio_engine.is_running is False
+
 
 def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
     audio_engine,
@@ -1936,6 +1947,7 @@ def test_start_refuses_to_create_second_dsp_worker_if_previous_is_alive(
     assert audio_engine._dsp_thread is previous_worker
     assert previous_worker.join_calls == [3.0]
     assert audio_engine.is_running is False
+
 
 class TestGenericChannelSelectionRegressionCoverage:
     def test_wasapi_opens_capture_prefix_for_selected_physical_channel(
@@ -2028,6 +2040,7 @@ class TestGenericChannelSelectionRegressionCoverage:
 
         result = audio_engine._audio_queue.get_nowait()
         np.testing.assert_array_equal(result, np.full(4, 330.0, dtype=np.float32))
+
 
 class TestASIOConfigurationRegressionCoverage:
     @pytest.mark.parametrize(
@@ -2256,6 +2269,7 @@ class TestASIOConfigurationRegressionCoverage:
         assert audio_engine._dsp_thread is None
         stream_factory.assert_not_called()
 
+
 def test_device_discovery_does_not_print_device_lists(audio_engine, capsys):
     """Routine device discovery should not fill the terminal with device details."""
     audio_engine.get_input_devices(show_all=True)
@@ -2263,6 +2277,7 @@ def test_device_discovery_does_not_print_device_lists(audio_engine, capsys):
     output = capsys.readouterr()
     assert output.out == ""
     assert output.err == ""
+
 
 def test_vocal_listener_receives_results_from_the_shared_dsp_worker(
     audio_engine, monkeypatch
@@ -2287,9 +2302,7 @@ def test_vocal_listener_receives_results_from_the_shared_dsp_worker(
             is_in_tune=True,
         )
     )
-    mock_chroma = MagicMock(
-        return_value=({0, 4, 7}, np.zeros(12, dtype=np.float32))
-    )
+    mock_chroma = MagicMock(return_value=({0, 4, 7}, np.zeros(12, dtype=np.float32)))
     monkeypatch.setattr(audio_engine.pitch_tracker, "process_frame", mock_pitch)
     monkeypatch.setattr(audio_engine.chroma_analyzer, "process_frame", mock_chroma)
     monkeypatch.setattr(
@@ -2315,6 +2328,7 @@ def test_vocal_listener_receives_results_from_the_shared_dsp_worker(
     assert received == [(result, worker.ident)]
     assert received[0][1] != main_thread_id
 
+
 def test_vocal_warmup_discards_queued_audio_before_delivering_fresh_window(
     audio_engine, monkeypatch
 ):
@@ -2330,9 +2344,7 @@ def test_vocal_warmup_discards_queued_audio_before_delivering_fresh_window(
             is_in_tune=True,
         )
     )
-    mock_chroma = MagicMock(
-        return_value=(set(), np.zeros(12, dtype=np.float32))
-    )
+    mock_chroma = MagicMock(return_value=(set(), np.zeros(12, dtype=np.float32)))
     monkeypatch.setattr(audio_engine.pitch_tracker, "process_frame", mock_pitch)
     monkeypatch.setattr(audio_engine.chroma_analyzer, "process_frame", mock_chroma)
 
@@ -2358,9 +2370,8 @@ def test_vocal_warmup_discards_queued_audio_before_delivering_fresh_window(
     assert len(analyzed_buffers) == 1
     np.testing.assert_allclose(analyzed_buffers[0], 0.50)
 
-def test_missing_input_device_does_not_replace_current_route(
-    audio_engine, monkeypatch
-):
+
+def test_missing_input_device_does_not_replace_current_route(audio_engine, monkeypatch):
     audio_engine.device_id = 1
     audio_engine.device_key = "Windows WASAPI|Microphone Array|2ch"
     audio_engine.is_running = True
@@ -2373,6 +2384,7 @@ def test_missing_input_device_does_not_replace_current_route(
     assert audio_engine.device_key == "Windows WASAPI|Microphone Array|2ch"
     assert audio_engine.is_running is True
     stop.assert_not_called()
+
 
 def test_stream_restart_rearms_vocal_warmup(audio_engine, monkeypatch):
     stream = MagicMock()
@@ -2400,6 +2412,7 @@ def test_stream_restart_rearms_vocal_warmup(audio_engine, monkeypatch):
     finally:
         audio_engine.stop()
 
+
 def test_device_switch_preserves_listener_and_rearms_vocal_warmup(
     audio_engine, monkeypatch
 ):
@@ -2410,6 +2423,7 @@ def test_device_switch_preserves_listener_and_rearms_vocal_warmup(
         "dsp.audio_engine.sd.InputStream",
         lambda **kwargs: stream,
     )
+
     def listener(_result):
         return None
 
