@@ -521,6 +521,12 @@ class AudioEngine:
         previous_key = self.device_key
         previous_input_channels = list(self.input_channels)
         was_running = self.is_running
+        vocal_listener = self._get_vocal_analysis_listener()
+
+        # Do not let queued samples from the old input enter an active vocal
+        # attempt while the stream is being replaced.
+        if vocal_listener is not None:
+            self.set_vocal_analysis_listener(None)
 
         self.stop()
         self.device_id = selected_device["id"]
@@ -545,8 +551,12 @@ class AudioEngine:
                 self.input_channels = previous_input_channels
                 if previous_id is not None or previous_key is not None:
                     self.start()
+                if vocal_listener is not None:
+                    self.set_vocal_analysis_listener(vocal_listener)
                 return
 
+        if vocal_listener is not None:
+            self.set_vocal_analysis_listener(vocal_listener)
         self.settings.set_setting("audio_input_device", self.device_key)
 
     @property
