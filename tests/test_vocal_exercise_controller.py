@@ -14,6 +14,7 @@ from core.vocal_exercise_controller import (
     VocalExerciseController,
     VocalExerciseState,
 )
+from domain.vocal_reference import VocalScaleDirection, VocalScaleLength
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 from domain.vocal_analysis_data import VocalPitchAnalysis
 
@@ -391,3 +392,34 @@ def test_exercise_outside_level_curriculum_is_rejected():
 
     with pytest.raises(ValueError, match="selected level"):
         controller.start_exercise(VocalExerciseType.VIBRATO_CONTROL)
+
+
+
+@pytest.mark.parametrize(
+    ("length", "direction", "expected"),
+    [
+        (
+            VocalScaleLength.FIVE_NOTE,
+            VocalScaleDirection.ASCENDING,
+            (60, 62, 64, 65, 67),
+        ),
+        (
+            VocalScaleLength.FULL_OCTAVE,
+            VocalScaleDirection.DESCENDING,
+            (72, 70, 69, 67, 65, 64, 62, 60),
+        ),
+    ],
+)
+def test_controller_forwards_scale_length_and_direction(length, direction, expected):
+    controller, _, _ = make_controller()
+
+    reference = controller.start_exercise(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60 if direction == VocalScaleDirection.ASCENDING else 72,
+        scale_length=length,
+        scale_direction=direction,
+    )
+
+    assert reference.target_midi_notes == expected
+    assert reference.scale_length == length
+    assert reference.scale_direction == direction
