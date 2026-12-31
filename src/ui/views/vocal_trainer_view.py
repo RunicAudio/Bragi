@@ -258,6 +258,8 @@ class VocalTrainerView(ft.Container):
         self.target_text.value = "Target MIDI notes: —"
         self.live_note.value = "—"
         self.live_details.value = "Waiting for vocal input"
+        self._recording_started_at = None
+        self.exercise_timer.value = "00:00"
         self.score_text.value = "No completed exercises yet."
         self.assessment_text.value = ""
 
@@ -875,6 +877,8 @@ class VocalTrainerView(ft.Container):
         """Reflect controller transitions on the UI event loop."""
         if state == VocalExerciseState.PLAYING_REFERENCE:
             self.hub_label.value = "LISTEN"
+            self._recording_started_at = None
+            self.exercise_timer.value = "00:00"
             self.hub_icon.icon = ft.Icons.VOLUME_UP
             self.status_text.value = "Playing reference…"
             self._set_exercise_controls(active=True, recording=False)
