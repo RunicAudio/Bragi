@@ -176,10 +176,7 @@ class VocalTrainerView(ft.Container):
             wrap=True,
             alignment=ft.MainAxisAlignment.CENTER,
         )
-        self.curriculum_content = ft.Column(
-            controls=self._build_curriculum_content(),
-            spacing=6,
-        )
+        self.curriculum_content = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
         self.exercise_workspace.visible = True
 
@@ -269,7 +266,7 @@ class VocalTrainerView(ft.Container):
         self._load_saved_progress()
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
-        self.curriculum_content.controls = self._build_curriculum_content()
+        self.curriculum_content = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
         self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
@@ -1126,7 +1123,7 @@ class VocalTrainerView(ft.Container):
         self.controller.session.level = level
         self.controller.session.unlocked_level = self.unlocked_level
         self.level_selector.controls = self._build_level_cards()
-        self.curriculum_content.controls = self._build_curriculum_content()
+        self.curriculum_content = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
         self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
@@ -1144,7 +1141,7 @@ class VocalTrainerView(ft.Container):
         self._load_saved_progress()
         self._restore_controller_progress()
         self.level_selector.controls = self._build_level_cards()
-        self.curriculum_content.controls = self._build_curriculum_content()
+        self.curriculum_content = self._build_curriculum_content()
         self.exercise_workspace = self._build_exercise_workspace()
         self.content.controls[4] = self.exercise_workspace
         self._refresh_exercise_scores()
