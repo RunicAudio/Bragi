@@ -446,7 +446,7 @@ def test_vocal_listener_is_attached_for_recording_and_detached_on_finish():
     assert callable(audio_engine.listener_history[0])
 
 def test_assessment_can_be_restricted_to_persisted_scores():
-    controller, audio_engine, player = make_controller()
+    controller, _, _ = make_controller()
     controller.exercise_scores[
         (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
     ] = 100.0
