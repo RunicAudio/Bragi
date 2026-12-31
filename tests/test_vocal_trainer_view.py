@@ -146,7 +146,8 @@ def test_exercise_circle_expands_to_fit_senior_level_buttons():
     button_containers = [
         control
         for control in navigation.controls
-        if isinstance(control, ft.Container) and control.content in view.exercise_buttons.values()
+        if isinstance(control, ft.Container)
+        and control.content in view.exercise_buttons.values()
     ]
     assert len(button_containers) == 13
 
