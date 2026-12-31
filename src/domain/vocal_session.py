@@ -69,11 +69,13 @@ class VocalExercisePlan:
             or self.gap_seconds < 0
         ):
             raise ValueError("Gap duration must be a finite non-negative number.")
-        if self.exercise_type == VocalExerciseType.SCALE_SINGING:
+        if len(self.target_midi_notes) > 1:
             if self.note_duration_seconds is None:
-                raise ValueError("Scale exercises require note timing information.")
+                raise ValueError(
+                    "Multi-note exercises require note timing information."
+                )
         elif self.note_duration_seconds is not None or self.gap_seconds != 0:
-            raise ValueError("Per-note timing is only valid for scale exercises.")
+            raise ValueError("Single-note exercises cannot define per-note timing.")
 
 
 @dataclass(frozen=True)

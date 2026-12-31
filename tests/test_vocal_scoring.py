@@ -51,13 +51,11 @@ def attempt(
         analysis_timestamps=tuple(timestamps),
         note_duration_seconds=(
             reference.note_duration_seconds
-            if reference.exercise_type == VocalExerciseType.SCALE_SINGING
+            if len(reference.target_midi_notes) > 1
             else None
         ),
         gap_seconds=(
-            reference.gap_seconds
-            if reference.exercise_type == VocalExerciseType.SCALE_SINGING
-            else 0.0
+            reference.gap_seconds if len(reference.target_midi_notes) > 1 else 0.0
         ),
     )
 
@@ -122,6 +120,25 @@ def test_sustained_note_combines_pitch_duration_and_stability():
     assert result.overall_score == 100.0
 
 
+def test_two_second_c4_sustained_note_can_receive_full_score():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=60,
+    )
+    timestamps = [10.0 + index * 0.1 for index in range(21)]
+    analyses = [analysis(60) for _ in timestamps]
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+    )
+
+    assert reference.target_duration_seconds == 2.0
+    assert result.pitch_accuracy_score == 100.0
+    assert result.duration_coverage_score == 100.0
+    assert result.overall_score == 100.0
+
+
 def test_zero_residual_stability_is_scored_as_stable():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SUSTAINED_NOTE, root_midi=60
@@ -151,6 +168,22 @@ def test_sustained_note_natural_vibrato_is_not_penalized_when_residual_is_stable
     assert result.stability_score == 100.0
 
 
+def test_interval_scoring_assigns_frames_to_both_timed_note_windows():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.INTERVAL_SINGING,
+        root_midi=60,
+    )
+    cycle = reference.note_duration_seconds + reference.gap_seconds
+    timestamps = [10.1, 10.0 + cycle + 0.1]
+    analyses = [analysis(note) for note in reference.target_midi_notes]
+
+    result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
+
+    assert result.overall_score == 100.0
+    assert result.completion_score == 100.0
+    assert result.note_scores == (100.0, 100.0)
+
+
 def test_scale_scoring_assigns_frames_to_their_timed_note_windows():
     reference = VocalReferenceGenerator().generate(
         VocalExerciseType.SCALE_SINGING,
@@ -167,7 +200,7 @@ def test_scale_scoring_assigns_frames_to_their_timed_note_windows():
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
     assert result.overall_score == 100.0
     assert result.completion_score == 100.0
-    assert result.note_scores == (100.0,) * 15
+    assert result.note_scores == (100.0,) * len(reference.target_midi_notes)
 
 
 def test_scale_missing_note_reduces_completion_and_total_score():
@@ -178,13 +211,13 @@ def test_scale_missing_note_reduces_completion_and_total_score():
     analyses = []
     cycle = reference.note_duration_seconds + reference.gap_seconds
     for index, target in enumerate(reference.target_midi_notes):
-        if index == 6:
+        if index == 2:
             continue
         timestamps.append(10.0 + index * cycle + 0.2)
         analyses.append(analysis(target))
     result = score_vocal_attempt(attempt(reference, analyses, timestamps), reference)
-    assert result.completion_score == pytest.approx(100 * 14 / 15, abs=0.01)
-    assert result.overall_score == pytest.approx(100 * 14 / 15, abs=0.01)
+    assert result.completion_score == pytest.approx(100 * 4 / 5, abs=0.01)
+    assert result.overall_score == pytest.approx(100 * 4 / 5, abs=0.01)
 
 
 def test_scale_wrong_note_is_scored_against_only_its_own_slot():
@@ -193,7 +226,7 @@ def test_scale_wrong_note_is_scored_against_only_its_own_slot():
     )
     timestamps = [
         10.0 + index * (reference.note_duration_seconds + reference.gap_seconds) + 0.2
-        for index in range(15)
+        for index in range(len(reference.target_midi_notes))
     ]
     analyses = [analysis(note) for note in reference.target_midi_notes]
     analyses[3] = analysis(reference.target_midi_notes[3] + 1)
@@ -260,3 +293,62 @@ def test_sustained_note_duration_uses_voiced_capture_intervals_and_gaps():
     )
 
     assert result.duration_coverage_score == pytest.approx(50.0, abs=0.01)
+
+
+@pytest.mark.parametrize("cents", [-60.0, 60.0])
+def test_pitch_matching_scores_consistent_small_pitch_error_continuously(cents):
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.PITCH_MATCHING,
+        root_midi=69,
+    )
+    timestamps = [10.0 + offset for offset in (0.05, 0.14, 0.27, 0.39, 0.48)]
+    analyses = [analysis(69, cents=cents) for _ in timestamps]
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+        cents_tolerance=50.0,
+    )
+
+    assert result.pitch_accuracy_score == pytest.approx(80.0)
+    assert result.overall_score == pytest.approx(80.0)
+
+
+def test_sustained_note_does_not_credit_a_long_gap_as_voiced_duration():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SUSTAINED_NOTE,
+        root_midi=60,
+    )
+    current = attempt(
+        reference,
+        [analysis(60), analysis(60, voiced=False)],
+        [10.0, 11.5],
+    )
+
+    result = score_vocal_attempt(current, reference)
+
+    assert result.duration_coverage_score <= 12.5
+    assert result.overall_score < 80.0
+
+
+def test_scale_scoring_tolerates_small_timing_variations_inside_note_windows():
+    reference = VocalReferenceGenerator().generate(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60,
+    )
+    cycle = reference.note_duration_seconds + reference.gap_seconds
+    offsets = (0.08, 0.22, 0.46)
+    timestamps = []
+    analyses = []
+    for index, target in enumerate(reference.target_midi_notes):
+        for offset in offsets:
+            timestamps.append(10.0 + index * cycle + offset)
+            analyses.append(analysis(target, cents=20.0))
+
+    result = score_vocal_attempt(
+        attempt(reference, analyses, timestamps),
+        reference,
+    )
+
+    assert result.completion_score == 100.0
+    assert result.overall_score == 100.0

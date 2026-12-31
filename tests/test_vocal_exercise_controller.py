@@ -14,6 +14,7 @@ from core.vocal_exercise_controller import (
     VocalExerciseController,
     VocalExerciseState,
 )
+from domain.vocal_reference import VocalScaleDirection, VocalScaleLength
 from domain.vocal_training import VocalExerciseType, VocalistLevel, get_curriculum
 from domain.vocal_analysis_data import VocalPitchAnalysis
 
@@ -254,10 +255,7 @@ def test_state_callback_can_be_dispatched_to_ui_event_loop():
     assert len(dispatched) == 2
     for callback in dispatched:
         callback()
-    assert states == [
-        VocalExerciseState.PLAYING_REFERENCE,
-        VocalExerciseState.RECORDING,
-    ]
+    assert states == [VocalExerciseState.RECORDING]
 
 
 def test_cancelled_recording_disables_listener_and_discards_attempt():
@@ -349,6 +347,7 @@ def test_assessment_reports_missing_required_exercises():
     assert not result.passed
     assert set(result.missing_exercises) == {
         VocalExerciseType.SUSTAINED_NOTE,
+        VocalExerciseType.TWO_PITCH_MATCHING,
         VocalExerciseType.SCALE_SINGING,
     }
     assert controller.unlocked_level == VocalistLevel.FRESHMAN
@@ -390,3 +389,120 @@ def test_exercise_outside_level_curriculum_is_rejected():
 
     with pytest.raises(ValueError, match="selected level"):
         controller.start_exercise(VocalExerciseType.VIBRATO_CONTROL)
+
+
+@pytest.mark.parametrize(
+    ("length", "direction", "expected"),
+    [
+        (
+            VocalScaleLength.FIVE_NOTE,
+            VocalScaleDirection.ASCENDING,
+            (60, 62, 64, 65, 67),
+        ),
+        (
+            VocalScaleLength.FULL_OCTAVE,
+            VocalScaleDirection.DESCENDING,
+            (72, 70, 68, 67, 65, 63, 61, 60),
+        ),
+    ],
+)
+def test_controller_forwards_scale_length_and_direction(length, direction, expected):
+    controller, _, _ = make_controller()
+
+    reference = controller.start_exercise(
+        VocalExerciseType.SCALE_SINGING,
+        root_midi=60 if direction == VocalScaleDirection.ASCENDING else 72,
+        scale_length=length,
+        scale_direction=direction,
+    )
+
+    assert reference.target_midi_notes == expected
+    assert reference.scale_length == length
+    assert reference.scale_direction == direction
+
+
+def test_queued_analysis_callback_is_discarded_after_cancellation():
+    dispatched = []
+    observed = []
+    controller, audio_engine, player = make_controller(
+        on_analysis=observed.append,
+        callback_dispatcher=dispatched.append,
+    )
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    audio_engine.emit(make_analysis())
+
+    assert len(dispatched) == 1
+    controller.cancel_exercise()
+    dispatched[0]()
+
+    assert observed == []
+
+
+def test_queued_analysis_callback_is_discarded_after_finish():
+    dispatched = []
+    observed = []
+    controller, audio_engine, player = make_controller(
+        on_analysis=observed.append,
+        callback_dispatcher=dispatched.append,
+    )
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    audio_engine.emit(make_analysis())
+
+    controller.finish_exercise()
+    dispatched[0]()
+
+    assert observed == []
+
+
+def test_vocal_listener_is_attached_for_recording_and_detached_on_finish():
+    controller, audio_engine, player = make_controller()
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+
+    assert audio_engine.listener_history == []
+
+    player.complete()
+    assert callable(audio_engine.listener)
+    assert len(audio_engine.listener_history) == 1
+
+    for _ in range(5):
+        audio_engine.emit(make_analysis())
+    controller.finish_exercise()
+
+    assert audio_engine.listener is None
+    assert audio_engine.listener_history == [audio_engine.listener_history[0], None]
+    assert callable(audio_engine.listener_history[0])
+
+
+def test_assessment_can_be_restricted_to_persisted_scores():
+    controller, _, _ = make_controller()
+    controller.exercise_scores[
+        (VocalistLevel.FRESHMAN, VocalExerciseType.PITCH_MATCHING)
+    ] = 100.0
+
+    result = controller.assess_level(exercise_scores={})
+
+    assert result.passed is False
+    assert (
+        result.missing_exercises
+        == get_curriculum(VocalistLevel.FRESHMAN).required_exercises
+    )
+
+
+def test_queued_state_callbacks_from_cancelled_attempt_are_ignored():
+    dispatched = []
+    states = []
+    controller, _audio_engine, player = make_controller(
+        on_state_change=states.append,
+        callback_dispatcher=dispatched.append,
+    )
+
+    controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
+    player.complete()
+    controller.cancel_exercise()
+
+    for callback in dispatched:
+        callback()
+
+    assert states == [VocalExerciseState.CANCELLED]

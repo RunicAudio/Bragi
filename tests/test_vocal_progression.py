@@ -134,3 +134,12 @@ def test_unknown_exercise_key_is_rejected():
 def test_invalid_level_type_is_rejected():
     with pytest.raises(TypeError, match="VocalistLevel"):
         get_curriculum(1)
+
+
+def test_freshman_curriculum_includes_two_pitch_matching_before_scales():
+    assert FRESHMAN_EXERCISES.index(VocalExerciseType.TWO_PITCH_MATCHING) < (
+        FRESHMAN_EXERCISES.index(VocalExerciseType.SCALE_SINGING)
+    )
+    assert EXERCISE_CATALOGUE[VocalExerciseType.TWO_PITCH_MATCHING].name == (
+        "Two-Pitch Matching"
+    )

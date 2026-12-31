@@ -40,7 +40,7 @@ def make_plan(
     if exercise_type == VocalExerciseType.SCALE_SINGING:
         return VocalExercisePlan(
             exercise_type,
-            (69,),
+            (69, 71),
             target_duration_seconds=1.5,
             note_duration_seconds=0.55,
             gap_seconds=0.12,
@@ -133,6 +133,27 @@ def test_rejects_invalid_target_duration(duration):
             (69,),
             target_duration_seconds=duration,
         )
+
+
+def test_multi_note_plan_requires_note_timing_information():
+    with pytest.raises(ValueError, match="Multi-note exercises require"):
+        VocalExercisePlan(
+            VocalExerciseType.INTERVAL_SINGING,
+            (60, 67),
+        )
+
+
+def test_multi_note_plan_accepts_note_timing_information():
+    plan = VocalExercisePlan(
+        VocalExerciseType.INTERVAL_SINGING,
+        (60, 67),
+        target_duration_seconds=1.95,
+        note_duration_seconds=0.85,
+        gap_seconds=0.25,
+    )
+
+    assert plan.note_duration_seconds == 0.85
+    assert plan.gap_seconds == 0.25
 
 
 def test_cannot_record_analysis_without_active_exercise():

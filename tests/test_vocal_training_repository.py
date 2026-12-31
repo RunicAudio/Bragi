@@ -12,12 +12,14 @@ import sqlite3
 
 import pytest
 
+from domain import vocal_progression
 from domain.vocal_progression import evaluate_vocal_assessment
 from domain.vocal_scoring import VocalExerciseScore
 from domain.vocal_training import (
     FRESHMAN_EXERCISES,
     VocalExerciseType,
     VocalistLevel,
+    get_curriculum,
 )
 from storage.db_manager import DatabaseManager
 
@@ -163,7 +165,8 @@ def test_attempt_history_supports_level_exercise_and_limit_filters(db):
     assert attempts[0]["exercise_type"] == VocalExerciseType.SUSTAINED_NOTE
 
 
-def test_locked_level_attempts_are_rejected(db):
+def test_locked_level_attempts_are_rejected(db, monkeypatch):
+    monkeypatch.setattr(vocal_progression, "TESTING_ACCESS_ENABLED", False)
     with pytest.raises(ValueError, match="locked"):
         db.record_vocal_exercise_attempt(
             level=VocalistLevel.SOPHOMORE,
@@ -175,6 +178,27 @@ def test_locked_level_attempts_are_rejected(db):
         )
 
     assert db.get_vocal_exercise_attempts() == []
+
+
+def test_testing_access_allows_selecting_locked_level_without_changing_unlock(db):
+    db.set_vocal_training_level(VocalistLevel.SENIOR)
+
+    assert db.get_vocal_training_progress() == {
+        "current_level": 4,
+        "unlocked_level": 1,
+    }
+
+
+def test_testing_access_allows_recording_locked_level_attempt(db):
+    attempt_id = _record_attempt(
+        db,
+        exercise_type=VocalExerciseType.INTERVAL_SINGING,
+        level=VocalistLevel.SOPHOMORE,
+    )
+
+    attempts = db.get_vocal_exercise_attempts(level=VocalistLevel.SOPHOMORE)
+    assert len(attempts) == 1
+    assert attempts[0]["id"] == attempt_id
 
 
 def test_assessment_history_saves_failed_result_without_unlocking(db):
@@ -193,7 +217,8 @@ def test_assessment_history_saves_failed_result_without_unlocking(db):
     assert db.get_vocal_training_progress()["unlocked_level"] == 1
 
 
-def test_passing_assessment_unlocks_sophomore_and_persists(db):
+def test_passing_assessment_unlocks_sophomore_and_persists(db, monkeypatch):
+    monkeypatch.setattr(vocal_progression, "TESTING_ACCESS_ENABLED", False)
     scores = {exercise: 80.0 for exercise in FRESHMAN_EXERCISES}
     result = evaluate_vocal_assessment(VocalistLevel.FRESHMAN, scores)
 
@@ -208,7 +233,8 @@ def test_passing_assessment_unlocks_sophomore_and_persists(db):
     assert db.get_vocal_training_progress()["current_level"] == 2
 
 
-def test_vocal_progress_and_scores_survive_database_reinitialization(db):
+def test_vocal_progress_and_scores_survive_database_reinitialization(db, monkeypatch):
+    monkeypatch.setattr(vocal_progression, "TESTING_ACCESS_ENABLED", False)
     _record_attempt(db, value=88.0)
     db.record_vocal_assessment(
         evaluate_vocal_assessment(
@@ -230,6 +256,27 @@ def test_vocal_progress_and_scores_survive_database_reinitialization(db):
     assert reopened.get_vocal_assessments()[0]["passed"] is True
 
 
+def test_testing_access_records_higher_level_assessment_without_persisting_unlock(
+    db,
+):
+    result = evaluate_vocal_assessment(
+        VocalistLevel.SENIOR,
+        {
+            exercise: 90.0
+            for exercise in get_curriculum(VocalistLevel.SENIOR).required_exercises
+        },
+        unlocked_level=VocalistLevel.SENIOR,
+    )
+
+    db.record_vocal_assessment(result)
+
+    saved = db.get_vocal_assessments()[0]
+    assert saved["level"] == VocalistLevel.SENIOR
+    assert saved["passed"] is True
+    assert saved["unlocked_level"] == VocalistLevel.FRESHMAN
+    assert db.get_vocal_training_progress()["unlocked_level"] == 1
+
+
 def test_incomplete_assessment_is_recorded_as_failed(db):
     result = evaluate_vocal_assessment(
         VocalistLevel.FRESHMAN,
@@ -243,7 +290,10 @@ def test_incomplete_assessment_is_recorded_as_failed(db):
     assert db.get_vocal_training_progress()["unlocked_level"] == 1
 
 
-def test_vocal_progress_cannot_select_locked_level_or_relock_earned_levels(db):
+def test_vocal_progress_cannot_select_locked_level_or_relock_earned_levels(
+    db, monkeypatch
+):
+    monkeypatch.setattr(vocal_progression, "TESTING_ACCESS_ENABLED", False)
     with pytest.raises(ValueError, match="locked"):
         db.set_vocal_training_level(VocalistLevel.SOPHOMORE)
 

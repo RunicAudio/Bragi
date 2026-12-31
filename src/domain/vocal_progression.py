@@ -26,7 +26,6 @@ PASSING_SCORE = 80.0
 TESTING_ACCESS_ENABLED = True
 
 
-
 @dataclass(frozen=True)
 class VocalAssessmentResult:
     """Outcome of evaluating the required exercises for one level."""
