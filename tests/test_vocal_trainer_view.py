@@ -85,7 +85,7 @@ def test_each_freshman_exercise_displays_specific_instructions():
             "Listen for:",
             "Focus:",
         ),
-        VocalExerciseType.SUSTAINED_NOTES: (
+        VocalExerciseType.SUSTAINED_NOTE: (
             "How to do it: Sustained Notes",
             "Task: Match the reference note and hold it steadily for the exercise.",
             "Listen for:",
