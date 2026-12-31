@@ -441,7 +441,6 @@ def test_player_progress_refresh_waits_until_active_exercise_ends():
     assert view._progress_refresh_pending is False
 
 
-
 def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
     app_state = FakeAppState()
     view = make_view(app_state)

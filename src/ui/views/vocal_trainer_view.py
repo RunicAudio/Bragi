@@ -667,13 +667,15 @@ class VocalTrainerView(ft.Container):
             except Exception as error:
                 logger.exception("Could not save the completed Vocal Trainer attempt.")
                 self.status_text.value = (
-                    "Exercise scored, but the attempt could not be saved: "
-                    f"{error}"
+                    f"Exercise scored, but the attempt could not be saved: {error}"
                 )
             else:
                 self._saved_exercise_scores = {
                     exercise: best_score
-                    for (level, exercise), best_score in self.controller.exercise_scores.items()
+                    for (
+                        level,
+                        exercise,
+                    ), best_score in self.controller.exercise_scores.items()
                     if level == attempt.level
                 }
             self._refresh_exercise_scores()
