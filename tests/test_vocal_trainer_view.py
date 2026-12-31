@@ -360,19 +360,24 @@ def test_all_levels_are_available_during_student_testing():
     assert all(card.content.controls[1].value == "AVAILABLE" for card in cards)
 
 
-def test_freshman_curriculum_lists_all_required_exercises():
+def test_level_overview_is_centered_and_does_not_repeat_exercise_cards():
     view = make_view()
-    exercise_row = view.curriculum_content.controls[-1]
-    assert isinstance(exercise_row, ft.Row)
-    names = [control.content.controls[0].value for control in exercise_row.controls]
-    expected = [
-        "Pitch Matching",
-        "Sustained Notes",
-        "Two-Pitch Matching",
-        "Scale Singing",
-    ]
-    assert names == expected
-    assert len(names) == len(get_curriculum(VocalistLevel.FRESHMAN).required_exercises)
+
+    assert isinstance(view.curriculum_content, ft.Container)
+    assert isinstance(view.curriculum_content.content, ft.Column)
+    overview = view.curriculum_content.content.controls
+
+    assert overview[0].value == "Freshman Vocalist"
+    assert overview[0].text_align == ft.TextAlign.CENTER
+    assert overview[1].value == (
+        "Develop pitch accuracy, vocal control, and musical flexibility."
+    )
+    assert overview[1].text_align == ft.TextAlign.CENTER
+    assert overview[3].value == (
+        f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance."
+    )
+    assert overview[3].text_align == ft.TextAlign.CENTER
+    assert len(overview) == 5
 
 
 def test_freshman_workspace_exposes_each_required_exercise():
@@ -426,7 +431,7 @@ def test_available_level_can_be_selected():
 
 def test_view_uses_the_progression_passing_threshold():
     view = make_view()
-    assessment_text = view.curriculum_content.controls[2].value
+    assessment_text = view.curriculum_content.content.controls[3].value
     assert assessment_text == (
         f"Level assessment: {PASSING_SCORE:.0f}% overall required to advance."
     )
