@@ -8,11 +8,18 @@
 # Copyright (c) 2026 Arthur Belanger. All rights reserved.
 """Test the Vocal Trainer curriculum selection interface."""
 
+from types import SimpleNamespace
+
 import flet as ft
 
 from core.app_state import ActiveViewMode
 from core.vocal_exercise_controller import VocalExerciseState
 from domain.vocal_progression import PASSING_SCORE
+from domain.vocal_reference import (
+    VocalScaleDirection,
+    VocalScaleLength,
+    VocalScaleType,
+)
 from domain.vocal_training import (
     FRESHMAN_EXERCISES,
     VocalistLevel,
@@ -58,6 +65,68 @@ class FakeAppState:
 def make_view(app_state=None):
     return VocalTrainerView(app_state=app_state or FakeAppState())
 
+
+
+def test_scale_settings_are_available_and_hidden_until_scale_singing():
+    view = make_view()
+
+    assert view.scale_settings_row.visible is False
+    assert view.scale_type_dropdown.value == VocalScaleType.MAJOR.value
+    assert view.scale_length_dropdown.value == VocalScaleLength.FIVE_NOTE.value
+    assert view.scale_direction_dropdown.value == VocalScaleDirection.ASCENDING.value
+
+    view.controller.start_exercise = lambda exercise, **kwargs: SimpleNamespace(
+        target_midi_notes=(60, 62, 64, 65, 67)
+    )
+    view._start_exercise(next(
+        exercise for exercise in FRESHMAN_EXERCISES
+        if exercise.value == "scale_singing"
+    ))
+
+    assert view.scale_settings_row.visible is True
+    assert view.target_text.value == "Target notes: C4 · D4 · E4 · F4 · G4"
+
+
+def test_scale_settings_are_forwarded_to_controller(monkeypatch):
+    view = make_view()
+    captured = {}
+
+    def start_exercise(exercise, **kwargs):
+        captured["exercise"] = exercise
+        captured.update(kwargs)
+        return SimpleNamespace(target_midi_notes=(72, 70, 69, 67, 65))
+
+    view.controller.start_exercise = start_exercise
+    view.selected_scale_type = VocalScaleType.NATURAL_MINOR
+    view.selected_scale_length = VocalScaleLength.FIVE_NOTE
+    view.selected_scale_direction = VocalScaleDirection.DESCENDING
+
+    from domain.vocal_training import VocalExerciseType
+
+    view._start_exercise(VocalExerciseType.SCALE_SINGING)
+
+    assert captured == {
+        "exercise": VocalExerciseType.SCALE_SINGING,
+        "scale_type": VocalScaleType.NATURAL_MINOR,
+        "scale_length": VocalScaleLength.FIVE_NOTE,
+        "scale_direction": VocalScaleDirection.DESCENDING,
+    }
+    assert view.target_text.value == "Target notes: C5 · A#4 · A4 · G4 · F4"
+
+
+def test_non_scale_exercises_hide_scale_settings():
+    view = make_view()
+    view.scale_settings_row.visible = True
+    view.controller.start_exercise = lambda exercise: SimpleNamespace(
+        target_midi_notes=(69,)
+    )
+
+    from domain.vocal_training import VocalExerciseType
+
+    view._start_exercise(VocalExerciseType.PITCH_MATCHING)
+
+    assert view.scale_settings_row.visible is False
+    assert view.target_text.value == "Target notes: A4"
 
 def test_vocal_trainer_starts_at_freshman_level():
     view = make_view()
