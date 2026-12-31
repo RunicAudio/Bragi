@@ -629,6 +629,7 @@ def test_finished_vocal_attempt_is_persisted_with_its_session_metadata():
         }
     ]
     assert view.exercise_score_labels[exercise].value == "Saved best 91%"
+    assert view.score_text.value.startswith("Saved score:")
     assert view.status_text.value.startswith("Exercise scored.")
 
 
@@ -663,6 +664,7 @@ def test_attempt_persistence_failure_keeps_the_score_and_reports_the_error():
     view._finish_exercise()
 
     assert "could not be saved" in view.status_text.value
+    assert view.score_text.value.startswith("Unsaved score:")
     assert view.exercise_score_labels[exercise].value == "Unsaved best 91%"
 
 
