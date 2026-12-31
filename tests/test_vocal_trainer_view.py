@@ -88,8 +88,8 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     view = make_view()
 
     assert isinstance(view.exercise_navigation, ft.Stack)
-    assert view.exercise_navigation.width == 500
-    assert view.exercise_navigation.height == 500
+    assert view.exercise_navigation.width == 400
+    assert view.exercise_navigation.height == 400
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert view.selected_exercise is None
     assert view.start_button.disabled is True
