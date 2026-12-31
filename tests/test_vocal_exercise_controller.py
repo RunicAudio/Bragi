@@ -464,17 +464,19 @@ def test_vocal_listener_is_attached_for_recording_and_detached_on_finish():
     controller, audio_engine, player = make_controller()
     controller.start_exercise(VocalExerciseType.PITCH_MATCHING, root_midi=69)
 
-    assert audio_engine.listener_history == [None]
+    assert audio_engine.listener_history == []
 
     player.complete()
     assert callable(audio_engine.listener)
+    assert len(audio_engine.listener_history) == 1
 
     for _ in range(5):
         audio_engine.emit(make_analysis())
     controller.finish_exercise()
 
     assert audio_engine.listener is None
-    assert audio_engine.listener_history[-1] is None
+    assert audio_engine.listener_history == [audio_engine.listener_history[0], None]
+    assert callable(audio_engine.listener_history[0])
 
 
 def test_assessment_can_be_restricted_to_persisted_scores():
