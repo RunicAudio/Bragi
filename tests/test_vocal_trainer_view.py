@@ -78,10 +78,13 @@ def test_scale_settings_are_available_and_hidden_until_scale_singing():
     view.controller.start_exercise = lambda exercise, **kwargs: SimpleNamespace(
         target_midi_notes=(60, 62, 64, 65, 67)
     )
-    view._start_exercise(next(
-        exercise for exercise in FRESHMAN_EXERCISES
-        if exercise.value == "scale_singing"
-    ))
+    view._start_exercise(
+        next(
+            exercise
+            for exercise in FRESHMAN_EXERCISES
+            if exercise.value == "scale_singing"
+        )
+    )
 
     assert view.scale_settings_row.visible is True
     assert view.target_text.value == "Target notes: C4 · D4 · E4 · F4 · G4"
