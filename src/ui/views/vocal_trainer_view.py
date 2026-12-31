@@ -9,6 +9,7 @@
 """Present Vocal Trainer curriculum, guided exercises, and live assessment feedback."""
 
 import logging
+import math
 import time
 
 import flet as ft
@@ -637,7 +638,6 @@ class VocalTrainerView(ft.Container):
             visible=self.selected_exercise == VocalExerciseType.SCALE_SINGING,
         )
         self.exercise_navigation = self._build_exercise_navigation()
-        self._refresh_exercise_scores()
 
         return ft.Container(
             padding=16,
