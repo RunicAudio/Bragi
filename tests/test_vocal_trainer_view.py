@@ -117,7 +117,12 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert view.selected_exercise is None
     assert view.start_button.disabled is True
-    assert view.hub_label.value == "READY"
+    assert view.hub_label.value == "START"
+    assert view.start_button in [
+        control.content
+        for control in view.exercise_navigation.controls
+        if isinstance(control, ft.Container)
+    ]
 
 
 def test_vocal_trainer_places_curriculum_above_split_feedback_workspace():
@@ -209,7 +214,7 @@ def test_selecting_an_exercise_updates_guidance_and_enables_start():
     assert view.selected_exercise == exercise
     assert view.instruction_title.value == "How to do it: Pitch Matching"
     assert view.start_button.disabled is False
-    assert view.hub_label.value == "READY"
+    assert view.hub_label.value == "START"
 
 
 def test_selecting_scale_singing_reveals_scale_options():
