@@ -422,18 +422,18 @@ class VocalTrainerView(ft.Container):
 
     def _build_exercise_navigation(self) -> ft.Stack:
         """Build equally spaced exercise selectors around the microphone hub."""
-        size = 500
+        size = 400
         center = size / 2
-        radius = 184
+        radius = 140
         exercises = get_curriculum(self.selected_level).required_exercises
         button_size = min(
-            112,
+            92,
             max(
-                76,
-                2 * radius * math.sin(math.pi / max(1, len(exercises))) - 8,
+                64,
+                2 * radius * math.sin(math.pi / max(1, len(exercises))) - 10,
             ),
         )
-        button_scale = button_size / 112
+        button_scale = button_size / 92
         icons = {
             VocalExerciseType.PITCH_MATCHING: ft.Icons.MUSIC_NOTE,
             VocalExerciseType.SUSTAINED_NOTE: ft.Icons.TUNE,
@@ -442,12 +442,12 @@ class VocalTrainerView(ft.Container):
         }
         controls: list[ft.Control] = [
             ft.Container(
-                left=25,
-                top=25,
-                width=450,
-                height=450,
+                left=20,
+                top=20,
+                width=360,
+                height=360,
                 border=ft.Border.all(2, ft.Colors.AMBER_400),
-                border_radius=225,
+                border_radius=180,
                 bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.WHITE),
             )
         ]
@@ -515,7 +515,7 @@ class VocalTrainerView(ft.Container):
 
         self.hub_icon = ft.Icon(
             ft.Icons.MIC,
-            size=48,
+            size=40,
             color=ft.Colors.CYAN_300,
         )
         self.hub_label = ft.Text(
@@ -527,12 +527,12 @@ class VocalTrainerView(ft.Container):
         )
         controls.append(
             ft.Container(
-                left=175,
-                top=175,
-                width=150,
-                height=150,
+                left=138,
+                top=138,
+                width=124,
+                height=124,
                 border=ft.Border.all(3, ft.Colors.AMBER_400),
-                border_radius=75,
+                border_radius=62,
                 bgcolor="#282A36",
                 alignment=ft.Alignment.CENTER,
                 content=ft.Column(
