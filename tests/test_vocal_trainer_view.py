@@ -112,8 +112,8 @@ def test_vocal_exercises_are_presented_in_a_circular_selector():
     view = make_view()
 
     assert isinstance(view.exercise_navigation, ft.Stack)
-    assert view.exercise_navigation.width == 400
-    assert view.exercise_navigation.height == 400
+    assert view.exercise_navigation.width == 320
+    assert view.exercise_navigation.height == 320
     assert set(view.exercise_buttons) == set(FRESHMAN_EXERCISES)
     assert view.selected_exercise is None
     assert view.start_button.disabled is True
@@ -357,10 +357,11 @@ def test_all_levels_are_available_during_student_testing():
 
 def test_freshman_curriculum_lists_all_required_exercises():
     view = make_view()
+    exercise_row = view.curriculum_content.controls[-1]
+    assert isinstance(exercise_row, ft.Row)
     names = [
         control.content.controls[0].value
-        for control in view.curriculum_content.controls
-        if isinstance(control, ft.Container)
+        for control in exercise_row.controls
     ]
     expected = [
         "Pitch Matching",
