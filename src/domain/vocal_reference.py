@@ -28,6 +28,20 @@ class VocalScaleType(str, Enum):
     NATURAL_MINOR = "natural_minor"
 
 
+class VocalScaleLength(str, Enum):
+    """Difficulty/size of a beginner scale exercise."""
+
+    FIVE_NOTE = "five_note"
+    FULL_OCTAVE = "full_octave"
+
+
+class VocalScaleDirection(str, Enum):
+    """Playback and singing direction for a scale exercise."""
+
+    ASCENDING = "ascending"
+    DESCENDING = "descending"
+
+
 @dataclass(frozen=True)
 class VocalRange:
     """Configurable playable MIDI range; this is not a voice-type classification."""
@@ -64,6 +78,8 @@ class VocalReference:
     note_duration_seconds: float
     gap_seconds: float = 0.15
     scale_type: VocalScaleType | None = None
+    scale_length: VocalScaleLength | None = None
+    scale_direction: VocalScaleDirection | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.exercise_type, VocalExerciseType):
@@ -105,12 +121,23 @@ class VocalReference:
         if self.exercise_type == VocalExerciseType.SCALE_SINGING:
             if not isinstance(self.scale_type, VocalScaleType):
                 raise TypeError("Scale references require a VocalScaleType.")
-            if len(self.target_midi_notes) != 15:
+            if not isinstance(self.scale_length, VocalScaleLength):
+                raise TypeError("Scale references require a VocalScaleLength.")
+            if not isinstance(self.scale_direction, VocalScaleDirection):
+                raise TypeError("Scale references require a VocalScaleDirection.")
+            expected_count = (
+                5 if self.scale_length == VocalScaleLength.FIVE_NOTE else 8
+            )
+            if len(self.target_midi_notes) != expected_count:
                 raise ValueError(
-                    "A basic scale reference must contain 15 target notes."
+                    f"{self.scale_length.value} scale references require "
+                    f"exactly {expected_count} target notes."
                 )
-        elif self.scale_type is not None:
-            raise ValueError("Only scale references can specify a scale type.")
+        elif any(
+            value is not None
+            for value in (self.scale_type, self.scale_length, self.scale_direction)
+        ):
+            raise ValueError("Only scale references can specify scale settings.")
         if (
             self.exercise_type
             in (VocalExerciseType.PITCH_MATCHING, VocalExerciseType.SUSTAINED_NOTE)
@@ -137,24 +164,14 @@ class VocalReferenceGenerator:
     """Create reproducible, range-aware targets without owning audio playback."""
 
     _SCALE_INTERVALS = {
-        VocalScaleType.MAJOR: (0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0),
-        VocalScaleType.NATURAL_MINOR: (
-            0,
-            2,
-            3,
-            5,
-            7,
-            8,
-            10,
-            12,
-            10,
-            8,
-            7,
-            5,
-            3,
-            2,
-            0,
-        ),
+        VocalScaleType.MAJOR: {
+            VocalScaleLength.FIVE_NOTE: (0, 2, 4, 5, 7),
+            VocalScaleLength.FULL_OCTAVE: (0, 2, 4, 5, 7, 9, 11, 12),
+        },
+        VocalScaleType.NATURAL_MINOR: {
+            VocalScaleLength.FIVE_NOTE: (0, 2, 3, 5, 7),
+            VocalScaleLength.FULL_OCTAVE: (0, 2, 3, 5, 7, 8, 10, 12),
+        },
     }
 
     def __init__(
@@ -174,6 +191,8 @@ class VocalReferenceGenerator:
         exercise_type: VocalExerciseType,
         root_midi: int | None = None,
         scale_type: VocalScaleType | None = None,
+        scale_length: VocalScaleLength | None = None,
+        scale_direction: VocalScaleDirection | None = None,
         target_duration_seconds: float | None = None,
     ) -> VocalReference:
         """Generate an exercise-specific pitch pattern inside the singer's range."""
@@ -181,19 +200,49 @@ class VocalReferenceGenerator:
             raise TypeError("exercise_type must be a VocalExerciseType.")
         if exercise_type == VocalExerciseType.SCALE_SINGING:
             selected_scale = scale_type or VocalScaleType.MAJOR
+            selected_length = scale_length or VocalScaleLength.FIVE_NOTE
+            selected_direction = (
+                scale_direction or VocalScaleDirection.ASCENDING
+            )
             if not isinstance(selected_scale, VocalScaleType):
                 raise TypeError("scale_type must be a VocalScaleType.")
-            highest_root = self.vocal_range.maximum_midi - 12
-            if highest_root < self.vocal_range.minimum_midi:
-                raise ValueError(
-                    "Vocal range must span at least one octave for scales."
-                )
-            root = self._select_root(root_midi, highest_root)
-            notes = tuple(root + i for i in self._SCALE_INTERVALS[selected_scale])
+            if not isinstance(selected_length, VocalScaleLength):
+                raise TypeError("scale_length must be a VocalScaleLength.")
+            if not isinstance(selected_direction, VocalScaleDirection):
+                raise TypeError("scale_direction must be a VocalScaleDirection.")
+            intervals = self._SCALE_INTERVALS[selected_scale][selected_length]
+            span = intervals[-1]
+            if selected_direction == VocalScaleDirection.ASCENDING:
+                root_limit = self.vocal_range.maximum_midi - span
+                if root_limit < self.vocal_range.minimum_midi:
+                    raise ValueError("Vocal range is too narrow for the selected scale.")
+                root = self._select_root(root_midi, root_limit)
+                notes = tuple(root + interval for interval in intervals)
+            else:
+                root_minimum = self.vocal_range.minimum_midi + span
+                if root_minimum > self.vocal_range.maximum_midi:
+                    raise ValueError("Vocal range is too narrow for the selected scale.")
+                if root_midi is None:
+                    root = self._rng.randint(
+                        root_minimum, self.vocal_range.maximum_midi
+                    )
+                else:
+                    if isinstance(root_midi, bool) or not isinstance(root_midi, int):
+                        raise TypeError("root_midi must be an integer MIDI note.")
+                    if not root_minimum <= root_midi <= self.vocal_range.maximum_midi:
+                        raise ValueError(
+                            "Root note is outside the configured vocal range "
+                            "for the selected scale direction."
+                        )
+                    root = root_midi
+                notes = tuple(root - interval for interval in intervals)
             note_duration, gap_duration = 0.55, 0.12
         else:
-            if scale_type is not None:
-                raise ValueError("scale_type is only valid for scale singing.")
+            if any(
+                value is not None
+                for value in (scale_type, scale_length, scale_direction)
+            ):
+                raise ValueError("Scale settings are only valid for scale singing.")
             selected_scale = None
             root = self._select_root(root_midi, self.vocal_range.maximum_midi)
             notes, note_duration, gap_duration = self._exercise_pattern(
@@ -219,6 +268,16 @@ class VocalReferenceGenerator:
             note_duration_seconds=note_duration,
             gap_seconds=gap_duration,
             scale_type=selected_scale,
+            scale_length=(
+                selected_length
+                if exercise_type == VocalExerciseType.SCALE_SINGING
+                else None
+            ),
+            scale_direction=(
+                selected_direction
+                if exercise_type == VocalExerciseType.SCALE_SINGING
+                else None
+            ),
         )
 
     def _exercise_pattern(
