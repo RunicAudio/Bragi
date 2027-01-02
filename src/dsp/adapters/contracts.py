@@ -19,6 +19,9 @@ from domain.vocal_analysis_data import VocalPitchAnalysis
 class PitchDetector(Protocol):
     """Estimate the principal pitch from one mono PCM frame."""
 
+    @property
+    def sample_rate(self) -> int: ...
+
     def process_frame(self, signal: np.ndarray) -> LivePitch: ...
 
     def set_sample_rate(self, sample_rate: int) -> None: ...

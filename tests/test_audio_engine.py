@@ -1884,7 +1884,8 @@ def test_start_clears_audio_history_from_previous_stream(audio_engine, monkeypat
         (4, 100.1),
     ]
     audio_engine._active_strum_pcs = {0, 4, 7}
-    audio_engine.chroma_analyzer._history.append(np.ones(12, dtype=np.float32))
+    clear_history = MagicMock(wraps=audio_engine.chroma_analyzer.clear)
+    audio_engine.chroma_analyzer.clear = clear_history
 
     mock_stream = MagicMock()
     monkeypatch.setattr(
@@ -1905,7 +1906,7 @@ def test_start_clears_audio_history_from_previous_stream(audio_engine, monkeypat
     try:
         assert audio_engine._arpeggio_history == []
         assert audio_engine._active_strum_pcs == set()
-        assert len(audio_engine.chroma_analyzer._history) == 0
+        clear_history.assert_called_once()
     finally:
         audio_engine.stop()
 

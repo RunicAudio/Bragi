@@ -42,6 +42,7 @@ def test_pitch_detector_adapter_delegates_sample_rate_and_pitch_processing(facto
 
     result = detector.process_frame(signal)
 
+    assert detector.sample_rate == 48000
     assert not result.is_silent
     assert result.frequency == pytest.approx(440.0, rel=0.03)
     detector.set_sample_rate(44100)

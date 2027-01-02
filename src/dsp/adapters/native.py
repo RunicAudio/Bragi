@@ -24,6 +24,10 @@ class NativePitchDetectorAdapter:
     def __init__(self, sample_rate: int) -> None:
         self._implementation = PitchTracker(sample_rate=sample_rate)
 
+    @property
+    def sample_rate(self) -> int:
+        return self._implementation.sample_rate
+
     def process_frame(self, signal: np.ndarray) -> LivePitch:
         return self._implementation.process_frame(signal)
 
