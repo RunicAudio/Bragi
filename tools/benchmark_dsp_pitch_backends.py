@@ -130,7 +130,7 @@ def main() -> int:
     )
 
     # Warm both implementations before measuring steady-state performance.
-    for target_frequency, signal in frames[:3]:
+    for _, signal in frames[:3]:
         native.process_frame(signal)
         librosa.yin(
             signal,
