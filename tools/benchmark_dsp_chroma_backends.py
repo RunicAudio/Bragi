@@ -79,7 +79,9 @@ def build_test_frames() -> list[tuple[set[int], np.ndarray, str]]:
         signal /= peak
         if noise_level:
             signal += rng.normal(0.0, noise_level, FRAME_LENGTH)
-        frames.append((expected_pcs, signal.astype(np.float32), f"{label}, noise={noise_level:g}"))
+        frames.append(
+            (expected_pcs, signal.astype(np.float32), f"{label}, noise={noise_level:g}")
+        )
 
     return frames
 
@@ -104,15 +106,21 @@ def score_predictions(
     targets: list[set[int]],
 ) -> tuple[float, float, float, float]:
     """Return micro precision, recall, F1, and exact-set accuracy."""
-    true_positive = sum(len(prediction & target) for prediction, target in zip(predictions, targets))
-    false_positive = sum(len(prediction - target) for prediction, target in zip(predictions, targets))
-    false_negative = sum(len(target - prediction) for prediction, target in zip(predictions, targets))
+    true_positive = sum(
+        len(prediction & target) for prediction, target in zip(predictions, targets)
+    )
+    false_positive = sum(
+        len(prediction - target) for prediction, target in zip(predictions, targets)
+    )
+    false_negative = sum(
+        len(target - prediction) for prediction, target in zip(predictions, targets)
+    )
     precision = true_positive / max(true_positive + false_positive, 1)
     recall = true_positive / max(true_positive + false_negative, 1)
     f1 = 2.0 * precision * recall / max(precision + recall, 1e-12)
-    exact = sum(prediction == target for prediction, target in zip(predictions, targets)) / max(
-        len(targets), 1
-    )
+    exact = sum(
+        prediction == target for prediction, target in zip(predictions, targets)
+    ) / max(len(targets), 1)
     return precision, recall, f1, exact
 
 
@@ -198,7 +206,9 @@ def main() -> int:
     print(f"Python version:  {sys.version.split()[0]}")
     print(f"NumPy version:   {np.__version__}")
     print(f"Sample rate:     {SAMPLE_RATE} Hz")
-    print(f"Frame length:    {FRAME_LENGTH} samples ({FRAME_LENGTH / SAMPLE_RATE * 1000:.2f} ms)")
+    print(
+        f"Frame length:    {FRAME_LENGTH} samples ({FRAME_LENGTH / SAMPLE_RATE * 1000:.2f} ms)"
+    )
     print(f"Audio block:     2048 samples ({2048 / SAMPLE_RATE * 1000:.2f} ms)")
     print(f"Test frames:     {len(frames) * args.repeats}")
     print("Cases:           major, minor, diminished, augmented, and power chords")
