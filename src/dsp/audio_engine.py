@@ -30,12 +30,10 @@ import sounddevice as sd
 from domain.pitch_data import LivePitch
 from domain.pitch_tolerance import TRAINER_PITCH_TOLERANCE_CENTS
 from domain.vocal_analysis_data import VocalPitchAnalysis
+from dsp.adapters import DSPAdapterFactory, DefaultDSPAdapterFactory
 from dsp.audio.audio_config import AudioInputConfig
 from dsp.audio.backend_capabilities import build_input_stream_configuration
 from dsp.audio.channel_router import route_input_channels
-from dsp.chromagram import ChromagramAnalyzer
-from dsp.pitch_tracker import PitchTracker
-from dsp.vocal_analysis import VocalPitchAnalyzer
 
 logger = logging.getLogger("bragi.audio")
 
@@ -73,14 +71,18 @@ class AudioEngine:
         block_size: int = 2048,
         settings_port: AudioSettingsPort | None = None,
         live_pitch_publisher: Callable[[LivePitch], None] | None = None,
+        adapter_factory: DSPAdapterFactory | None = None,
     ) -> None:
         self.sample_rate = sample_rate
         self.block_size = block_size
 
         self._live_pitch_publisher = live_pitch_publisher or (lambda _pitch: None)
-        self.pitch_tracker = PitchTracker(sample_rate=sample_rate)
-        self.chroma_analyzer = ChromagramAnalyzer(sample_rate=sample_rate)
-        self.vocal_analyzer = VocalPitchAnalyzer(sample_rate=sample_rate)
+        self.adapter_factory = adapter_factory or DefaultDSPAdapterFactory()
+        self.pitch_tracker = self.adapter_factory.create_pitch_detector(sample_rate)
+        self.chroma_analyzer = self.adapter_factory.create_pitch_class_analyzer(
+            sample_rate
+        )
+        self.vocal_analyzer = self.adapter_factory.create_vocal_analyzer(sample_rate)
         self._vocal_listener: Callable[[VocalPitchAnalysis], None] | None = None
         self._vocal_listener_lock = threading.Lock()
         self._vocal_analyzer_lock = threading.Lock()
@@ -126,13 +128,19 @@ class AudioEngine:
         cls,
         settings_port: AudioSettingsPort | None = None,
         live_pitch_publisher: Callable[[LivePitch], None] | None = None,
+        adapter_factory: DSPAdapterFactory | None = None,
     ) -> "AudioEngine":
         if cls._instance is None:
             cls._instance = cls(
                 settings_port=settings_port,
                 live_pitch_publisher=live_pitch_publisher,
+                adapter_factory=adapter_factory,
             )
-        elif settings_port is not None or live_pitch_publisher is not None:
+        elif (
+            settings_port is not None
+            or live_pitch_publisher is not None
+            or adapter_factory is not None
+        ):
             raise RuntimeError(
                 "AudioEngine has already been created; dependencies cannot be replaced."
             )

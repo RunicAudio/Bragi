@@ -17,7 +17,7 @@ import numpy as np
 import sounddevice as sd
 
 from domain.music_theory import PIANO_MAX_MIDI, PIANO_MIN_MIDI, MusicTheory
-from dsp.rhodes_synth import RhodesSynthesizer
+from dsp.adapters import DSPAdapterFactory, DefaultDSPAdapterFactory
 
 logger = logging.getLogger("bragi.audio")
 
@@ -44,19 +44,24 @@ class PlaybackHandle:
 
 
 class SamplePlayer:
-    """Render and serialize Rhodes-style Ear Training playback."""
+    """Render and serialize synthesized Ear Training playback."""
 
     _audio_lock = threading.Lock()
     _shared_instance: "SamplePlayer | None" = None
     _shared_instance_lock = threading.Lock()
 
-    def __init__(self, sample_rate: int = 48000) -> None:
+    def __init__(
+        self,
+        sample_rate: int = 48000,
+        adapter_factory: DSPAdapterFactory | None = None,
+    ) -> None:
         if not isinstance(sample_rate, int) or isinstance(sample_rate, bool):
             raise ValueError("Sample rate must be an integer.")
         if sample_rate <= 0:
             raise ValueError("Sample rate must be positive.")
         self.sample_rate = sample_rate
-        self._synth = RhodesSynthesizer(sample_rate)
+        self.adapter_factory = adapter_factory or DefaultDSPAdapterFactory()
+        self._synth = self.adapter_factory.create_synthesizer(sample_rate)
         self._playback_queue: queue.Queue[
             tuple[
                 np.ndarray,
@@ -73,11 +78,14 @@ class SamplePlayer:
         self._worker.start()
 
     @classmethod
-    def get_shared_instance(cls) -> "SamplePlayer":
-        """Return the application's shared Rhodes playback service."""
+    def get_shared_instance(
+        cls,
+        adapter_factory: DSPAdapterFactory | None = None,
+    ) -> "SamplePlayer":
+        """Return the application's shared synthesizer playback service."""
         with cls._shared_instance_lock:
             if cls._shared_instance is None:
-                cls._shared_instance = cls()
+                cls._shared_instance = cls(adapter_factory=adapter_factory)
             return cls._shared_instance
 
     def play_midi_note(
