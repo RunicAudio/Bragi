@@ -19,6 +19,7 @@ From the repository root:
 from __future__ import annotations
 
 import argparse
+import json
 import statistics
 import sys
 import time
@@ -83,6 +84,68 @@ def build_test_frames() -> list[tuple[set[int], np.ndarray, str]]:
             (expected_pcs, signal.astype(np.float32), f"{label}, noise={noise_level:g}")
         )
 
+    return frames
+
+
+def build_recorded_frames(manifest_path: Path, librosa) -> list[tuple[set[int], np.ndarray, str]]:
+    """Load labeled WAV clips and extract overlapping steady-state frames."""
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Could not read benchmark manifest: {exc}") from exc
+
+    clips = manifest.get("clips")
+    if not isinstance(clips, list) or not clips:
+        raise ValueError("Manifest must contain a non-empty 'clips' list.")
+
+    start_seconds = float(manifest.get("start_seconds", 0.15))
+    if start_seconds < 0:
+        raise ValueError("'start_seconds' must be zero or greater.")
+
+    start_sample = int(start_seconds * SAMPLE_RATE)
+    hop_length = FRAME_LENGTH // 2
+    frames: list[tuple[set[int], np.ndarray, str]] = []
+
+    for index, clip in enumerate(clips, start=1):
+        if not isinstance(clip, dict):
+            raise ValueError(f"Clip {index} must be a JSON object.")
+
+        filename = clip.get("file")
+        pitch_classes = clip.get("pitch_classes")
+        if not isinstance(filename, str) or not filename.strip():
+            raise ValueError(f"Clip {index} needs a non-empty 'file' path.")
+        if (
+            not isinstance(pitch_classes, list)
+            or not pitch_classes
+            or any(type(pc) is not int or not 0 <= pc <= 11 for pc in pitch_classes)
+        ):
+            raise ValueError(
+                f"Clip {index} needs 'pitch_classes' as integers from 0 to 11."
+            )
+        if len(set(pitch_classes)) != len(pitch_classes):
+            raise ValueError(f"Clip {index} contains duplicate pitch classes.")
+
+        audio_path = (manifest_path.parent / filename).resolve()
+        if not audio_path.is_file():
+            raise ValueError(f"Clip {index} audio file does not exist: {audio_path}")
+
+        signal, _ = librosa.load(audio_path, sr=SAMPLE_RATE, mono=True)
+        if signal.size < start_sample + FRAME_LENGTH:
+            raise ValueError(
+                f"Clip {index} is too short; it needs at least "
+                f"{(start_sample + FRAME_LENGTH) / SAMPLE_RATE:.2f} seconds."
+            )
+
+        label = str(clip.get("label") or audio_path.name)
+        expected = set(pitch_classes)
+        for offset in range(start_sample, signal.size - FRAME_LENGTH + 1, hop_length):
+            frame = np.asarray(
+                signal[offset : offset + FRAME_LENGTH], dtype=np.float32
+            )
+            frames.append((expected, frame, f"{label} @ {offset / SAMPLE_RATE:.2f}s"))
+
+    if not frames:
+        raise ValueError("The manifest did not produce any benchmark frames.")
     return frames
 
 
@@ -163,6 +226,14 @@ def native_chroma(analyzer: ChromagramAnalyzer, signal: np.ndarray) -> np.ndarra
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--manifest",
+        type=Path,
+        help=(
+            "Optional JSON manifest for a recorded WAV corpus. Audio paths in "
+            "the manifest are relative to the manifest file."
+        ),
+    )
+    parser.add_argument(
         "--repeats",
         type=int,
         default=5,
@@ -182,7 +253,16 @@ def main() -> int:
         )
         return 2
 
-    frames = build_test_frames()
+    try:
+        if args.manifest:
+            frames = build_recorded_frames(args.manifest.resolve(), librosa)
+            source_description = f"recorded corpus ({args.manifest})"
+        else:
+            frames = build_test_frames()
+            source_description = "synthetic harmonic-rich chord corpus"
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
     native = ChromagramAnalyzer(sample_rate=SAMPLE_RATE)
 
     def librosa_chroma(_analyzer: object, signal: np.ndarray) -> np.ndarray:
@@ -210,9 +290,14 @@ def main() -> int:
         f"Frame length:    {FRAME_LENGTH} samples ({FRAME_LENGTH / SAMPLE_RATE * 1000:.2f} ms)"
     )
     print(f"Audio block:     2048 samples ({2048 / SAMPLE_RATE * 1000:.2f} ms)")
+    print(f"Corpus:          {source_description}")
     print(f"Test frames:     {len(frames) * args.repeats}")
-    print("Cases:           major, minor, diminished, augmented, and power chords")
-    print("Noise levels:    clean, moderate, and elevated")
+    if not args.manifest:
+        print("Cases:           major, minor, diminished, augmented, and power chords")
+        print("Noise levels:    clean, moderate, and elevated")
+    else:
+        print("Frame hop:       2048 samples (50% overlap)")
+        print("Start offset:    150 ms default; configurable in manifest")
 
     benchmark_backend(
         "Bragi native FFT chromagram",
