@@ -185,6 +185,7 @@ def main() -> int:
             hop_length=FRAME_LENGTH,
             tuning=0.0,
             norm=np.inf,
+            center=False,
         )
         return np.mean(chroma, axis=1)
 
