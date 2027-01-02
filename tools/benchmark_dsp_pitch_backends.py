@@ -176,7 +176,10 @@ def main() -> int:
     print(f"Python version:  {sys.version.split()[0]}")
     print(f"NumPy version:   {np.__version__}")
     print(f"Sample rate:     {SAMPLE_RATE} Hz")
-    print(f"Frame length:    {FRAME_LENGTH} samples ({FRAME_LENGTH / SAMPLE_RATE * 1000:.2f} ms)")
+    print(
+        f"Frame length:    {FRAME_LENGTH} samples "
+        f"({FRAME_LENGTH / SAMPLE_RATE * 1000:.2f} ms)"
+    )
     print(f"Audio block:     2048 samples ({AUDIO_BLOCK_SECONDS * 1000:.2f} ms)")
     print(f"Test estimates:  {len(frames) * args.repeats}")
 
